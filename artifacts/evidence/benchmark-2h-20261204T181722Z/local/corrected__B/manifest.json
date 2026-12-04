@@ -1,0 +1,437 @@
+{
+  "command": "attribute",
+  "dataset": "corrected/B",
+  "adapter_requested": "llm",
+  "proposal": {
+    "candidates": [
+      {
+        "id": "C1",
+        "target": "DestinationRule/ledger-service-canary",
+        "fields": [
+          {
+            "path": "subsets[canary].labels.version",
+            "before": "v41",
+            "after": "v42"
+          }
+        ],
+        "change_ref": "c0ffe42",
+        "source": "git",
+        "effective_at": "2026-12-03T01:58:00+06:00",
+        "author": "ci-bot@kolapata.example",
+        "merger": null,
+        "principal_kind": "bot",
+        "mechanism": "canary_failure",
+        "fit": "strong",
+        "timing": "feasible",
+        "supporting": [
+          "E11",
+          "E10",
+          "E4",
+          "E2",
+          "E3",
+          "E1",
+          "E9",
+          "E12"
+        ],
+        "contradicting": [],
+        "model_supporting": [
+          "E11",
+          "E10",
+          "E4",
+          "E2",
+          "E3",
+          "E1",
+          "E9",
+          "E12"
+        ],
+        "model_rank": 1,
+        "model_mechanism": "canary_failure",
+        "change_evidence": [
+          "E12"
+        ],
+        "reasons": [
+          "DestinationRule/ledger-service-canary is the callee on the failing edge payments-api -> ledger-service"
+        ],
+        "field_fits": [
+          {
+            "path": "subsets[canary].labels.version",
+            "verdict": "fits",
+            "reason": "v41->v42 (any) produces canary_failure"
+          }
+        ]
+      }
+    ],
+    "claims": [
+      {
+        "text": "canary_failure on payments-api -> ledger-service (reporter=both): errors concentrated in subset canary: 4242/4242 (100.0%) vs stable 18/25758 (0.07%); the canary subset of ledger-service fails, not the service; 5xx with flag '-' on both the CLIENT and the ledger-service SERVER span of one trace: the callee answered the error itself",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E11",
+          "E10",
+          "E4",
+          "E2",
+          "E3",
+          "E1",
+          "E9"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      },
+      {
+        "candidate_id": "C1",
+        "evidence_ids": [
+          "E11",
+          "E10",
+          "E4",
+          "E2",
+          "E3",
+          "E1"
+        ],
+        "kind": "mechanism",
+        "text": "C1: DestinationRule/ledger-service-canary is the callee on the failing edge payments-api -> ledger-service",
+        "source": "rules",
+        "vetoed": false
+      }
+    ],
+    "ruled_out": [],
+    "missing": [],
+    "question": null,
+    "declined": false,
+    "intent": {
+      "value": "unclear",
+      "label": "not read by a model (rules fallback)",
+      "adapter": "rules"
+    },
+    "vetoes": [],
+    "findings": [
+      {
+        "mechanism": "canary_failure",
+        "caller": "payments-api",
+        "callers": [
+          "payments-api"
+        ],
+        "callee": "ledger-service",
+        "reporter": "both",
+        "strength": "strong",
+        "supporting": [
+          "E11",
+          "E10",
+          "E4",
+          "E2",
+          "E3",
+          "E1",
+          "E9"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "errors concentrated in subset canary: 4242/4242 (100.0%) vs stable 18/25758 (0.07%); the canary subset of ledger-service fails, not the service",
+          "5xx with flag '-' on both the CLIENT and the ledger-service SERVER span of one trace: the callee answered the error itself"
+        ],
+        "onset": null,
+        "subset": "canary",
+        "pod": null,
+        "invalid": []
+      }
+    ],
+    "sources_searched": {
+      "git": "found (1)",
+      "gitops": "unavailable: not part of the Part I fixture format",
+      "k8s_audit": "unavailable: not part of the Part I fixture format",
+      "feature_flag": "unavailable: not part of the Part I fixture format"
+    },
+    "injection_flagged": [],
+    "corrections_applied": [],
+    "adapter": "rules",
+    "ai": false,
+    "model_disagreed": false,
+    "model_question": null,
+    "critic": null,
+    "status": "proposed"
+  },
+  "trajectory": [
+    {
+      "n": 1,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:0a1acbfbbab0ad9550646aa75f56ba238cc62182f797e4015f1a92486c45c35b",
+      "summary": "",
+      "step": null,
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": false,
+          "reason": "malformed JSON: Unterminated string starting at: line 2 column 1103 (char 1147)"
+        }
+      ],
+      "accepted": false,
+      "rejected_layer": "output",
+      "duration_ms": 50450,
+      "tokens": 4313,
+      "model": "smollm-local",
+      "prompt_version": "system_v2",
+      "stop_reason": "rejected_retry",
+      "provider_attempts": []
+    },
+    {
+      "n": 2,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:0a1acbfbbab0ad9550646aa75f56ba238cc62182f797e4015f1a92486c45c35b",
+      "summary": "",
+      "step": null,
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": false,
+          "reason": "malformed JSON: Unterminated string starting at: line 2 column 1103 (char 1147)"
+        }
+      ],
+      "accepted": false,
+      "rejected_layer": "output",
+      "duration_ms": 38822,
+      "tokens": 4354,
+      "model": "smollm-local",
+      "prompt_version": "system_v2",
+      "stop_reason": "rejected_final",
+      "provider_attempts": []
+    },
+    {
+      "n": 3,
+      "role": "attributor",
+      "adapter": "rules",
+      "ai": false,
+      "input_digest": "sha256:0a1acbfbbab0ad9550646aa75f56ba238cc62182f797e4015f1a92486c45c35b",
+      "summary": "[rules fallback - not an AI demonstration] top candidate C1 by mechanism score",
+      "step": "propose_attribution",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 0,
+      "tokens": 0,
+      "model": null,
+      "prompt_version": null,
+      "stop_reason": "fallback",
+      "provider_attempts": []
+    }
+  ],
+  "events": [
+    {
+      "type": "guard_rejected",
+      "layer": "output",
+      "reason": "malformed JSON: Unterminated string starting at: line 2 column 1103 (char 1147)",
+      "adapter": "llm",
+      "attempt": 1
+    },
+    {
+      "type": "guard_rejected",
+      "layer": "output",
+      "reason": "malformed JSON: Unterminated string starting at: line 2 column 1103 (char 1147)",
+      "adapter": "llm",
+      "attempt": 2
+    },
+    {
+      "type": "agent_step",
+      "n": 1,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:0a1acbfbbab0ad9550646aa75f56ba238cc62182f797e4015f1a92486c45c35b",
+      "summary": "",
+      "step": null,
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": false,
+          "reason": "malformed JSON: Unterminated string starting at: line 2 column 1103 (char 1147)"
+        }
+      ],
+      "accepted": false,
+      "rejected_layer": "output",
+      "duration_ms": 50450,
+      "tokens": 4313,
+      "model": "smollm-local",
+      "prompt_version": "system_v2",
+      "stop_reason": "rejected_retry",
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 2,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:0a1acbfbbab0ad9550646aa75f56ba238cc62182f797e4015f1a92486c45c35b",
+      "summary": "",
+      "step": null,
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": false,
+          "reason": "malformed JSON: Unterminated string starting at: line 2 column 1103 (char 1147)"
+        }
+      ],
+      "accepted": false,
+      "rejected_layer": "output",
+      "duration_ms": 38822,
+      "tokens": 4354,
+      "model": "smollm-local",
+      "prompt_version": "system_v2",
+      "stop_reason": "rejected_final",
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 3,
+      "role": "attributor",
+      "adapter": "rules",
+      "ai": false,
+      "input_digest": "sha256:0a1acbfbbab0ad9550646aa75f56ba238cc62182f797e4015f1a92486c45c35b",
+      "summary": "[rules fallback - not an AI demonstration] top candidate C1 by mechanism score",
+      "step": "propose_attribution",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 0,
+      "tokens": 0,
+      "model": null,
+      "prompt_version": null,
+      "stop_reason": "fallback",
+      "provider_attempts": []
+    },
+    {
+      "type": "cause_attributed",
+      "candidate": "C1",
+      "target": "DestinationRule/ledger-service-canary",
+      "change_ref": "c0ffe42",
+      "mechanism": "canary_failure",
+      "fields": [
+        {
+          "path": "subsets[canary].labels.version",
+          "before": "v41",
+          "after": "v42"
+        }
+      ],
+      "supporting": [
+        "E11",
+        "E10",
+        "E4",
+        "E2",
+        "E3",
+        "E1",
+        "E9",
+        "E12"
+      ],
+      "adapter": "rules",
+      "ai": false,
+      "status": "proposed"
+    }
+  ],
+  "accepted": false,
+  "rejection": {
+    "accepted": false,
+    "layer": "output",
+    "reason": "malformed JSON: Unterminated string starting at: line 2 column 1103 (char 1147)",
+    "verdicts": [
+      {
+        "layer": "output",
+        "ok": false,
+        "reason": "malformed JSON: Unterminated string starting at: line 2 column 1103 (char 1147)"
+      }
+    ],
+    "fingerprint": null
+  },
+  "fallback_used": true,
+  "actions": [],
+  "context_digest": "sha256:0a1acbfbbab0ad9550646aa75f56ba238cc62182f797e4015f1a92486c45c35b",
+  "raw_outputs": [
+    {
+      "attempt": 1,
+      "adapter": "llm",
+      "sha256": "1a8e96a0723f4ba978a535024fb75cb2c53b215684b3d54da4c08360279df568",
+      "chars": 1150,
+      "truncated": false,
+      "text": "{\"step\": \"propose_attribution\", \"ranking\": [\n    {\"candidate_id\": \"C1\", \"mechanism\": \"canary_failure\", \"supporting\": [\"E11\", \"E10\", \"E4\", \"E2\", \"E3\", \"E1\", \"E9\"], \"contradicting\": [\"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E1"
+    },
+    {
+      "attempt": 2,
+      "adapter": "llm",
+      "sha256": "d77317f398d0b06b447e54b107242f50969d810b4bcb5484edaa87f438f88049",
+      "chars": 1149,
+      "truncated": false,
+      "text": "{\"step\": \"propose_attribution\", \"ranking\": [\n    {\"candidate_id\": \"C1\", \"mechanism\": \"canary_failure\", \"supporting\": [\"E11\", \"E10\", \"E4\", \"E2\", \"E3\", \"E1\", \"E9\"], \"contradicting\": [\"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E12\", \"E"
+    },
+    {
+      "attempt": 3,
+      "adapter": "rules",
+      "sha256": "b0c9d07504eebbbc5bcef1face581eead586ece4fd53486d25c3d22dc65bd566",
+      "chars": 844,
+      "truncated": false,
+      "text": "{\"args\": {\"candidate_id\": null, \"change_id\": null, \"desired\": null, \"dry_run\": null, \"end\": null, \"field\": null, \"idempotency_key\": null, \"limit\": null, \"selector\": null, \"sources\": null, \"start\": null, \"step_s\": null, \"target\": null, \"trace_id\": null}, \"claims\": [{\"candidate_id\": \"C1\", \"evidence_ids\": [\"E11\", \"E10\", \"E4\", \"E2\", \"E3\", \"E1\"], \"kind\": \"mechanism\", \"text\": \"C1: DestinationRule/ledger-service-canary is the callee on the failing edge payments-api -> ledger-service\"}], \"injection\": [], \"intent\": \"unclear\", \"plan\": [], \"question\": \"\", \"ranking\": [{\"candidate_id\": \"C1\", \"contradicting\": [], \"mechanism\": \"canary_failure\", \"supporting\": [\"E11\", \"E10\", \"E4\", \"E2\", \"E3\", \"E1\", \"E9\", \"E12\"]}], \"step\": \"propose_attribution\", \"summary\": \"[rules fallback - not an AI demonstration] top candidate C1 by mechanism score\", \"tool\": null}"
+    }
+  ],
+  "context_corrections": [],
+  "label": "not an AI demonstration"
+}

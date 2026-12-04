@@ -1,0 +1,12 @@
+adapter=rules ai=False accepted=False fallback=True declined=False model_disagreed=False
+  #1 C6 d41c9e0 DestinationRule/ledger-service [http1MaxPendingRequests 1024->10] mechanism=http1_pool_overflow fit=strong model_rank=1 supporting=['E2', 'E13', 'E12', 'E22', 'E23', 'E24']
+  ruled out C5 payments-api:2.14.0: Mechanism Signature Check: an application deploy of payments-api would show 5xx at reporter=destination for payments-api
+  ruled out C4 merchant-portal.dark-mode: no mechanism fit: FeatureFlag/merchant-portal.dark-mode acts on merchant-portal, which is not the failing callee ledger-
+  ruled out C3 configmap/payments-feature-config@2026-12-02T16:05:00+06:00: no effective change: no effective change (read-only verb, skipped sync or same value)
+  ruled out C2 5be0a19: no mechanism fit: Application/notification has no known owner on the failing edge
+  ruled out C1 11aa0c3: no mechanism fit: DestinationRule/fx-rates-cache is not the callee of any failing edge (ledger-service)
+  intent=unclear (not read by a model (rules fallback))
+  step 1 attributor llm smollm-local   accepted=False layer=output tokens=6956 112353ms stop=rejected_retry
+  step 2 attributor llm smollm-local   accepted=False layer=output tokens=6997 64334ms stop=rejected_final
+  step 3 attributor rules  propose_attribution  accepted=True layer=None tokens=0 0ms stop=fallback
+evidence: artifacts/evidence/attribute-llm-advanced-I-20261204T185119Z/manifest.json

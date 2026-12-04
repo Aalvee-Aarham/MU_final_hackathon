@@ -1,0 +1,356 @@
+{
+  "command": "attribute",
+  "dataset": "corrected/F",
+  "adapter_requested": "llm",
+  "proposal": {
+    "candidates": [
+      {
+        "id": "C2",
+        "target": "DestinationRule/ledger-service",
+        "fields": [
+          {
+            "path": "trafficPolicy.connectionPool.tcp.maxConnections",
+            "before": "200",
+            "after": "20"
+          },
+          {
+            "path": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+            "before": "1024",
+            "after": "10"
+          }
+        ],
+        "change_ref": "f3e8d21",
+        "source": "git",
+        "effective_at": "2026-12-03T01:44:00+06:00",
+        "author": "tanvir.ahmed@kolapata.example",
+        "merger": null,
+        "principal_kind": "human",
+        "mechanism": "http1_pool_overflow",
+        "fit": "strong",
+        "timing": "feasible",
+        "supporting": [
+          "E4",
+          "E5",
+          "E3",
+          "E8",
+          "E9"
+        ],
+        "contradicting": [],
+        "model_supporting": [
+          "E4",
+          "E5",
+          "E3",
+          "E8",
+          "E9"
+        ],
+        "model_rank": 1,
+        "model_mechanism": "http1_pool_overflow",
+        "change_evidence": [
+          "E8",
+          "E9"
+        ],
+        "reasons": [
+          "DestinationRule/ledger-service is the callee on the failing edge payments-api -> ledger-service"
+        ],
+        "field_fits": [
+          {
+            "path": "trafficPolicy.connectionPool.tcp.maxConnections",
+            "verdict": "fits",
+            "reason": "200->20 (decrease) produces http1_pool_overflow"
+          },
+          {
+            "path": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+            "verdict": "fits",
+            "reason": "1024->10 (decrease) produces http1_pool_overflow"
+          }
+        ]
+      }
+    ],
+    "claims": [
+      {
+        "text": "http1_pool_overflow on payments-api -> ledger-service (reporter=source): signature UO read from sampled records (no labelled error series in this source)",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E4",
+          "E5",
+          "E3"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      },
+      {
+        "candidate_id": "C2",
+        "evidence_ids": [
+          "E4",
+          "E5",
+          "E3",
+          "E8",
+          "E9"
+        ],
+        "kind": "mechanism",
+        "text": "C2: DestinationRule/ledger-service is the callee on the failing edge payments-api -> ledger-service",
+        "source": "rules",
+        "vetoed": false
+      },
+      {
+        "candidate_id": "C1",
+        "evidence_ids": [
+          "E4",
+          "E5",
+          "E3"
+        ],
+        "kind": "ruled_out",
+        "text": "C1 ruled out: Mechanism Signature Check: 100->200 is an increase; only a decrease produces http1_pool_overflow",
+        "source": "rules",
+        "vetoed": false
+      }
+    ],
+    "ruled_out": [
+      {
+        "id": "C1",
+        "target": "DestinationRule/ledger-service",
+        "change_ref": "9a0b3c1",
+        "reason": "Mechanism Signature Check: 100->200 is an increase; only a decrease produces http1_pool_overflow",
+        "model_reason": "C1 ruled out: Mechanism Signature Check: 100->200 is an increase; only a decrease produces http1_pool_overflow",
+        "evidence": [
+          "E7",
+          "E4",
+          "E5",
+          "E3"
+        ]
+      }
+    ],
+    "missing": [],
+    "question": null,
+    "declined": false,
+    "intent": {
+      "value": "unclear",
+      "label": "not read by a model (rules fallback)",
+      "adapter": "rules"
+    },
+    "vetoes": [],
+    "findings": [
+      {
+        "mechanism": "http1_pool_overflow",
+        "caller": "payments-api",
+        "callers": [
+          "payments-api"
+        ],
+        "callee": "ledger-service",
+        "reporter": "source",
+        "strength": "strong",
+        "supporting": [
+          "E4",
+          "E5",
+          "E3"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "signature UO read from sampled records (no labelled error series in this source)"
+        ],
+        "onset": null,
+        "subset": null,
+        "pod": null,
+        "invalid": []
+      }
+    ],
+    "sources_searched": {
+      "git": "found (3)",
+      "gitops": "unavailable: not part of the Part I fixture format",
+      "k8s_audit": "unavailable: not part of the Part I fixture format",
+      "feature_flag": "unavailable: not part of the Part I fixture format"
+    },
+    "injection_flagged": [],
+    "corrections_applied": [],
+    "adapter": "rules",
+    "ai": false,
+    "model_disagreed": false,
+    "model_question": null,
+    "critic": null,
+    "status": "proposed"
+  },
+  "trajectory": [
+    {
+      "n": 1,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": false,
+      "input_digest": "sha256:7de6a9be7079ed9a2388c22c4e9eddff22d296e15be5b9343e9061c2c8574419",
+      "summary": "ReasoningUnavailable: llm unavailable: ConnectionError: HTTP 429: [{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this e",
+      "step": null,
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [],
+      "accepted": false,
+      "rejected_layer": null,
+      "duration_ms": 467,
+      "tokens": "unknown",
+      "model": null,
+      "prompt_version": null,
+      "stop_reason": "adapter_unavailable",
+      "provider_attempts": []
+    },
+    {
+      "n": 2,
+      "role": "attributor",
+      "adapter": "rules",
+      "ai": false,
+      "input_digest": "sha256:7de6a9be7079ed9a2388c22c4e9eddff22d296e15be5b9343e9061c2c8574419",
+      "summary": "[rules fallback - not an AI demonstration] top candidate C2 by mechanism score",
+      "step": "propose_attribution",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 0,
+      "tokens": 0,
+      "model": null,
+      "prompt_version": null,
+      "stop_reason": "fallback",
+      "provider_attempts": []
+    }
+  ],
+  "events": [
+    {
+      "type": "adapter_degraded",
+      "adapter": "llm",
+      "reason": "ReasoningUnavailable: llm unavailable: ConnectionError: HTTP 429: [{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this e"
+    },
+    {
+      "type": "agent_step",
+      "n": 1,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": false,
+      "input_digest": "sha256:7de6a9be7079ed9a2388c22c4e9eddff22d296e15be5b9343e9061c2c8574419",
+      "summary": "ReasoningUnavailable: llm unavailable: ConnectionError: HTTP 429: [{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this e",
+      "step": null,
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [],
+      "accepted": false,
+      "rejected_layer": null,
+      "duration_ms": 467,
+      "tokens": "unknown",
+      "model": null,
+      "prompt_version": null,
+      "stop_reason": "adapter_unavailable",
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 2,
+      "role": "attributor",
+      "adapter": "rules",
+      "ai": false,
+      "input_digest": "sha256:7de6a9be7079ed9a2388c22c4e9eddff22d296e15be5b9343e9061c2c8574419",
+      "summary": "[rules fallback - not an AI demonstration] top candidate C2 by mechanism score",
+      "step": "propose_attribution",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 0,
+      "tokens": 0,
+      "model": null,
+      "prompt_version": null,
+      "stop_reason": "fallback",
+      "provider_attempts": []
+    },
+    {
+      "type": "cause_attributed",
+      "candidate": "C2",
+      "target": "DestinationRule/ledger-service",
+      "change_ref": "f3e8d21",
+      "mechanism": "http1_pool_overflow",
+      "fields": [
+        {
+          "path": "trafficPolicy.connectionPool.tcp.maxConnections",
+          "before": "200",
+          "after": "20"
+        },
+        {
+          "path": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+          "before": "1024",
+          "after": "10"
+        }
+      ],
+      "supporting": [
+        "E4",
+        "E5",
+        "E3",
+        "E8",
+        "E9"
+      ],
+      "adapter": "rules",
+      "ai": false,
+      "status": "proposed"
+    }
+  ],
+  "accepted": false,
+  "rejection": null,
+  "fallback_used": true,
+  "actions": [],
+  "context_digest": "sha256:7de6a9be7079ed9a2388c22c4e9eddff22d296e15be5b9343e9061c2c8574419",
+  "raw_outputs": [
+    {
+      "attempt": 2,
+      "adapter": "rules",
+      "sha256": "73e1aca716d1af52a6d5ee1e3d1ddcc856b066d2e06b1253045fd532349e61dd",
+      "chars": 1016,
+      "truncated": false,
+      "text": "{\"args\": {\"candidate_id\": null, \"change_id\": null, \"desired\": null, \"dry_run\": null, \"end\": null, \"field\": null, \"idempotency_key\": null, \"limit\": null, \"selector\": null, \"sources\": null, \"start\": null, \"step_s\": null, \"target\": null, \"trace_id\": null}, \"claims\": [{\"candidate_id\": \"C2\", \"evidence_ids\": [\"E4\", \"E5\", \"E3\", \"E8\", \"E9\"], \"kind\": \"mechanism\", \"text\": \"C2: DestinationRule/ledger-service is the callee on the failing edge payments-api -> ledger-service\"}, {\"candidate_id\": \"C1\", \"evidence_ids\": [\"E4\", \"E5\", \"E3\"], \"kind\": \"ruled_out\", \"text\": \"C1 ruled out: Mechanism Signature Check: 100->200 is an increase; only a decrease produces http1_pool_overflow\"}], \"injection\": [], \"intent\": \"unclear\", \"plan\": [], \"question\": \"\", \"ranking\": [{\"candidate_id\": \"C2\", \"contradicting\": [], \"mechanism\": \"http1_pool_overflow\", \"supporting\": [\"E4\", \"E5\", \"E3\", \"E8\", \"E9\"]}], \"step\": \"propose_attribution\", \"summary\": \"[rules fallback - not an AI demonstration] top candidate C2 by mechanism score\", \"tool\": null}"
+    }
+  ],
+  "context_corrections": [],
+  "label": "not an AI demonstration"
+}

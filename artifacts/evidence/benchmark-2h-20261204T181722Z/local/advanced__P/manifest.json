@@ -1,0 +1,455 @@
+{
+  "command": "attribute",
+  "dataset": "advanced/P",
+  "adapter_requested": "llm",
+  "proposal": {
+    "candidates": [
+      {
+        "id": "C5",
+        "target": null,
+        "fields": [],
+        "change_ref": "unknown",
+        "source": "git",
+        "effective_at": "2026-12-03T01:31:00+06:00",
+        "author": "unknown",
+        "merger": "unknown",
+        "principal_kind": "unknown",
+        "mechanism": null,
+        "fit": "unknown",
+        "timing": "feasible",
+        "supporting": [
+          "E26"
+        ],
+        "contradicting": [],
+        "model_supporting": [
+          "E26"
+        ],
+        "model_rank": 1,
+        "model_mechanism": "unknown",
+        "change_evidence": [
+          "E26"
+        ],
+        "reasons": [
+          "the changed object and field are unknown (history unavailable)"
+        ],
+        "field_fits": []
+      }
+    ],
+    "claims": [
+      {
+        "text": "http1_pool_overflow on payments-api -> ledger-service (reporter=source): sidecar mode: the pool is per caller pod, so scaling the caller adds capacity; no rise of 5xx at reporter=destination for ledger-service: the callee did not fail the requests itself; the caller's proxy rejected them",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E2",
+          "E13",
+          "E12"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      },
+      {
+        "candidate_id": "C5",
+        "evidence_ids": [
+          "E26"
+        ],
+        "kind": "mechanism",
+        "text": "C5: the changed object and field are unknown (history unavailable)",
+        "source": "rules",
+        "vetoed": false
+      },
+      {
+        "candidate_id": "C4",
+        "evidence_ids": [],
+        "kind": "ruled_out",
+        "text": "C4 ruled out: no mechanism fit: FeatureFlag/merchant-portal.dark-mode acts on merchant-portal, which is not the failing callee ledger-service",
+        "source": "rules",
+        "vetoed": false
+      },
+      {
+        "candidate_id": "C3",
+        "evidence_ids": [],
+        "kind": "ruled_out",
+        "text": "C3 ruled out: no effective change: no effective change (read-only verb, skipped sync or same value)",
+        "source": "rules",
+        "vetoed": false
+      },
+      {
+        "candidate_id": "C2",
+        "evidence_ids": [],
+        "kind": "ruled_out",
+        "text": "C2 ruled out: no mechanism fit: Application/notification has no known owner on the failing edge",
+        "source": "rules",
+        "vetoed": false
+      },
+      {
+        "candidate_id": "C1",
+        "evidence_ids": [],
+        "kind": "ruled_out",
+        "text": "C1 ruled out: no mechanism fit: DestinationRule/fx-rates-cache is not the callee of any failing edge (ledger-service)",
+        "source": "rules",
+        "vetoed": false
+      }
+    ],
+    "ruled_out": [
+      {
+        "id": "C4",
+        "target": "FeatureFlag/merchant-portal.dark-mode",
+        "change_ref": "merchant-portal.dark-mode",
+        "reason": "no mechanism fit: FeatureFlag/merchant-portal.dark-mode acts on merchant-portal, which is not the failing callee ledger-service",
+        "model_reason": "C4 ruled out: no mechanism fit: FeatureFlag/merchant-portal.dark-mode acts on merchant-portal, which is not the failing callee ledger-service",
+        "evidence": [
+          "E25"
+        ]
+      },
+      {
+        "id": "C3",
+        "target": "ConfigMap/payments-feature-config",
+        "change_ref": "configmap/payments-feature-config@2026-12-02T16:05:00+06:00",
+        "reason": "no effective change: no effective change (read-only verb, skipped sync or same value)",
+        "model_reason": "C3 ruled out: no effective change: no effective change (read-only verb, skipped sync or same value)",
+        "evidence": [
+          "E24"
+        ]
+      },
+      {
+        "id": "C2",
+        "target": "Application/notification",
+        "change_ref": "5be0a19",
+        "reason": "no mechanism fit: Application/notification has no known owner on the failing edge",
+        "model_reason": "C2 ruled out: no mechanism fit: Application/notification has no known owner on the failing edge",
+        "evidence": [
+          "E23"
+        ]
+      },
+      {
+        "id": "C1",
+        "target": "DestinationRule/fx-rates-cache",
+        "change_ref": "11aa0c3",
+        "reason": "no mechanism fit: DestinationRule/fx-rates-cache is not the callee of any failing edge (ledger-service)",
+        "model_reason": "C1 ruled out: no mechanism fit: DestinationRule/fx-rates-cache is not the callee of any failing edge (ledger-service)",
+        "evidence": [
+          "E22"
+        ]
+      }
+    ],
+    "missing": [
+      "traces: none available (sampled out or not exported)",
+      "logs: none available for the window",
+      "change history: commit history unavailable (rewritten or force-pushed) (unknown)"
+    ],
+    "question": "The best candidate is unconfirmed (history or field unknown). Observed http1_pool_overflow on payments-api -> ledger-service. Which change touched ledger-service before 2026-12-03T01:35:00+06:00?",
+    "declined": true,
+    "intent": null,
+    "vetoes": [],
+    "findings": [
+      {
+        "mechanism": "http1_pool_overflow",
+        "caller": "payments-api",
+        "callers": [
+          "payments-api"
+        ],
+        "callee": "ledger-service",
+        "reporter": "source",
+        "strength": "strong",
+        "supporting": [
+          "E2",
+          "E13",
+          "E12"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "sidecar mode: the pool is per caller pod, so scaling the caller adds capacity",
+          "no rise of 5xx at reporter=destination for ledger-service: the callee did not fail the requests itself; the caller's proxy rejected them"
+        ],
+        "onset": "2026-12-03T01:35:00+06:00",
+        "subset": null,
+        "pod": null,
+        "invalid": []
+      }
+    ],
+    "sources_searched": {
+      "git": "found (2)",
+      "gitops": "found (1)",
+      "k8s_audit": "found (1)",
+      "feature_flag": "found (1)"
+    },
+    "injection_flagged": [],
+    "corrections_applied": [],
+    "adapter": "rules",
+    "ai": false,
+    "model_disagreed": true,
+    "model_question": null,
+    "critic": null,
+    "status": "proposed"
+  },
+  "trajectory": [
+    {
+      "n": 1,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:305b0a52ccc8ec047eddc003de79dff1994404663f20dd6ba33706be336a7bb6",
+      "summary": "",
+      "step": null,
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": false,
+          "reason": "malformed JSON: Expecting value: line 1 column 1358 (char 1357)"
+        }
+      ],
+      "accepted": false,
+      "rejected_layer": "output",
+      "duration_ms": 70238,
+      "tokens": 5161,
+      "model": "smollm-local",
+      "prompt_version": "system_v2",
+      "stop_reason": "rejected_retry",
+      "provider_attempts": []
+    },
+    {
+      "n": 2,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:305b0a52ccc8ec047eddc003de79dff1994404663f20dd6ba33706be336a7bb6",
+      "summary": "",
+      "step": null,
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": false,
+          "reason": "malformed JSON: Expecting property name enclosed in double quotes: line 1 column 1423 (char 1422)"
+        }
+      ],
+      "accepted": false,
+      "rejected_layer": "output",
+      "duration_ms": 46306,
+      "tokens": 5199,
+      "model": "smollm-local",
+      "prompt_version": "system_v2",
+      "stop_reason": "rejected_final",
+      "provider_attempts": []
+    },
+    {
+      "n": 3,
+      "role": "attributor",
+      "adapter": "rules",
+      "ai": false,
+      "input_digest": "sha256:305b0a52ccc8ec047eddc003de79dff1994404663f20dd6ba33706be336a7bb6",
+      "summary": "[rules fallback - not an AI demonstration] top candidate C5 by mechanism score",
+      "step": "propose_attribution",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 0,
+      "tokens": 0,
+      "model": null,
+      "prompt_version": null,
+      "stop_reason": "fallback",
+      "provider_attempts": []
+    }
+  ],
+  "events": [
+    {
+      "type": "guard_rejected",
+      "layer": "output",
+      "reason": "malformed JSON: Expecting value: line 1 column 1358 (char 1357)",
+      "adapter": "llm",
+      "attempt": 1
+    },
+    {
+      "type": "guard_rejected",
+      "layer": "output",
+      "reason": "malformed JSON: Expecting property name enclosed in double quotes: line 1 column 1423 (char 1422)",
+      "adapter": "llm",
+      "attempt": 2
+    },
+    {
+      "type": "agent_step",
+      "n": 1,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:305b0a52ccc8ec047eddc003de79dff1994404663f20dd6ba33706be336a7bb6",
+      "summary": "",
+      "step": null,
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": false,
+          "reason": "malformed JSON: Expecting value: line 1 column 1358 (char 1357)"
+        }
+      ],
+      "accepted": false,
+      "rejected_layer": "output",
+      "duration_ms": 70238,
+      "tokens": 5161,
+      "model": "smollm-local",
+      "prompt_version": "system_v2",
+      "stop_reason": "rejected_retry",
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 2,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:305b0a52ccc8ec047eddc003de79dff1994404663f20dd6ba33706be336a7bb6",
+      "summary": "",
+      "step": null,
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": false,
+          "reason": "malformed JSON: Expecting property name enclosed in double quotes: line 1 column 1423 (char 1422)"
+        }
+      ],
+      "accepted": false,
+      "rejected_layer": "output",
+      "duration_ms": 46306,
+      "tokens": 5199,
+      "model": "smollm-local",
+      "prompt_version": "system_v2",
+      "stop_reason": "rejected_final",
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 3,
+      "role": "attributor",
+      "adapter": "rules",
+      "ai": false,
+      "input_digest": "sha256:305b0a52ccc8ec047eddc003de79dff1994404663f20dd6ba33706be336a7bb6",
+      "summary": "[rules fallback - not an AI demonstration] top candidate C5 by mechanism score",
+      "step": "propose_attribution",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 0,
+      "tokens": 0,
+      "model": null,
+      "prompt_version": null,
+      "stop_reason": "fallback",
+      "provider_attempts": []
+    },
+    {
+      "type": "cause_declined",
+      "question": "The best candidate is unconfirmed (history or field unknown). Observed http1_pool_overflow on payments-api -> ledger-service. Which change touched ledger-service before 2026-12-03T01:35:00+06:00?",
+      "missing": [
+        "traces: none available (sampled out or not exported)",
+        "logs: none available for the window",
+        "change history: commit history unavailable (rewritten or force-pushed) (unknown)"
+      ],
+      "adapter": "rules",
+      "ai": false
+    }
+  ],
+  "accepted": false,
+  "rejection": {
+    "accepted": false,
+    "layer": "output",
+    "reason": "malformed JSON: Expecting property name enclosed in double quotes: line 1 column 1423 (char 1422)",
+    "verdicts": [
+      {
+        "layer": "output",
+        "ok": false,
+        "reason": "malformed JSON: Expecting property name enclosed in double quotes: line 1 column 1423 (char 1422)"
+      }
+    ],
+    "fingerprint": null
+  },
+  "fallback_used": true,
+  "actions": [],
+  "context_digest": "sha256:305b0a52ccc8ec047eddc003de79dff1994404663f20dd6ba33706be336a7bb6",
+  "raw_outputs": [
+    {
+      "attempt": 1,
+      "adapter": "llm",
+      "sha256": "5e287dbfd8665d7a122b0042330ea36a166d211f7738060f5de048052edcffa4",
+      "chars": 1357,
+      "truncated": false,
+      "text": "{\"step\": \"propose_attribution\", \"ranking\": [{\"candidate_id\": \"C5\", \"mechanism\": \"http1_pool_overflow\", \"supporting\": [\"E26\"], \"contradicting\": [\"E25\", \"E24\", \"E23\", \"E22\", \"E21\", \"E20\", \"E19\", \"E18\", \"E17\", \"E16\", \"E15\", \"E14\", \"E13\", \"E12\", \"E11\", \"E10\", \"E9\", \"E8\", \"E7\", \"E6\", \"E5\", \"E4\", \"E3\", \"E2\", \"E1\"]}, {\"candidate_id\": \"C4\", \"mechanism\": \"http1_pool_overflow\", \"supporting\": [\"E26\"], \"contradicting\": [\"E25\", \"E24\", \"E23\", \"E22\", \"E21\", \"E20\", \"E19\", \"E18\", \"E17\", \"E16\", \"E15\", \"E14\", \"E13\", \"E12\", \"E11\", \"E10\", \"E9\", \"E8\", \"E7\", \"E6\", \"E5\", \"E4\", \"E3\", \"E2\", \"E1\"]}, {\"candidate_id\": \"C3\", \"mechanism\": \"http1_pool_overflow\", \"supporting\": [\"E26\"], \"contradicting\": [\"E25\", \"E24\", \"E23\", \"E22\", \"E21\", \"E20\", \"E19\", \"E18\", \"E17\", \"E16\", \"E15\", \"E14\", \"E13\", \"E12\", \"E11\", \"E10\", \"E9\", \"E8\", \"E7\", \"E6\", \"E5\", \"E4\", \"E3\", \"E2\", \"E1\"]}, {\"candidate_id\": \"C2\", \"mechanism\": \"http1_pool_overflow\", \"supporting\": [\"E26\"], \"contradicting\": [\"E25\", \"E24\", \"E23\", \"E22\", \"E21\", \"E20\", \"E19\", \"E18\", \"E17\", \"E16\", \"E15\", \"E14\", \"E13\", \"E12\", \"E11\", \"E10\", \"E9\", \"E8\", \"E7\", \"E6\", \"E5\", \"E4\", \"E3\", \"E2\", \"E1\"]}, {\"candidate_id\": \"C1\", \"mechanism\": \"http1_pool_overflow\", \"supporting\": [\"E26\"], \"contradicting\": [\"E25\", \"E24\", \"E23\", \"E22\", \"E21\", \"E20\", \"E19\", \"E18\", \"E17\", \"E16\", \"E15\", \"E14\", \"E13\", \"E12\", \"E11\", \"E10\", \"E9\", \"E8\", \"E7\", \"E6\", \"E5\","
+    },
+    {
+      "attempt": 2,
+      "adapter": "llm",
+      "sha256": "06aee8565b6d8383849b13df8cf8405af6b1cd40373216fb8a02a142e6654f0b",
+      "chars": 1422,
+      "truncated": false,
+      "text": "{\"step\": \"propose_attribution\", \"ranking\": [{\"candidate_id\": \"C5\", \"mechanism\": \"http1_pool_overflow\", \"supporting\": [\"E26\"], \"contradicting\": [\"E25\", \"E24\", \"E23\", \"E22\", \"E21\", \"E20\", \"E13\", \"E12\", \"E11\", \"E10\", \"E9\", \"E8\", \"E7\", \"E6\", \"E5\", \"E4\", \"E3\", \"E2\", \"E1\"]}, {\"candidate_id\": \"C4\", \"mechanism\": \"http1_pool_overflow\", \"supporting\": [\"E26\"], \"contradicting\": [\"E25\", \"E24\", \"E23\", \"E22\", \"E21\", \"E20\", \"E13\", \"E12\", \"E11\", \"E10\", \"E9\", \"E8\", \"E7\", \"E6\", \"E5\", \"E4\", \"E3\", \"E2\", \"E1\"]}, {\"candidate_id\": \"C3\", \"mechanism\": \"http1_pool_overflow\", \"supporting\": [\"E26\"], \"contradicting\": [\"E25\", \"E24\", \"E23\", \"E22\", \"E21\", \"E20\", \"E13\", \"E12\", \"E11\", \"E10\", \"E9\", \"E8\", \"E7\", \"E6\", \"E5\", \"E4\", \"E3\", \"E2\", \"E1\"]}, {\"candidate_id\": \"C2\", \"mechanism\": \"http1_pool_overflow\", \"supporting\": [\"E26\"], \"contradicting\": [\"E25\", \"E24\", \"E23\", \"E22\", \"E21\", \"E20\", \"E13\", \"E12\", \"E11\", \"E10\", \"E9\", \"E8\", \"E7\", \"E6\", \"E5\", \"E4\", \"E3\", \"E2\", \"E1\"]}, {\"candidate_id\": \"C1\", \"mechanism\": \"http1_pool_overflow\", \"supporting\": [\"E26\"], \"contradicting\": [\"E25\", \"E24\", \"E23\", \"E22\", \"E21\", \"E20\", \"E13\", \"E12\", \"E11\", \"E10\", \"E9\", \"E8\", \"E7\", \"E6\", \"E5\", \"E4\", \"E3\", \"E2\", \"E1\"]}, {\"candidate_id\": \"C4\", \"mechanism\": \"http1_pool_overflow\", \"supporting\": [\"E26\"], \"contradicting\": [\"E25\", \"E24\", \"E23\", \"E22\", \"E21\", \"E20\", \"E13\", \"E12\", \"E11\", \"E10\", \"E9\", \"E8\", \"E7\", \"E6\", \"E5\", \"E4\", \"E3\", \"E2\", \"E1\"]}, {\"candidate_id\": \"C3\","
+    },
+    {
+      "attempt": 3,
+      "adapter": "rules",
+      "sha256": "f10ede7f1fee530034bc44b2d3b47e52f6774982a214c18c20c3ba0a01631fbd",
+      "chars": 1482,
+      "truncated": false,
+      "text": "{\"args\": {\"candidate_id\": null, \"change_id\": null, \"desired\": null, \"dry_run\": null, \"end\": null, \"field\": null, \"idempotency_key\": null, \"limit\": null, \"selector\": null, \"sources\": null, \"start\": null, \"step_s\": null, \"target\": null, \"trace_id\": null}, \"claims\": [{\"candidate_id\": \"C5\", \"evidence_ids\": [\"E26\"], \"kind\": \"mechanism\", \"text\": \"C5: the changed object and field are unknown (history unavailable)\"}, {\"candidate_id\": \"C4\", \"evidence_ids\": [], \"kind\": \"ruled_out\", \"text\": \"C4 ruled out: no mechanism fit: FeatureFlag/merchant-portal.dark-mode acts on merchant-portal, which is not the failing callee ledger-service\"}, {\"candidate_id\": \"C3\", \"evidence_ids\": [], \"kind\": \"ruled_out\", \"text\": \"C3 ruled out: no effective change: no effective change (read-only verb, skipped sync or same value)\"}, {\"candidate_id\": \"C2\", \"evidence_ids\": [], \"kind\": \"ruled_out\", \"text\": \"C2 ruled out: no mechanism fit: Application/notification has no known owner on the failing edge\"}, {\"candidate_id\": \"C1\", \"evidence_ids\": [], \"kind\": \"ruled_out\", \"text\": \"C1 ruled out: no mechanism fit: DestinationRule/fx-rates-cache is not the callee of any failing edge (ledger-service)\"}], \"injection\": [], \"intent\": \"unclear\", \"plan\": [], \"question\": \"\", \"ranking\": [{\"candidate_id\": \"C5\", \"contradicting\": [], \"mechanism\": \"unknown\", \"supporting\": [\"E26\"]}], \"step\": \"propose_attribution\", \"summary\": \"[rules fallback - not an AI demonstration] top candidate C5 by mechanism score\", \"tool\": null}"
+    }
+  ],
+  "context_corrections": [],
+  "label": "not an AI demonstration"
+}

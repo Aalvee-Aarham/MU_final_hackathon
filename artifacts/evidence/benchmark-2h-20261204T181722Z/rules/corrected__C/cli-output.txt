@@ -1,0 +1,6 @@
+adapter=rules ai=False accepted=True fallback=False declined=False model_disagreed=False
+  #1 C1 e19b7d3 EnvoyFilter/gateway-local-ratelimit [tokens_per_fill 150->70] mechanism=local_rate_limit fit=weak model_rank=1 supporting=['E6', 'E7', 'E4', 'E5', 'E8']
+  intent=unclear (not read by a model (rules fallback))
+  question: Confirm: can EnvoyFilter/gateway-local-ratelimit (e19b7d3) by nadia.islam@kolapata.example make gateway-edge fail as observed? The link is EnvoyFilter/gateway-local-ratelimit changes a field that produces local_rate_limit; which workloads it binds to (route host / workload selector) is not in the e
+  step 1 attributor rules  propose_attribution  accepted=True layer=None tokens=0 0ms stop=None
+evidence: artifacts/evidence/attribute-rules-corrected-C-20261204T184244Z/manifest.json

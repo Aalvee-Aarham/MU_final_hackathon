@@ -1,0 +1,8 @@
+adapter=rules ai=False accepted=False fallback=True declined=True model_disagreed=True
+  ruled out C1 5d8e1aa: no mechanism fit: amplifier, not a cause: VirtualService/payments-to-ledger 0->2 changes how often a failed request is r
+  question: The only matching change amplifies the failure (retries); the change that made the callee fail is not in the evidence. Observed retry_exhaustion on payments-api -> ledger-service. Which change touched ledger-service before 2026-12-03T02:00:00+06:00?
+  missing: ['metrics: 5-minute window totals only; no baseline before the window (onset <= window start)']
+  step 1 attributor llm smollm-local   accepted=False layer=output tokens=4472 60388ms stop=rejected_retry
+  step 2 attributor llm smollm-local   accepted=False layer=output tokens=4512 43350ms stop=rejected_final
+  step 3 attributor rules  ask_operator  accepted=True layer=None tokens=0 0ms stop=fallback
+evidence: artifacts/evidence/attribute-llm-corrected-D-20261204T184429Z/manifest.json

@@ -1,0 +1,32 @@
+{
+  "ok": false,
+  "command": "llm-smoke",
+  "meta": {
+    "adapter": "llm",
+    "ai": true,
+    "model": "smollm-local",
+    "provider_host": "127.0.0.1:8081",
+    "prompt_version": "system_v2",
+    "response_format": "json_schema",
+    "key_slot": "1/1",
+    "latency_ms": 27103,
+    "tokens_in": 2792,
+    "tokens_out": 768,
+    "tokens": 3560
+  },
+  "verdict": {
+    "accepted": false,
+    "layer": "output",
+    "reason": "malformed JSON: Unterminated string starting at: line 16 column 122 (char 2180)",
+    "verdicts": [
+      {
+        "layer": "output",
+        "ok": false,
+        "reason": "malformed JSON: Unterminated string starting at: line 16 column 122 (char 2180)"
+      }
+    ],
+    "fingerprint": null
+  },
+  "raw_output": "{\"step\": \"propose_attribution\", \"ranking\": [\n    {\"candidate_id\": \"C1\", \"mechanism\": \"http1_pool_overflow\", \"supporting\": [\"http1_pool_overflow\"], \"contradicting\": [\"http2_stream_limit\"]},\n    {\"candidate_id\": \"C2\", \"mechanism\": \"http2_stream_limit\", \"supporting\": [\"http2_stream_limit\"], \"contradicting\": [\"http1_pool_overflow\"]},\n    {\"candidate_id\": \"C3\", \"mechanism\": \"http1_pool_overflow\", \"supporting\": [\"http1_pool_overflow\"], \"contradicting\": [\"http2_stream_limit\"]},\n    {\"candidate_id\": \"C4\", \"mechanism\": \"http2_stream_limit\", \"supporting\": [\"http2_stream_limit\"], \"contradicting\": [\"http1_pool_overflow\"]},\n    {\"candidate_id\": \"C5\", \"mechanism\": \"http1_pool_overflow\", \"supporting\": [\"http1_pool_overflow\"], \"contradicting\": [\"http2_stream_limit\"]},\n    {\"candidate_id\": \"C6\", \"mechanism\": \"http2_stream_limit\", \"supporting\": [\"http2_stream_limit\"], \"contradicting\": [\"http1_pool_overflow\"]},\n    {\"candidate_id\": \"C7\", \"mechanism\": \"http1_pool_overflow\", \"supporting\": [\"http1_pool_overflow\"], \"contradicting\": [\"http2_stream_limit\"]},\n    {\"candidate_id\": \"C8\", \"mechanism\": \"http2_stream_limit\", \"supporting\": [\"http2_stream_limit\"], \"contradicting\": [\"http1_pool_overflow\"]},\n    {\"candidate_id\": \"C9\", \"mechanism\": \"http1_pool_overflow\", \"supporting\": [\"http1_pool_overflow\"], \"contradicting\": [\"http2_stream_limit\"]},\n    {\"candidate_id\": \"C10\", \"mechanism\": \"http2_stream_limit\", \"supporting\": [\"http2_stream_limit\"], \"contradicting\": [\"http1_pool_overflow\"]},\n    {\"candidate_id\": \"C11\", \"mechanism\": \"http1_pool_overflow\", \"supporting\": [\"http1_pool_overflow\"], \"contradicting\": [\"http2_stream_limit\"]},\n    {\"candidate_id\": \"C12\", \"mechanism\": \"http2_stream_limit\", \"supporting\": [\"http2_stream_limit\"], \"contradicting\": [\"http1_pool_overflow\"]},\n    {\"candidate_id\": \"C13\", \"mechanism\": \"http1_pool_overflow\", \"supporting\": [\"http1_pool_overflow\"], \"contradicting\": [\"http2_stream_limit\"]},\n    {\"candidate_id\": \"C14\", \"mechanism\": \"http2_stream_limit\", \"supporting\": [\"http2_stream_limit\"], \"contradicting\": [\"http1_pool_overflow\"]},\n    {\"candidate_id\": \"C15\", \"mechanism\": \"http1_pool_overflow\", \"supporting\": [\"http1_pool_overflow\"], \"contradicting\": [\"http2_stream_limit",
+  "label": "measured (real provider call)"
+}

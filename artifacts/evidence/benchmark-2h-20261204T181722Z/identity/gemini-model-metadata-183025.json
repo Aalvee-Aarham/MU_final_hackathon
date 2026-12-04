@@ -1,0 +1,28 @@
+{
+  "request": {
+    "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash",
+    "model_requested": "gemini-3.5-flash",
+    "body": null
+  },
+  "status": 200,
+  "latency_ms": 559,
+  "response": {
+    "name": "models/gemini-3.5-flash",
+    "version": "3.5-flash-05-2026",
+    "displayName": "Gemini 3.5 Flash",
+    "description": "Gemini 3.5 Flash",
+    "inputTokenLimit": 1048576,
+    "outputTokenLimit": 65536,
+    "supportedGenerationMethods": [
+      "generateContent",
+      "countTokens",
+      "createCachedContent",
+      "batchGenerateContent"
+    ],
+    "temperature": 1,
+    "topP": 0.95,
+    "topK": 64,
+    "maxTemperature": 2,
+    "thinking": true
+  }
+}
