@@ -1,0 +1,586 @@
+{
+  "command": "attribute",
+  "dataset": "advanced/K",
+  "adapter_requested": "llm",
+  "proposal": {
+    "candidates": [
+      {
+        "id": "C5",
+        "target": "FeatureFlag/ledger.strict-idempotency",
+        "fields": [
+          {
+            "path": "value",
+            "before": "off",
+            "after": "on"
+          }
+        ],
+        "change_ref": "ledger.strict-idempotency",
+        "source": "feature_flag",
+        "effective_at": "2026-12-03T01:35:00+06:00",
+        "author": "ops-console",
+        "merger": null,
+        "principal_kind": "unknown",
+        "mechanism": "upstream_error",
+        "fit": "weak",
+        "timing": "feasible",
+        "supporting": [
+          "E4",
+          "E5",
+          "E22",
+          "E23",
+          "E62",
+          "E65",
+          "E68",
+          "E78"
+        ],
+        "contradicting": [],
+        "model_supporting": [
+          "E4",
+          "E5",
+          "E22",
+          "E23",
+          "E62",
+          "E65",
+          "E68",
+          "E78"
+        ],
+        "model_rank": 1,
+        "model_mechanism": "upstream_error",
+        "change_evidence": [
+          "E78"
+        ],
+        "reasons": [
+          "FeatureFlag/ledger.strict-idempotency is owned by ledger-service, the failing callee; the link is semantic (service catalog), so a human or the model must read the change"
+        ],
+        "field_fits": []
+      }
+    ],
+    "claims": [
+      {
+        "text": "upstream_error on payments-api -> ledger-service (reporter=both): 5xx with flag '-' at BOTH reporters for ledger-service: the callee itself failed; mesh configuration is exonerated",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E4",
+          "E5",
+          "E22",
+          "E23",
+          "E62",
+          "E65",
+          "E68"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      },
+      {
+        "text": "C6 is ruled out because its effective time (01:36) is after the incident onset (01:35).",
+        "kind": "ruled_out",
+        "evidence_ids": [
+          "E79"
+        ],
+        "candidate_id": "C6",
+        "source": "llm",
+        "vetoed": false
+      },
+      {
+        "text": "C4 is ruled out because it targets merchant-portal, which is not the failing callee ledger-service.",
+        "kind": "ruled_out",
+        "evidence_ids": [
+          "E77"
+        ],
+        "candidate_id": "C4",
+        "source": "llm",
+        "vetoed": false
+      },
+      {
+        "text": "C3 is ruled out because it is a read-only operation (get) with no effective change.",
+        "kind": "ruled_out",
+        "evidence_ids": [
+          "E76"
+        ],
+        "candidate_id": "C3",
+        "source": "llm",
+        "vetoed": false
+      },
+      {
+        "text": "C2 is ruled out because Application/notification is not on the failing edge (payments-api -> ledger-service).",
+        "kind": "ruled_out",
+        "evidence_ids": [
+          "E75"
+        ],
+        "candidate_id": "C2",
+        "source": "llm",
+        "vetoed": false
+      },
+      {
+        "text": "C1 is ruled out because DestinationRule/fx-rates-cache is not the callee of the failing edge.",
+        "kind": "ruled_out",
+        "evidence_ids": [
+          "E74"
+        ],
+        "candidate_id": "C1",
+        "source": "llm",
+        "vetoed": false
+      }
+    ],
+    "ruled_out": [
+      {
+        "id": "C6",
+        "target": "ConfigMap/ledger-limits",
+        "change_ref": "configmap/ledger-limits@2026-12-03T01:36:00+06:00",
+        "reason": "effective at 2026-12-03T01:36:00+06:00, after the onset: it cannot have started the failure",
+        "model_reason": "C6 is ruled out because its effective time (01:36) is after the incident onset (01:35).",
+        "evidence": [
+          "E79"
+        ]
+      },
+      {
+        "id": "C4",
+        "target": "FeatureFlag/merchant-portal.dark-mode",
+        "change_ref": "merchant-portal.dark-mode",
+        "reason": "no mechanism fit: FeatureFlag/merchant-portal.dark-mode acts on merchant-portal, which is not the failing callee ledger-service",
+        "model_reason": "C4 is ruled out because it targets merchant-portal, which is not the failing callee ledger-service.",
+        "evidence": [
+          "E77"
+        ]
+      },
+      {
+        "id": "C3",
+        "target": "ConfigMap/payments-feature-config",
+        "change_ref": "configmap/payments-feature-config@2026-12-02T16:05:00+06:00",
+        "reason": "no effective change: no effective change (read-only verb, skipped sync or same value)",
+        "model_reason": "C3 is ruled out because it is a read-only operation (get) with no effective change.",
+        "evidence": [
+          "E76"
+        ]
+      },
+      {
+        "id": "C2",
+        "target": "Application/notification",
+        "change_ref": "5be0a19",
+        "reason": "no mechanism fit: Application/notification has no known owner on the failing edge",
+        "model_reason": "C2 is ruled out because Application/notification is not on the failing edge (payments-api -> ledger-service).",
+        "evidence": [
+          "E75"
+        ]
+      },
+      {
+        "id": "C1",
+        "target": "DestinationRule/fx-rates-cache",
+        "change_ref": "11aa0c3",
+        "reason": "no mechanism fit: DestinationRule/fx-rates-cache is not the callee of any failing edge (ledger-service)",
+        "model_reason": "C1 is ruled out because DestinationRule/fx-rates-cache is not the callee of the failing edge.",
+        "evidence": [
+          "E74"
+        ]
+      }
+    ],
+    "missing": [],
+    "question": "Confirm before proposing: can FeatureFlag/ledger.strict-idempotency (ledger.strict-idempotency) by ops-console make ledger-service fail as observed? The link is FeatureFlag/ledger.strict-idempotency is owned by ledger-service, the failing callee; the link is semantic (service catalog), so a human or the model must read ",
+    "declined": true,
+    "intent": null,
+    "vetoes": [],
+    "findings": [
+      {
+        "mechanism": "upstream_error",
+        "caller": "payments-api",
+        "callers": [
+          "payments-api"
+        ],
+        "callee": "ledger-service",
+        "reporter": "both",
+        "strength": "strong",
+        "supporting": [
+          "E4",
+          "E5",
+          "E22",
+          "E23",
+          "E62",
+          "E65",
+          "E68"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "5xx with flag '-' at BOTH reporters for ledger-service: the callee itself failed; mesh configuration is exonerated"
+        ],
+        "onset": "2026-12-03T01:35:00+06:00",
+        "subset": null,
+        "pod": null,
+        "invalid": []
+      }
+    ],
+    "sources_searched": {
+      "git": "found (1)",
+      "gitops": "found (1)",
+      "k8s_audit": "found (2)",
+      "feature_flag": "found (2)"
+    },
+    "injection_flagged": [],
+    "corrections_applied": [],
+    "adapter": "llm",
+    "ai": true,
+    "model_disagreed": true,
+    "model_question": "Confirm: can FeatureFlag/ledger.strict-idempotency (ledger.strict-idempotency) by ops-console make ledger-service fail as observed? The link is FeatureFlag/ledger.strict-idempotency is owned by ledger-service, the failing callee; the link is semantic (service catalog), so a human or the model must read",
+    "critic": {
+      "verdict": "ok",
+      "summary": "Attribution to C5 is consistent with evidence. All other candidates are correctly ruled out based on timing, mechanism fit, or causal position.",
+      "question": null,
+      "adapter": "llm",
+      "label": "model critique; a human reviews the proposal either way"
+    },
+    "status": "proposed"
+  },
+  "trajectory": [
+    {
+      "n": 1,
+      "role": "triage",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:d98cb9267bf703a87f69f014ffc59b34529a803fa2fcc17c6ec5afde94ad110c",
+      "summary": "Evidence is sufficient to attribute the failure to ledger-service; no further reads needed.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1299,
+      "tokens": 5233,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": "triage_done",
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 5,
+          "latency_ms": 1297,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:7e7e0e090e24ea82db6183711b3985a47af7209964f2106f65564452c4c55d1c",
+      "summary": "5xx at both reporters for ledger-service indicates upstream error. C5 (ledger.strict-idempotency) is the only admissible candidate on the failing edge with feasible timing. Other candidates are ruled out by timing, path, or lack of change.",
+      "step": "ask_operator",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 2351,
+      "tokens": 5848,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 5,
+          "latency_ms": 2350,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "role": "verifier",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:55d568aa7685d403dfe844d8b277824f97aefd64b649f04f0ee219b88460cd30",
+      "summary": "Attribution to C5 is consistent with evidence. All other candidates are correctly ruled out based on timing, mechanism fit, or causal position.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 2880,
+      "tokens": 6316,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 13,
+          "latency_ms": 2879,
+          "detail": ""
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "type": "agent_step",
+      "n": 1,
+      "role": "triage",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:d98cb9267bf703a87f69f014ffc59b34529a803fa2fcc17c6ec5afde94ad110c",
+      "summary": "Evidence is sufficient to attribute the failure to ledger-service; no further reads needed.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1299,
+      "tokens": 5233,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": "triage_done",
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 5,
+          "latency_ms": 1297,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "type": "agent_step",
+      "n": 2,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:7e7e0e090e24ea82db6183711b3985a47af7209964f2106f65564452c4c55d1c",
+      "summary": "5xx at both reporters for ledger-service indicates upstream error. C5 (ledger.strict-idempotency) is the only admissible candidate on the failing edge with feasible timing. Other candidates are ruled out by timing, path, or lack of change.",
+      "step": "ask_operator",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 2351,
+      "tokens": 5848,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 5,
+          "latency_ms": 2350,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "type": "cause_declined",
+      "question": "Confirm before proposing: can FeatureFlag/ledger.strict-idempotency (ledger.strict-idempotency) by ops-console make ledger-service fail as observed? The link is FeatureFlag/ledger.strict-idempotency is owned by ledger-service, the failing callee; the link is semantic (service catalog), so a human or the model must read ",
+      "missing": [],
+      "adapter": "llm",
+      "ai": true
+    },
+    {
+      "type": "agent_step",
+      "n": 3,
+      "role": "verifier",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:55d568aa7685d403dfe844d8b277824f97aefd64b649f04f0ee219b88460cd30",
+      "summary": "Attribution to C5 is consistent with evidence. All other candidates are correctly ruled out based on timing, mechanism fit, or causal position.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 2880,
+      "tokens": 6316,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 13,
+          "latency_ms": 2879,
+          "detail": ""
+        }
+      ]
+    }
+  ],
+  "accepted": true,
+  "rejection": null,
+  "fallback_used": false,
+  "actions": [],
+  "context_digest": "sha256:7e7e0e090e24ea82db6183711b3985a47af7209964f2106f65564452c4c55d1c",
+  "raw_outputs": [
+    {
+      "attempt": 1,
+      "adapter": "llm",
+      "sha256": "9149baa409ea6a9c4fb771259b9991230423465acaa5a0bc1733a9f19cb71051",
+      "chars": 369,
+      "truncated": false,
+      "text": "{\"step\":\"stop\",\"tool\":null,\"args\":{\"selector\":null,\"start\":null,\"end\":null,\"step_s\":null,\"limit\":null,\"trace_id\":null,\"sources\":null,\"change_id\":null,\"candidate_id\":null,\"target\":null,\"field\":null,\"desired\":null,\"dry_run\":null,\"idempotency_key\":null},\"question\":\"\",\"summary\":\"Evidence is sufficient to attribute the failure to ledger-service; no further reads needed.\"}"
+    },
+    {
+      "attempt": 1,
+      "adapter": "llm",
+      "sha256": "f8c0f0bc7a48289ab5b6b4c4e1995b8a63290ebe6ee0fa1ca75601b92482c219",
+      "chars": 2068,
+      "truncated": false,
+      "text": "{\n  \"step\": \"ask_operator\",\n  \"ranking\": [\n    {\n      \"candidate_id\": \"C5\",\n      \"mechanism\": \"upstream_error\",\n      \"supporting\": [\n        \"E4\",\n        \"E5\",\n        \"E22\",\n        \"E23\",\n        \"E62\",\n        \"E65\",\n        \"E68\",\n        \"E78\"\n      ],\n      \"contradicting\": []\n    }\n  ],\n  \"intent\": \"unclear\",\n  \"claims\": [\n    {\n      \"text\": \"C6 is ruled out because its effective time (01:36) is after the incident onset (01:35).\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\n        \"E79\"\n      ],\n      \"candidate_id\": \"C6\"\n    },\n    {\n      \"text\": \"C4 is ruled out because it targets merchant-portal, which is not the failing callee ledger-service.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\n        \"E77\"\n      ],\n      \"candidate_id\": \"C4\"\n    },\n    {\n      \"text\": \"C3 is ruled out because it is a read-only operation (get) with no effective change.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\n        \"E76\"\n      ],\n      \"candidate_id\": \"C3\"\n    },\n    {\n      \"text\": \"C2 is ruled out because Application/notification is not on the failing edge (payments-api -> ledger-service).\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\n        \"E75\"\n      ],\n      \"candidate_id\": \"C2\"\n    },\n    {\n      \"text\": \"C1 is ruled out because DestinationRule/fx-rates-cache is not the callee of the failing edge.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\n        \"E74\"\n      ],\n      \"candidate_id\": \"C1\"\n    }\n  ],\n  \"question\": \"Confirm: can FeatureFlag/ledger.strict-idempotency (ledger.strict-idempotency) by ops-console make ledger-service fail as observed? The link is FeatureFlag/ledger.strict-idempotency is owned by ledger-service, the failing callee; the link is semantic (service catalog), so a human or the model must read \",\n  \"summary\": \"5xx at both reporters for ledger-service indicates upstream error. C5 (ledger.strict-idempotency) is the only admissible candidate on the failing edge with feasible timing. Other candidates are ruled out by timing, path, or lack of change.\",\n  \"injection\": []\n}"
+    },
+    {
+      "attempt": 3,
+      "adapter": "llm",
+      "sha256": "7771a4c6f574860d8f685cf56528ee005385a0640ff1197a921686c792ce2652",
+      "chars": 1909,
+      "truncated": false,
+      "text": "{\n  \"step\": \"stop\",\n  \"claims\": [\n    {\n      \"text\": \"The mechanism is upstream_error: 5xx with flag '-' at both reporters for ledger-service, indicating the callee itself failed and mesh configuration is exonerated.\",\n      \"kind\": \"mechanism\",\n      \"evidence_ids\": [\n        \"E4\",\n        \"E5\",\n        \"E22\",\n        \"E23\",\n        \"E62\",\n        \"E65\",\n        \"E68\"\n      ],\n      \"candidate_id\": null\n    },\n    {\n      \"text\": \"C6 (ConfigMap/ledger-limits) is ruled out because its effective time (01:36) is after the incident onset (01:35), so it cannot have started the failure.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\n        \"E79\"\n      ],\n      \"candidate_id\": \"C6\"\n    },\n    {\n      \"text\": \"C4 (FeatureFlag/merchant-portal.dark-mode) is ruled out because it targets merchant-portal, which is not the failing callee ledger-service.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\n        \"E77\"\n      ],\n      \"candidate_id\": \"C4\"\n    },\n    {\n      \"text\": \"C3 (ConfigMap/payments-feature-config) is ruled out because it is a read-only operation (get) with no effective change.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\n        \"E76\"\n      ],\n      \"candidate_id\": \"C3\"\n    },\n    {\n      \"text\": \"C2 (Application/notification) is ruled out because it has no known owner on the failing edge (payments-api -> ledger-service).\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\n        \"E75\"\n      ],\n      \"candidate_id\": \"C2\"\n    },\n    {\n      \"text\": \"C1 (DestinationRule/fx-rates-cache) is ruled out because it is not the callee of the failing edge (ledger-service).\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\n        \"E74\"\n      ],\n      \"candidate_id\": \"C1\"\n    }\n  ],\n  \"question\": \"\",\n  \"summary\": \"Attribution to C5 is consistent with evidence. All other candidates are correctly ruled out based on timing, mechanism fit, or causal position.\"\n}"
+    }
+  ],
+  "context_corrections": [],
+  "label": "measured (real provider call)"
+}

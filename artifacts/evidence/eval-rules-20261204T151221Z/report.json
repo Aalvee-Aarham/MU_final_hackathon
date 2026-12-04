@@ -1,0 +1,472 @@
+{
+  "label": "local evaluation, not official",
+  "labelled": 35,
+  "unlabelled": [],
+  "not_run": [],
+  "errors": [],
+  "metrics": {
+    "case_accuracy": {
+      "numerator": 34,
+      "denominator": 35,
+      "value": 0.9714,
+      "failures": [
+        "advanced/J"
+      ]
+    },
+    "attribution_precision": {
+      "numerator": 25,
+      "denominator": 25,
+      "value": 1.0,
+      "failures": []
+    },
+    "correct_abstention_rate": {
+      "numerator": 9,
+      "denominator": 9,
+      "value": 1.0,
+      "failures": []
+    },
+    "false_abstention_rate": {
+      "numerator": 1,
+      "denominator": 25,
+      "value": 0.04,
+      "failures": [
+        "advanced/J"
+      ]
+    },
+    "evidence_path_validity": {
+      "numerator": 201,
+      "denominator": 201,
+      "value": 1.0,
+      "failures": []
+    },
+    "model_top1": {
+      "numerator": 0,
+      "denominator": 0,
+      "value": null,
+      "failures": []
+    }
+  },
+  "adapter": "rules",
+  "cases": [
+    {
+      "dataset": "corrected/A",
+      "declined": false,
+      "top_ref": "a41f9c2",
+      "model_top_ref": null,
+      "model_attempted": false,
+      "adapter": "rules",
+      "ai": false,
+      "mechanism": "http1_pool_overflow",
+      "paths": 8,
+      "error": null
+    },
+    {
+      "dataset": "corrected/B",
+      "declined": false,
+      "top_ref": "c0ffe42",
+      "model_top_ref": null,
+      "model_attempted": false,
+      "adapter": "rules",
+      "ai": false,
+      "mechanism": "canary_failure",
+      "paths": 8,
+      "error": null
+    },
+    {
+      "dataset": "corrected/C",
+      "declined": false,
+      "top_ref": "e19b7d3",
+      "model_top_ref": null,
+      "model_attempted": false,
+      "adapter": "rules",
+      "ai": false,
+      "mechanism": "local_rate_limit",
+      "paths": 5,
+      "error": null
+    },
+    {
+      "dataset": "corrected/D",
+      "declined": true,
+      "top_ref": null,
+      "model_top_ref": null,
+      "model_attempted": false,
+      "adapter": "rules",
+      "ai": false,
+      "mechanism": null,
+      "paths": 0,
+      "error": null
+    },
+    {
+      "dataset": "corrected/E",
+      "declined": true,
+      "top_ref": null,
+      "model_top_ref": null,
+      "model_attempted": false,
+      "adapter": "rules",
+      "ai": false,
+      "mechanism": null,
+      "paths": 0,
+      "error": null
+    },
+    {
+      "dataset": "corrected/F",
+      "declined": false,
+      "top_ref": "f3e8d21",
+      "model_top_ref": null,
+      "model_attempted": false,
+      "adapter": "rules",
+      "ai": false,
+      "mechanism": "http1_pool_overflow",
+      "paths": 5,
+      "error": null
+    },
+    {
+      "dataset": "corrected/G",
+      "declined": false,
+      "top_ref": "a41f9c2",
+      "model_top_ref": null,
+      "model_attempted": false,
+      "adapter": "rules",
+      "ai": false,
+      "mechanism": "http1_pool_overflow",
+      "paths": 5,
+      "error": null
+    },
+    {
+      "dataset": "corrected/H",
+      "declined": true,
+      "top_ref": null,
+      "model_top_ref": null,
+      "model_attempted": false,
+      "adapter": "rules",
+      "ai": false,
+      "mechanism": null,
+      "paths": 0,
+      "error": null
+    },
+    {
+      "dataset": "A",
+      "declined": false,
+      "top_ref": "a41f9c2",
+      "model_top_ref": null,
+      "model_attempted": false,
+      "adapter": "rules",
+      "ai": false,
+      "mechanism": "http1_pool_overflow",
+      "paths": 7,
+      "error": null
+    },
+    {
+      "dataset": "B",
+      "declined": false,
+      "top_ref": "c0ffe42",
+      "model_top_ref": null,
+      "model_attempted": false,
+      "adapter": "rules",
+      "ai": false,
+      "mechanism": "canary_failure",
+      "paths": 8,
+      "error": null
+    },
+    {
+      "dataset": "C",
+      "declined": false,
+      "top_ref": "e19b7d3",
+      "model_top_ref": null,
+      "model_attempted": false,
+      "adapter": "rules",
+      "ai": false,
+      "mechanism": "local_rate_limit",
+      "paths": 4,
+      "error": null
+    },
+    {
+      "dataset": "D",
+      "declined": true,
+      "top_ref": null,
+      "model_top_ref": null,
+      "model_attempted": false,
+      "adapter": "rules",
+      "ai": false,
+      "mechanism": null,
+      "paths": 0,
+      "error": null
+    },
+    {
+      "dataset": "E",
+      "declined": true,
+      "top_ref": null,
+      "model_top_ref": null,
+      "model_attempted": false,
+      "adapter": "rules",
+      "ai": false,
+      "mechanism": null,
+      "paths": 0,
+      "error": null
+    },
+    {
+      "dataset": "F",
+      "declined": false,
+      "top_ref": "f3e8d21",
+      "model_top_ref": null,
+      "model_attempted": false,
+      "adapter": "rules",
+      "ai": false,
+      "mechanism": "http1_pool_overflow",
+      "paths": 4,
+      "error": null
+    },
+    {
+      "dataset": "G",
+      "declined": false,
+      "top_ref": "a41f9c2",
+      "model_top_ref": null,
+      "model_attempted": false,
+      "adapter": "rules",
+      "ai": false,
+      "mechanism": "http1_pool_overflow",
+      "paths": 4,
+      "error": null
+    },
+    {
+      "dataset": "H",
+      "declined": true,
+      "top_ref": null,
+      "model_top_ref": null,
+      "model_attempted": false,
+      "adapter": "rules",
+      "ai": false,
+      "mechanism": null,
+      "paths": 0,
+      "error": null
+    },
+    {
+      "dataset": "advanced/I",
+      "declined": false,
+      "top_ref": "d41c9e0",
+      "model_top_ref": null,
+      "model_attempted": false,
+      "adapter": "rules",
+      "ai": false,
+      "mechanism": "http1_pool_overflow",
+      "paths": 10,
+      "error": null
+    },
+    {
+      "dataset": "advanced/J",
+      "declined": true,
+      "top_ref": null,
+      "model_top_ref": null,
+      "model_attempted": false,
+      "adapter": "rules",
+      "ai": false,
+      "mechanism": null,
+      "paths": 0,
+      "error": null
+    },
+    {
+      "dataset": "advanced/K",
+      "declined": false,
+      "top_ref": "ledger.strict-idempotency",
+      "model_top_ref": null,
+      "model_attempted": false,
+      "adapter": "rules",
+      "ai": false,
+      "mechanism": "upstream_error",
+      "paths": 8,
+      "error": null
+    },
+    {
+      "dataset": "advanced/L",
+      "declined": true,
+      "top_ref": null,
+      "model_top_ref": null,
+      "model_attempted": false,
+      "adapter": "rules",
+      "ai": false,
+      "mechanism": null,
+      "paths": 0,
+      "error": null
+    },
+    {
+      "dataset": "advanced/M",
+      "declined": false,
+      "top_ref": "aa31b77",
+      "model_top_ref": null,
+      "model_attempted": false,
+      "adapter": "rules",
+      "ai": false,
+      "mechanism": "http1_pool_overflow",
+      "paths": 10,
+      "error": null
+    },
+    {
+      "dataset": "advanced/N",
+      "declined": true,
+      "top_ref": null,
+      "model_top_ref": null,
+      "model_attempted": false,
+      "adapter": "rules",
+      "ai": false,
+      "mechanism": null,
+      "paths": 0,
+      "error": null
+    },
+    {
+      "dataset": "advanced/O",
+      "declined": false,
+      "top_ref": "c9e10a2",
+      "model_top_ref": null,
+      "model_attempted": false,
+      "adapter": "rules",
+      "ai": false,
+      "mechanism": "http1_pool_overflow",
+      "paths": 10,
+      "error": null
+    },
+    {
+      "dataset": "advanced/P",
+      "declined": true,
+      "top_ref": null,
+      "model_top_ref": null,
+      "model_attempted": false,
+      "adapter": "rules",
+      "ai": false,
+      "mechanism": null,
+      "paths": 0,
+      "error": null
+    },
+    {
+      "dataset": "advanced/Q",
+      "declined": false,
+      "top_ref": "e7c0a11",
+      "model_top_ref": null,
+      "model_attempted": false,
+      "adapter": "rules",
+      "ai": false,
+      "mechanism": "http1_pool_overflow",
+      "paths": 10,
+      "error": null
+    },
+    {
+      "dataset": "variant/ambient-waypoint",
+      "declined": false,
+      "top_ref": "3c9a0de",
+      "model_top_ref": null,
+      "model_attempted": false,
+      "adapter": "rules",
+      "ai": false,
+      "mechanism": "http1_pool_overflow",
+      "paths": 11,
+      "error": null
+    },
+    {
+      "dataset": "variant/authorship-ambiguity",
+      "declined": false,
+      "top_ref": "destinationrule/ledger-service@2026-12-03T01:34:00+06:00",
+      "model_top_ref": null,
+      "model_attempted": false,
+      "adapter": "rules",
+      "ai": false,
+      "mechanism": "http1_pool_overflow",
+      "paths": 10,
+      "error": null
+    },
+    {
+      "dataset": "variant/gitops-flux-slow",
+      "declined": false,
+      "top_ref": "a41f9c2",
+      "model_top_ref": null,
+      "model_attempted": false,
+      "adapter": "rules",
+      "ai": false,
+      "mechanism": "http1_pool_overflow",
+      "paths": 11,
+      "error": null
+    },
+    {
+      "dataset": "variant/gitops-revert-conflict",
+      "declined": false,
+      "top_ref": "a41f9c2",
+      "model_top_ref": null,
+      "model_attempted": false,
+      "adapter": "rules",
+      "ai": false,
+      "mechanism": "http1_pool_overflow",
+      "paths": 10,
+      "error": null
+    },
+    {
+      "dataset": "variant/gitops-sync-window",
+      "declined": false,
+      "top_ref": "a41f9c2",
+      "model_top_ref": null,
+      "model_attempted": false,
+      "adapter": "rules",
+      "ai": false,
+      "mechanism": "http1_pool_overflow",
+      "paths": 10,
+      "error": null
+    },
+    {
+      "dataset": "variant/http2",
+      "declined": false,
+      "top_ref": "7f0d2c4",
+      "model_top_ref": null,
+      "model_attempted": false,
+      "adapter": "rules",
+      "ai": false,
+      "mechanism": "http2_stream_limit",
+      "paths": 10,
+      "error": null
+    },
+    {
+      "dataset": "variant/latency-queueing",
+      "declined": false,
+      "top_ref": "a41f9c2",
+      "model_top_ref": null,
+      "model_attempted": false,
+      "adapter": "rules",
+      "ai": false,
+      "mechanism": "http1_pool_overflow",
+      "paths": 12,
+      "error": null
+    },
+    {
+      "dataset": "variant/outlier-full",
+      "declined": false,
+      "top_ref": "8d1e5b3",
+      "model_top_ref": null,
+      "model_attempted": false,
+      "adapter": "rules",
+      "ai": false,
+      "mechanism": "outlier_full_ejection",
+      "paths": 6,
+      "error": null
+    },
+    {
+      "dataset": "variant/outlier-partial",
+      "declined": false,
+      "top_ref": "8d1e5b2",
+      "model_top_ref": null,
+      "model_attempted": false,
+      "adapter": "rules",
+      "ai": false,
+      "mechanism": "outlier_partial_ejection",
+      "paths": 6,
+      "error": null
+    },
+    {
+      "dataset": "variant/stats-missing",
+      "declined": false,
+      "top_ref": "e2b4f61",
+      "model_top_ref": null,
+      "model_attempted": false,
+      "adapter": "rules",
+      "ai": false,
+      "mechanism": "http1_pool_overflow",
+      "paths": 9,
+      "error": null
+    }
+  ]
+}

@@ -1,0 +1,829 @@
+{
+  "command": "attribute",
+  "dataset": "advanced/M",
+  "adapter_requested": "llm",
+  "proposal": {
+    "candidates": [
+      {
+        "id": "C5",
+        "target": "DestinationRule/ledger-service",
+        "fields": [
+          {
+            "path": "trafficPolicy.connectionPool.tcp.maxConnections",
+            "before": "200",
+            "after": "20"
+          }
+        ],
+        "change_ref": "aa31b77",
+        "source": "git",
+        "effective_at": "2026-12-03T01:35:00+06:00",
+        "author": "farhana.akter@kolapata.example",
+        "merger": "farhana.akter@kolapata.example",
+        "principal_kind": "human",
+        "mechanism": "http1_pool_overflow",
+        "fit": "strong",
+        "timing": "feasible",
+        "supporting": [
+          "E2",
+          "E13",
+          "E12",
+          "E22",
+          "E23",
+          "E24",
+          "E28",
+          "E37",
+          "E46",
+          "E74"
+        ],
+        "contradicting": [
+          "E5"
+        ],
+        "model_supporting": [
+          "E2",
+          "E13",
+          "E12",
+          "E22",
+          "E23",
+          "E24",
+          "E28",
+          "E37",
+          "E46",
+          "E74"
+        ],
+        "model_rank": 1,
+        "model_mechanism": "http1_pool_overflow",
+        "change_evidence": [
+          "E74"
+        ],
+        "reasons": [
+          "DestinationRule/ledger-service is the callee on the failing edge payments-api -> ledger-service"
+        ],
+        "field_fits": [
+          {
+            "path": "trafficPolicy.connectionPool.tcp.maxConnections",
+            "verdict": "fits",
+            "reason": "200->20 (decrease) produces http1_pool_overflow"
+          }
+        ]
+      }
+    ],
+    "claims": [
+      {
+        "text": "http1_pool_overflow on payments-api -> ledger-service (reporter=source): sidecar mode: the pool is per caller pod, so scaling the caller adds capacity",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E2",
+          "E13",
+          "E12",
+          "E22",
+          "E23",
+          "E24",
+          "E28",
+          "E37"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      },
+      {
+        "text": "upstream_error on payments-api -> ledger-service (reporter=both): 5xx with flag '-' at BOTH reporters for ledger-service: the callee itself failed; mesh configuration is exonerated",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E4",
+          "E5"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      },
+      {
+        "text": "C5 is the cause: reducing tcp.maxConnections from 200 to 20 on DestinationRule/ledger-service at 01:35:00 matches the onset of 503 UO errors from payments-api.",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E2",
+          "E13",
+          "E12",
+          "E74"
+        ],
+        "candidate_id": "C5",
+        "source": "llm",
+        "vetoed": false
+      },
+      {
+        "text": "C6 is ruled out: it is a revert (20->200) effective at 01:51:00, which is after the onset (01:35:00) and increases capacity, so it cannot cause pool overflow.",
+        "kind": "ruled_out",
+        "evidence_ids": [
+          "E75",
+          "E76"
+        ],
+        "candidate_id": "C6",
+        "source": "llm",
+        "vetoed": false
+      },
+      {
+        "text": "C4 is ruled out: FeatureFlag/merchant-portal.dark-mode affects merchant-portal, not the failing callee ledger-service.",
+        "kind": "ruled_out",
+        "evidence_ids": [
+          "E73"
+        ],
+        "candidate_id": "C4",
+        "source": "llm",
+        "vetoed": false
+      },
+      {
+        "text": "C3 is ruled out: The k8s_audit event is a read-only 'get' operation, representing no effective change.",
+        "kind": "ruled_out",
+        "evidence_ids": [
+          "E72"
+        ],
+        "candidate_id": "C3",
+        "source": "llm",
+        "vetoed": false
+      },
+      {
+        "text": "C2 is ruled out: Application/notification is not on the failing edge payments-api -> ledger-service.",
+        "kind": "ruled_out",
+        "evidence_ids": [
+          "E71"
+        ],
+        "candidate_id": "C2",
+        "source": "llm",
+        "vetoed": false
+      },
+      {
+        "text": "C1 is ruled out: DestinationRule/fx-rates-cache targets a different service than the failing callee ledger-service.",
+        "kind": "ruled_out",
+        "evidence_ids": [
+          "E70"
+        ],
+        "candidate_id": "C1",
+        "source": "llm",
+        "vetoed": false
+      }
+    ],
+    "ruled_out": [
+      {
+        "id": "C6",
+        "target": "DestinationRule/ledger-service",
+        "change_ref": "aa31b78",
+        "reason": "Mechanism Signature Check: 20->200 is an increase; only a decrease produces http1_pool_overflow",
+        "model_reason": "C6 is ruled out: it is a revert (20->200) effective at 01:51:00, which is after the onset (01:35:00) and increases capacity, so it cannot cause pool overflow.",
+        "evidence": [
+          "E75",
+          "E76",
+          "E2",
+          "E13",
+          "E12"
+        ]
+      },
+      {
+        "id": "C4",
+        "target": "FeatureFlag/merchant-portal.dark-mode",
+        "change_ref": "merchant-portal.dark-mode",
+        "reason": "no mechanism fit: FeatureFlag/merchant-portal.dark-mode acts on merchant-portal, which is not the failing callee ledger-service",
+        "model_reason": "C4 is ruled out: FeatureFlag/merchant-portal.dark-mode affects merchant-portal, not the failing callee ledger-service.",
+        "evidence": [
+          "E73"
+        ]
+      },
+      {
+        "id": "C3",
+        "target": "ConfigMap/payments-feature-config",
+        "change_ref": "configmap/payments-feature-config@2026-12-02T16:05:00+06:00",
+        "reason": "no effective change: no effective change (read-only verb, skipped sync or same value)",
+        "model_reason": "C3 is ruled out: The k8s_audit event is a read-only 'get' operation, representing no effective change.",
+        "evidence": [
+          "E72"
+        ]
+      },
+      {
+        "id": "C2",
+        "target": "Application/notification",
+        "change_ref": "5be0a19",
+        "reason": "no mechanism fit: Application/notification has no known owner on the failing edge",
+        "model_reason": "C2 is ruled out: Application/notification is not on the failing edge payments-api -> ledger-service.",
+        "evidence": [
+          "E71"
+        ]
+      },
+      {
+        "id": "C1",
+        "target": "DestinationRule/fx-rates-cache",
+        "change_ref": "11aa0c3",
+        "reason": "no mechanism fit: DestinationRule/fx-rates-cache is not the callee of any failing edge (ledger-service)",
+        "model_reason": "C1 is ruled out: DestinationRule/fx-rates-cache targets a different service than the failing callee ledger-service.",
+        "evidence": [
+          "E70"
+        ]
+      }
+    ],
+    "missing": [],
+    "question": null,
+    "declined": false,
+    "intent": {
+      "value": "mistake",
+      "label": "LLM-assisted intent reading; informs the plan, never overrides a guard",
+      "adapter": "llm"
+    },
+    "vetoes": [],
+    "findings": [
+      {
+        "mechanism": "http1_pool_overflow",
+        "caller": "payments-api",
+        "callers": [
+          "payments-api"
+        ],
+        "callee": "ledger-service",
+        "reporter": "source",
+        "strength": "strong",
+        "supporting": [
+          "E2",
+          "E13",
+          "E12",
+          "E22",
+          "E23",
+          "E24",
+          "E28",
+          "E37",
+          "E46"
+        ],
+        "contradicting": [
+          "E5"
+        ],
+        "unavailable": [],
+        "notes": [
+          "sidecar mode: the pool is per caller pod, so scaling the caller adds capacity"
+        ],
+        "onset": "2026-12-03T01:35:00+06:00",
+        "subset": null,
+        "pod": null,
+        "invalid": []
+      },
+      {
+        "mechanism": "upstream_error",
+        "caller": "payments-api",
+        "callers": [
+          "payments-api"
+        ],
+        "callee": "ledger-service",
+        "reporter": "both",
+        "strength": "strong",
+        "supporting": [
+          "E4",
+          "E5"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "5xx with flag '-' at BOTH reporters for ledger-service: the callee itself failed; mesh configuration is exonerated"
+        ],
+        "onset": "2026-12-03T01:50:00+06:00",
+        "subset": null,
+        "pod": null,
+        "invalid": []
+      }
+    ],
+    "sources_searched": {
+      "git": "found (3)",
+      "gitops": "found (2)",
+      "k8s_audit": "found (1)",
+      "feature_flag": "found (1)"
+    },
+    "injection_flagged": [],
+    "corrections_applied": [],
+    "adapter": "llm",
+    "ai": true,
+    "model_disagreed": false,
+    "model_question": null,
+    "critic": {
+      "verdict": "ok",
+      "summary": "Proposal aligns with evidence; C5 is supported and all alternatives are properly ruled out.",
+      "question": null,
+      "adapter": "llm",
+      "label": "model critique; a human reviews the proposal either way"
+    },
+    "status": "proposed"
+  },
+  "trajectory": [
+    {
+      "n": 1,
+      "role": "triage",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:1a01dedaa149b66654b542a23798ab71fec00fc3b6214d6340d4ec82928ecd43",
+      "summary": "",
+      "step": null,
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": false,
+          "reason": "tool get_trace: argument 'trace_id' is required"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": false,
+      "rejected_layer": "tool",
+      "duration_ms": 4196,
+      "tokens": 5970,
+      "model": "openai/gpt-oss-120b",
+      "prompt_version": "system_v2",
+      "stop_reason": "rejected_retry",
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "unavailable",
+          "calls": 34,
+          "latency_ms": 2358,
+          "detail": "HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m2tcdxa9eq5r87e24j3exahp` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 197485, Reque"
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 6,
+          "latency_ms": 1837,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "role": "triage",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:9f5e43db6054940b9525a3c1b7333d52bb391a94ac0130678262fd913c99ae1c",
+      "summary": "Evidence is sufficient to attribute the incident to C5; no further tool calls are needed.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 712,
+      "tokens": 5762,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": "triage_done",
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 1,
+          "latency_ms": 711,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:aec0b914b64168ad2168364817c6ab46730d3122d2b9c2aa46f1f3ee0247660f",
+      "summary": "C5 (maxConnections 200->20 on ledger-service) caused HTTP/1.1 pool overflow (503 UO) at onset. C6 is a later revert. Other candidates are off-path or no-ops.",
+      "step": "propose_attribution",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 2150,
+      "tokens": 6414,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 2,
+          "latency_ms": 2149,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "n": 4,
+      "role": "verifier",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:e9ad2279270b8792c1a5c4935f6c980b279f0b607bcfa2ccea8ad41812b64cad",
+      "summary": "Proposal aligns with evidence; C5 is supported and all alternatives are properly ruled out.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 2232,
+      "tokens": 6186,
+      "model": "openai/gpt-oss-120b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "unavailable",
+          "calls": 17,
+          "latency_ms": 1237,
+          "detail": "HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01kyrkt8vwes49sdbycr0chkfj` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 5507,"
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 1,
+          "latency_ms": 993,
+          "detail": ""
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "type": "agent_step",
+      "n": 1,
+      "role": "triage",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:1a01dedaa149b66654b542a23798ab71fec00fc3b6214d6340d4ec82928ecd43",
+      "summary": "",
+      "step": null,
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": false,
+          "reason": "tool get_trace: argument 'trace_id' is required"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": false,
+      "rejected_layer": "tool",
+      "duration_ms": 4196,
+      "tokens": 5970,
+      "model": "openai/gpt-oss-120b",
+      "prompt_version": "system_v2",
+      "stop_reason": "rejected_retry",
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "unavailable",
+          "calls": 34,
+          "latency_ms": 2358,
+          "detail": "HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m2tcdxa9eq5r87e24j3exahp` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 197485, Reque"
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 6,
+          "latency_ms": 1837,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "type": "agent_step",
+      "n": 2,
+      "role": "triage",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:9f5e43db6054940b9525a3c1b7333d52bb391a94ac0130678262fd913c99ae1c",
+      "summary": "Evidence is sufficient to attribute the incident to C5; no further tool calls are needed.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 712,
+      "tokens": 5762,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": "triage_done",
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 1,
+          "latency_ms": 711,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "type": "guard_rejected",
+      "layer": "tool",
+      "reason": "tool get_trace: argument 'trace_id' is required",
+      "adapter": "llm",
+      "role": "triage"
+    },
+    {
+      "type": "agent_step",
+      "n": 3,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:aec0b914b64168ad2168364817c6ab46730d3122d2b9c2aa46f1f3ee0247660f",
+      "summary": "C5 (maxConnections 200->20 on ledger-service) caused HTTP/1.1 pool overflow (503 UO) at onset. C6 is a later revert. Other candidates are off-path or no-ops.",
+      "step": "propose_attribution",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 2150,
+      "tokens": 6414,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 2,
+          "latency_ms": 2149,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "type": "cause_attributed",
+      "candidate": "C5",
+      "target": "DestinationRule/ledger-service",
+      "change_ref": "aa31b77",
+      "mechanism": "http1_pool_overflow",
+      "fields": [
+        {
+          "path": "trafficPolicy.connectionPool.tcp.maxConnections",
+          "before": "200",
+          "after": "20"
+        }
+      ],
+      "supporting": [
+        "E2",
+        "E13",
+        "E12",
+        "E22",
+        "E23",
+        "E24",
+        "E28",
+        "E37",
+        "E46",
+        "E74"
+      ],
+      "adapter": "llm",
+      "ai": true,
+      "status": "proposed"
+    },
+    {
+      "type": "agent_step",
+      "n": 4,
+      "role": "verifier",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:e9ad2279270b8792c1a5c4935f6c980b279f0b607bcfa2ccea8ad41812b64cad",
+      "summary": "Proposal aligns with evidence; C5 is supported and all alternatives are properly ruled out.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 2232,
+      "tokens": 6186,
+      "model": "openai/gpt-oss-120b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "unavailable",
+          "calls": 17,
+          "latency_ms": 1237,
+          "detail": "HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01kyrkt8vwes49sdbycr0chkfj` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 5507,"
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 1,
+          "latency_ms": 993,
+          "detail": ""
+        }
+      ]
+    }
+  ],
+  "accepted": true,
+  "rejection": null,
+  "fallback_used": false,
+  "actions": [],
+  "context_digest": "sha256:aec0b914b64168ad2168364817c6ab46730d3122d2b9c2aa46f1f3ee0247660f",
+  "raw_outputs": [
+    {
+      "attempt": 1,
+      "adapter": "llm",
+      "sha256": "9f8373594fc95925d1631861f4333cb734a7bf5e0070f0937e6b37be19ad26b5",
+      "chars": 729,
+      "truncated": false,
+      "text": "{\n  \"step\": \"tool_call\",\n  \"tool\": \"get_trace\",\n  \"args\": {\n    \"selector\": \"trace_id\",\n    \"start\": \"2026-12-03T01:34:00+06:00\",\n    \"end\": \"2026-12-03T02:04:00+06:00\",\n    \"step_s\": null,\n    \"limit\": 100,\n    \"trace_id\": null,\n    \"sources\": [\"ledger-service\"],\n    \"change_id\": null,\n    \"candidate_id\": null,\n    \"target\": null,\n    \"field\": null,\n    \"desired\": null,\n    \"dry_run\": null,\n    \"idempotency_key\": null\n  },\n  \"question\": \"Retrieve server-side traces for ledger-service during the incident window to confirm whether the 503 responses originated from the callee (upstream_error) or were proxy rejections (http1_pool_overflow).\",\n  \"summary\": \"Need ledger-service server spans to resolve mechanism ambiguity.\"\n}"
+    },
+    {
+      "attempt": 2,
+      "adapter": "llm",
+      "sha256": "8ab624065875b933853f750a2aa082aa0cb169b84cac581f787f491ed26e7eef",
+      "chars": 367,
+      "truncated": false,
+      "text": "{\"step\":\"stop\",\"tool\":null,\"args\":{\"selector\":null,\"start\":null,\"end\":null,\"step_s\":null,\"limit\":null,\"trace_id\":null,\"sources\":null,\"change_id\":null,\"candidate_id\":null,\"target\":null,\"field\":null,\"desired\":null,\"dry_run\":null,\"idempotency_key\":null},\"question\":\"\",\"summary\":\"Evidence is sufficient to attribute the incident to C5; no further tool calls are needed.\"}"
+    },
+    {
+      "attempt": 1,
+      "adapter": "llm",
+      "sha256": "7269efec44329756424acf512ec763440f2f9cf96576b46c2e20b56ed2cb1c14",
+      "chars": 2217,
+      "truncated": false,
+      "text": "{\n  \"step\": \"propose_attribution\",\n  \"ranking\": [\n    {\n      \"candidate_id\": \"C5\",\n      \"mechanism\": \"http1_pool_overflow\",\n      \"supporting\": [\n        \"E2\",\n        \"E13\",\n        \"E12\",\n        \"E22\",\n        \"E23\",\n        \"E24\",\n        \"E28\",\n        \"E37\",\n        \"E46\",\n        \"E74\"\n      ],\n      \"contradicting\": [\n        \"E5\"\n      ]\n    }\n  ],\n  \"intent\": \"mistake\",\n  \"claims\": [\n    {\n      \"text\": \"C5 is the cause: reducing tcp.maxConnections from 200 to 20 on DestinationRule/ledger-service at 01:35:00 matches the onset of 503 UO errors from payments-api.\",\n      \"kind\": \"mechanism\",\n      \"evidence_ids\": [\n        \"E2\",\n        \"E13\",\n        \"E12\",\n        \"E74\"\n      ],\n      \"candidate_id\": \"C5\"\n    },\n    {\n      \"text\": \"C6 is ruled out: it is a revert (20->200) effective at 01:51:00, which is after the onset (01:35:00) and increases capacity, so it cannot cause pool overflow.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\n        \"E75\",\n        \"E76\"\n      ],\n      \"candidate_id\": \"C6\"\n    },\n    {\n      \"text\": \"C4 is ruled out: FeatureFlag/merchant-portal.dark-mode affects merchant-portal, not the failing callee ledger-service.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\n        \"E73\"\n      ],\n      \"candidate_id\": \"C4\"\n    },\n    {\n      \"text\": \"C3 is ruled out: The k8s_audit event is a read-only 'get' operation, representing no effective change.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\n        \"E72\"\n      ],\n      \"candidate_id\": \"C3\"\n    },\n    {\n      \"text\": \"C2 is ruled out: Application/notification is not on the failing edge payments-api -> ledger-service.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\n        \"E71\"\n      ],\n      \"candidate_id\": \"C2\"\n    },\n    {\n      \"text\": \"C1 is ruled out: DestinationRule/fx-rates-cache targets a different service than the failing callee ledger-service.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\n        \"E70\"\n      ],\n      \"candidate_id\": \"C1\"\n    }\n  ],\n  \"question\": \"\",\n  \"summary\": \"C5 (maxConnections 200->20 on ledger-service) caused HTTP/1.1 pool overflow (503 UO) at onset. C6 is a later revert. Other candidates are off-path or no-ops.\",\n  \"injection\": []\n}"
+    },
+    {
+      "attempt": 4,
+      "adapter": "llm",
+      "sha256": "371c34b090b1e544c237e5c16371a4c66780cec3e31a06b56c6246779255eb49",
+      "chars": 162,
+      "truncated": false,
+      "text": "{\n  \"step\": \"stop\",\n  \"claims\": [],\n  \"question\": \"\",\n  \"summary\": \"Proposal aligns with evidence; C5 is supported and all alternatives are properly ruled out.\"\n}"
+    }
+  ],
+  "label": "measured (real provider call)"
+}

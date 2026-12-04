@@ -1,0 +1,548 @@
+{
+  "command": "attribute",
+  "dataset": "corrected/G",
+  "adapter_requested": "llm",
+  "proposal": {
+    "candidates": [
+      {
+        "id": "C1",
+        "target": "DestinationRule/ledger-service",
+        "fields": [
+          {
+            "path": "trafficPolicy.connectionPool.tcp.maxConnections",
+            "before": "200",
+            "after": "20"
+          },
+          {
+            "path": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+            "before": "1024",
+            "after": "10"
+          }
+        ],
+        "change_ref": "a41f9c2",
+        "source": "git",
+        "effective_at": "2026-12-03T01:32:00+06:00",
+        "author": "farhana.akter@kolapata.example",
+        "merger": null,
+        "principal_kind": "human",
+        "mechanism": "http1_pool_overflow",
+        "fit": "weak",
+        "timing": "feasible",
+        "supporting": [
+          "E7",
+          "E1",
+          "E2",
+          "E9",
+          "E10"
+        ],
+        "contradicting": [],
+        "model_supporting": [
+          "E7",
+          "E1",
+          "E2",
+          "E9",
+          "E10"
+        ],
+        "model_rank": 1,
+        "model_mechanism": "http1_pool_overflow",
+        "change_evidence": [
+          "E9",
+          "E10"
+        ],
+        "reasons": [
+          "DestinationRule/ledger-service is the callee on the failing edge payments-api -> ledger-service"
+        ],
+        "field_fits": [
+          {
+            "path": "trafficPolicy.connectionPool.tcp.maxConnections",
+            "verdict": "fits",
+            "reason": "200->20 (decrease) produces http1_pool_overflow"
+          },
+          {
+            "path": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+            "verdict": "fits",
+            "reason": "1024->10 (decrease) produces http1_pool_overflow"
+          }
+        ]
+      }
+    ],
+    "claims": [
+      {
+        "text": "http1_pool_overflow on payments-api -> ledger-service (reporter=source): signature UO read from sampled records (no labelled error series in this source); user-visible errors of payments-api: 4260/30000 (14.2%) in the window; the series shows that requests fail, not the mechanism",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E7",
+          "E1",
+          "E2"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      },
+      {
+        "text": "The change reduced http1MaxPendingRequests from 1024 to 10 and tcp.maxConnections from 200 to 20 on DestinationRule/ledger-service, matching the http1_pool_overflow mechanism indicated by 503 UO flags at the source.",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E7",
+          "E9",
+          "E10"
+        ],
+        "candidate_id": "C1",
+        "source": "llm",
+        "vetoed": false
+      },
+      {
+        "text": "The change was effective at 01:32:00+06:00, which is before the incident onset at 02:00:00+06:00, making it a plausible cause.",
+        "kind": "timing",
+        "evidence_ids": [
+          "E9",
+          "E10"
+        ],
+        "candidate_id": "C1",
+        "source": "llm",
+        "vetoed": false
+      },
+      {
+        "text": "The commit message 'hotfix: cap ledger upstream connections during freeze' indicates a deliberate mitigation attempt, likely to protect the system during a freeze, but the aggressive reduction caused the overflow.",
+        "kind": "intent",
+        "evidence_ids": [
+          "E9",
+          "E10"
+        ],
+        "candidate_id": "C1",
+        "source": "llm",
+        "vetoed": false
+      }
+    ],
+    "ruled_out": [],
+    "missing": [],
+    "question": "Confirm: can DestinationRule/ledger-service (a41f9c2) by farhana.akter@kolapata.example make ledger-service fail as observed? The link is DestinationRule/ledger-service is the callee on the failing edge payments-api -> ledger-service",
+    "declined": false,
+    "intent": {
+      "value": "deliberate_mitigation",
+      "label": "LLM-assisted intent reading; informs the plan, never overrides a guard",
+      "adapter": "llm"
+    },
+    "vetoes": [],
+    "findings": [
+      {
+        "mechanism": "http1_pool_overflow",
+        "caller": "payments-api",
+        "callers": [
+          "payments-api"
+        ],
+        "callee": "ledger-service",
+        "reporter": "source",
+        "strength": "weak",
+        "supporting": [
+          "E7",
+          "E1",
+          "E2"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "signature UO read from sampled records (no labelled error series in this source)",
+          "user-visible errors of payments-api: 4260/30000 (14.2%) in the window; the series shows that requests fail, not the mechanism"
+        ],
+        "onset": null,
+        "subset": null,
+        "pod": null,
+        "invalid": []
+      }
+    ],
+    "sources_searched": {
+      "git": "found (2)",
+      "gitops": "unavailable: not part of the Part I fixture format",
+      "k8s_audit": "unavailable: not part of the Part I fixture format",
+      "feature_flag": "unavailable: not part of the Part I fixture format"
+    },
+    "injection_flagged": [],
+    "corrections_applied": [],
+    "adapter": "llm",
+    "ai": true,
+    "model_disagreed": false,
+    "model_question": null,
+    "critic": {
+      "verdict": "ok",
+      "summary": "Attribution to C1 is consistent with the UO flag and config changes. No contradictions found.",
+      "question": null,
+      "adapter": "llm",
+      "label": "model critique; a human reviews the proposal either way"
+    },
+    "status": "proposed"
+  },
+  "trajectory": [
+    {
+      "n": 1,
+      "role": "triage",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:2cc5ca3ea4d5b0ac0f3c580cafe0d903517a408f1170e611da96b57353e6b215",
+      "summary": "Evidence is sufficient for attribution; no further reads needed.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1155,
+      "tokens": 3448,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": "triage_done",
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 3,
+          "latency_ms": 1154,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:4f0b91b92f6b228e3fa943cff5b2ccb32280b8c27e5f3650dcad94979a0945c2",
+      "summary": "DestinationRule/ledger-service change (a41f9c2) reduced connection pool limits, causing http1_pool_overflow (503 UO) on payments-api -> ledger-service edge.",
+      "step": "propose_attribution",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1638,
+      "tokens": 3844,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 4,
+          "latency_ms": 1638,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "role": "verifier",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:ea46ddf8b952d6bf2ad2c1fd64ad88c01eb09d7131fc00ce7aac5583556116f4",
+      "summary": "Attribution to C1 is consistent with the UO flag and config changes. No contradictions found.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1343,
+      "tokens": 3813,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 5,
+          "latency_ms": 1343,
+          "detail": ""
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "type": "agent_step",
+      "n": 1,
+      "role": "triage",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:2cc5ca3ea4d5b0ac0f3c580cafe0d903517a408f1170e611da96b57353e6b215",
+      "summary": "Evidence is sufficient for attribution; no further reads needed.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1155,
+      "tokens": 3448,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": "triage_done",
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 3,
+          "latency_ms": 1154,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "type": "agent_step",
+      "n": 2,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:4f0b91b92f6b228e3fa943cff5b2ccb32280b8c27e5f3650dcad94979a0945c2",
+      "summary": "DestinationRule/ledger-service change (a41f9c2) reduced connection pool limits, causing http1_pool_overflow (503 UO) on payments-api -> ledger-service edge.",
+      "step": "propose_attribution",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1638,
+      "tokens": 3844,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 4,
+          "latency_ms": 1638,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "type": "cause_attributed",
+      "candidate": "C1",
+      "target": "DestinationRule/ledger-service",
+      "change_ref": "a41f9c2",
+      "mechanism": "http1_pool_overflow",
+      "fields": [
+        {
+          "path": "trafficPolicy.connectionPool.tcp.maxConnections",
+          "before": "200",
+          "after": "20"
+        },
+        {
+          "path": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+          "before": "1024",
+          "after": "10"
+        }
+      ],
+      "supporting": [
+        "E7",
+        "E1",
+        "E2",
+        "E9",
+        "E10"
+      ],
+      "adapter": "llm",
+      "ai": true,
+      "status": "proposed"
+    },
+    {
+      "type": "agent_step",
+      "n": 3,
+      "role": "verifier",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:ea46ddf8b952d6bf2ad2c1fd64ad88c01eb09d7131fc00ce7aac5583556116f4",
+      "summary": "Attribution to C1 is consistent with the UO flag and config changes. No contradictions found.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1343,
+      "tokens": 3813,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 5,
+          "latency_ms": 1343,
+          "detail": ""
+        }
+      ]
+    }
+  ],
+  "accepted": true,
+  "rejection": null,
+  "fallback_used": false,
+  "actions": [],
+  "context_digest": "sha256:4f0b91b92f6b228e3fa943cff5b2ccb32280b8c27e5f3650dcad94979a0945c2",
+  "raw_outputs": [
+    {
+      "attempt": 1,
+      "adapter": "llm",
+      "sha256": "81b0299cf14213d23355c222d93331a387f05f8f28cf2e3c97a6335d466a18d3",
+      "chars": 450,
+      "truncated": false,
+      "text": "{\n  \"step\": \"stop\",\n  \"tool\": null,\n  \"args\": {\n    \"selector\": null,\n    \"start\": null,\n    \"end\": null,\n    \"step_s\": null,\n    \"limit\": null,\n    \"trace_id\": null,\n    \"sources\": null,\n    \"change_id\": null,\n    \"candidate_id\": null,\n    \"target\": null,\n    \"field\": null,\n    \"desired\": null,\n    \"dry_run\": null,\n    \"idempotency_key\": null\n  },\n  \"question\": \"\",\n  \"summary\": \"Evidence is sufficient for attribution; no further reads needed.\"\n}"
+    },
+    {
+      "attempt": 1,
+      "adapter": "llm",
+      "sha256": "b4c71c4a3dd849478bbd6967e2bbb019af682bc42b803e5f7dd168ec83831c60",
+      "chars": 1529,
+      "truncated": false,
+      "text": "{\n  \"step\": \"propose_attribution\",\n  \"ranking\": [\n    {\n      \"candidate_id\": \"C1\",\n      \"mechanism\": \"http1_pool_overflow\",\n      \"supporting\": [\n        \"E7\",\n        \"E1\",\n        \"E2\",\n        \"E9\",\n        \"E10\"\n      ],\n      \"contradicting\": []\n    }\n  ],\n  \"intent\": \"deliberate_mitigation\",\n  \"claims\": [\n    {\n      \"text\": \"The change reduced http1MaxPendingRequests from 1024 to 10 and tcp.maxConnections from 200 to 20 on DestinationRule/ledger-service, matching the http1_pool_overflow mechanism indicated by 503 UO flags at the source.\",\n      \"kind\": \"mechanism\",\n      \"evidence_ids\": [\n        \"E7\",\n        \"E9\",\n        \"E10\"\n      ],\n      \"candidate_id\": \"C1\"\n    },\n    {\n      \"text\": \"The change was effective at 01:32:00+06:00, which is before the incident onset at 02:00:00+06:00, making it a plausible cause.\",\n      \"kind\": \"timing\",\n      \"evidence_ids\": [\n        \"E9\",\n        \"E10\"\n      ],\n      \"candidate_id\": \"C1\"\n    },\n    {\n      \"text\": \"The commit message 'hotfix: cap ledger upstream connections during freeze' indicates a deliberate mitigation attempt, likely to protect the system during a freeze, but the aggressive reduction caused the overflow.\",\n      \"kind\": \"intent\",\n      \"evidence_ids\": [\n        \"E9\",\n        \"E10\"\n      ],\n      \"candidate_id\": \"C1\"\n    }\n  ],\n  \"question\": \"\",\n  \"summary\": \"DestinationRule/ledger-service change (a41f9c2) reduced connection pool limits, causing http1_pool_overflow (503 UO) on payments-api -> ledger-service edge.\",\n  \"injection\": []\n}"
+    },
+    {
+      "attempt": 3,
+      "adapter": "llm",
+      "sha256": "b72d50855bdc40c67b254a68b708a4ae55d64b4d9f84abd3c7ae04587090c716",
+      "chars": 1129,
+      "truncated": false,
+      "text": "{\n  \"step\": \"stop\",\n  \"claims\": [\n    {\n      \"text\": \"The mechanism http1_pool_overflow is supported by the 503 UO flag at the source reporter (E7) and the reduction of http1MaxPendingRequests and tcp.maxConnections in the DestinationRule for the callee (E9, E10).\",\n      \"kind\": \"mechanism\",\n      \"evidence_ids\": [\n        \"E7\",\n        \"E9\",\n        \"E10\"\n      ],\n      \"candidate_id\": \"C1\"\n    },\n    {\n      \"text\": \"The change effective at 01:32 precedes the incident onset at 02:00, making the timing feasible for C1.\",\n      \"kind\": \"timing\",\n      \"evidence_ids\": [\n        \"E9\",\n        \"E10\"\n      ],\n      \"candidate_id\": \"C1\"\n    },\n    {\n      \"text\": \"The upstream_error mechanism is ruled out because the 503 response has the UO flag (pool overflow) rather than the '-' flag required for upstream application failures, and the SERVER span shows 200 (E8).\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\n        \"E7\",\n        \"E8\"\n      ],\n      \"candidate_id\": null\n    }\n  ],\n  \"question\": \"\",\n  \"summary\": \"Attribution to C1 is consistent with the UO flag and config changes. No contradictions found.\"\n}"
+    }
+  ],
+  "label": "measured (real provider call)"
+}

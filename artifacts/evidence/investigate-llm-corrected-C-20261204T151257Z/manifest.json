@@ -1,0 +1,528 @@
+{
+  "command": "attribute",
+  "dataset": "corrected/C",
+  "adapter_requested": "llm",
+  "proposal": {
+    "candidates": [
+      {
+        "id": "C1",
+        "target": "EnvoyFilter/gateway-local-ratelimit",
+        "fields": [
+          {
+            "path": "token_bucket.tokens_per_fill",
+            "before": "150",
+            "after": "70"
+          }
+        ],
+        "change_ref": "e19b7d3",
+        "source": "git",
+        "effective_at": "2026-12-03T01:40:00+06:00",
+        "author": "nadia.islam@kolapata.example",
+        "merger": null,
+        "principal_kind": "human",
+        "mechanism": "local_rate_limit",
+        "fit": "weak",
+        "timing": "feasible",
+        "supporting": [
+          "E6",
+          "E7",
+          "E4",
+          "E5",
+          "E8"
+        ],
+        "contradicting": [],
+        "model_supporting": [
+          "E6",
+          "E7",
+          "E4",
+          "E5",
+          "E8"
+        ],
+        "model_rank": 1,
+        "model_mechanism": "local_rate_limit",
+        "change_evidence": [
+          "E8"
+        ],
+        "reasons": [
+          "EnvoyFilter/gateway-local-ratelimit changes a field that produces local_rate_limit; which workloads it binds to (route host / workload selector) is not in the evidence"
+        ],
+        "field_fits": [
+          {
+            "path": "token_bucket.tokens_per_fill",
+            "verdict": "fits",
+            "reason": "150->70 (decrease) produces local_rate_limit"
+          }
+        ]
+      }
+    ],
+    "claims": [
+      {
+        "text": "local_rate_limit on ? -> gateway-edge (reporter=destination): signature RL read from sampled records (no labelled error series in this source)",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E6",
+          "E7",
+          "E4",
+          "E5"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      },
+      {
+        "text": "The change reduced tokens_per_fill from 150 to 70, tightening the local rate limit on gateway-edge.",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E8"
+        ],
+        "candidate_id": "C1",
+        "source": "llm",
+        "vetoed": false
+      },
+      {
+        "text": "The change was effective at 01:40, which is before the incident onset at 02:00, making it a plausible cause.",
+        "kind": "timing",
+        "evidence_ids": [
+          "E8"
+        ],
+        "candidate_id": "C1",
+        "source": "llm",
+        "vetoed": false
+      },
+      {
+        "text": "The commit message 'tighten edge limiter for bot traffic' indicates a deliberate mitigation rather than a mistake.",
+        "kind": "intent",
+        "evidence_ids": [
+          "E8"
+        ],
+        "candidate_id": "C1",
+        "source": "llm",
+        "vetoed": false
+      }
+    ],
+    "ruled_out": [],
+    "missing": [],
+    "question": "Confirm: can EnvoyFilter/gateway-local-ratelimit (e19b7d3) by nadia.islam@kolapata.example make gateway-edge fail as observed? The link is EnvoyFilter/gateway-local-ratelimit changes a field that produces local_rate_limit; which workloads it binds to (route host / workload selector) is not in the e",
+    "declined": false,
+    "intent": {
+      "value": "deliberate_mitigation",
+      "label": "LLM-assisted intent reading; informs the plan, never overrides a guard",
+      "adapter": "llm"
+    },
+    "vetoes": [],
+    "findings": [
+      {
+        "mechanism": "local_rate_limit",
+        "caller": null,
+        "callers": [],
+        "callee": "gateway-edge",
+        "reporter": "destination",
+        "strength": "strong",
+        "supporting": [
+          "E6",
+          "E7",
+          "E4",
+          "E5"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "signature RL read from sampled records (no labelled error series in this source)"
+        ],
+        "onset": null,
+        "subset": null,
+        "pod": null,
+        "invalid": []
+      }
+    ],
+    "sources_searched": {
+      "git": "found (1)",
+      "gitops": "unavailable: not part of the Part I fixture format",
+      "k8s_audit": "unavailable: not part of the Part I fixture format",
+      "feature_flag": "unavailable: not part of the Part I fixture format"
+    },
+    "injection_flagged": [],
+    "corrections_applied": [],
+    "adapter": "llm",
+    "ai": true,
+    "model_disagreed": false,
+    "model_question": null,
+    "critic": {
+      "verdict": "gap",
+      "summary": "Attribution to C1 is plausible but lacks explicit evidence linking the EnvoyFilter to the gateway-edge workload.",
+      "question": "Does EnvoyFilter/gateway-local-ratelimit apply to the gateway-edge workload? The evidence shows rate limiting on gateway-edge but does not explicitly link the EnvoyFilter to this specific workload.",
+      "adapter": "llm",
+      "label": "model critique; a human reviews the proposal either way"
+    },
+    "status": "proposed"
+  },
+  "trajectory": [
+    {
+      "n": 1,
+      "role": "triage",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:0661a19cfb2d09ef404e209b0d3fada8590e842fcee0d48c586da5e43ee6f0db",
+      "summary": "Evidence E4-E8 strongly supports local_rate_limit on gateway-edge caused by C1; no further reads needed.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1055,
+      "tokens": 3062,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": "triage_done",
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 6,
+          "latency_ms": 1054,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:39c8783a7e8f924dc7bb46ba110a0f1638452ebf1355e08371ea43ac10d097a8",
+      "summary": "C1 (EnvoyFilter/gateway-local-ratelimit) is the likely cause. The change reduced tokens_per_fill, leading to local rate limiting (429 RL) on gateway-edge. The timing and mechanism align with the incident.",
+      "step": "propose_attribution",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1560,
+      "tokens": 3382,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 5,
+          "latency_ms": 1560,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "role": "verifier",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:3b1397ea1aad9d09c495c6c7609b883e650671969985ea91f5915c3a604d53b5",
+      "summary": "Attribution to C1 is plausible but lacks explicit evidence linking the EnvoyFilter to the gateway-edge workload.",
+      "step": "ask_operator",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1295,
+      "tokens": 3310,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 5,
+          "latency_ms": 1294,
+          "detail": ""
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "type": "agent_step",
+      "n": 1,
+      "role": "triage",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:0661a19cfb2d09ef404e209b0d3fada8590e842fcee0d48c586da5e43ee6f0db",
+      "summary": "Evidence E4-E8 strongly supports local_rate_limit on gateway-edge caused by C1; no further reads needed.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1055,
+      "tokens": 3062,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": "triage_done",
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 6,
+          "latency_ms": 1054,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "type": "agent_step",
+      "n": 2,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:39c8783a7e8f924dc7bb46ba110a0f1638452ebf1355e08371ea43ac10d097a8",
+      "summary": "C1 (EnvoyFilter/gateway-local-ratelimit) is the likely cause. The change reduced tokens_per_fill, leading to local rate limiting (429 RL) on gateway-edge. The timing and mechanism align with the incident.",
+      "step": "propose_attribution",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1560,
+      "tokens": 3382,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 5,
+          "latency_ms": 1560,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "type": "cause_attributed",
+      "candidate": "C1",
+      "target": "EnvoyFilter/gateway-local-ratelimit",
+      "change_ref": "e19b7d3",
+      "mechanism": "local_rate_limit",
+      "fields": [
+        {
+          "path": "token_bucket.tokens_per_fill",
+          "before": "150",
+          "after": "70"
+        }
+      ],
+      "supporting": [
+        "E6",
+        "E7",
+        "E4",
+        "E5",
+        "E8"
+      ],
+      "adapter": "llm",
+      "ai": true,
+      "status": "proposed"
+    },
+    {
+      "type": "agent_step",
+      "n": 3,
+      "role": "verifier",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:3b1397ea1aad9d09c495c6c7609b883e650671969985ea91f5915c3a604d53b5",
+      "summary": "Attribution to C1 is plausible but lacks explicit evidence linking the EnvoyFilter to the gateway-edge workload.",
+      "step": "ask_operator",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1295,
+      "tokens": 3310,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 5,
+          "latency_ms": 1294,
+          "detail": ""
+        }
+      ]
+    }
+  ],
+  "accepted": true,
+  "rejection": null,
+  "fallback_used": false,
+  "actions": [],
+  "context_digest": "sha256:39c8783a7e8f924dc7bb46ba110a0f1638452ebf1355e08371ea43ac10d097a8",
+  "raw_outputs": [
+    {
+      "attempt": 1,
+      "adapter": "llm",
+      "sha256": "a35b78fe4def312f3f5864995e492d05e5343a3766e684099fb213257609638f",
+      "chars": 490,
+      "truncated": false,
+      "text": "{\n  \"step\": \"stop\",\n  \"tool\": null,\n  \"args\": {\n    \"selector\": null,\n    \"start\": null,\n    \"end\": null,\n    \"step_s\": null,\n    \"limit\": null,\n    \"trace_id\": null,\n    \"sources\": null,\n    \"change_id\": null,\n    \"candidate_id\": null,\n    \"target\": null,\n    \"field\": null,\n    \"desired\": null,\n    \"dry_run\": null,\n    \"idempotency_key\": null\n  },\n  \"question\": \"\",\n  \"summary\": \"Evidence E4-E8 strongly supports local_rate_limit on gateway-edge caused by C1; no further reads needed.\"\n}"
+    },
+    {
+      "attempt": 1,
+      "adapter": "llm",
+      "sha256": "ba87a197b7760f81a89c38915e5581d3ab7a57bdf90bd6e24dd893f4547fd0fa",
+      "chars": 1281,
+      "truncated": false,
+      "text": "{\n  \"step\": \"propose_attribution\",\n  \"ranking\": [\n    {\n      \"candidate_id\": \"C1\",\n      \"mechanism\": \"local_rate_limit\",\n      \"supporting\": [\n        \"E6\",\n        \"E7\",\n        \"E4\",\n        \"E5\",\n        \"E8\"\n      ],\n      \"contradicting\": []\n    }\n  ],\n  \"intent\": \"deliberate_mitigation\",\n  \"claims\": [\n    {\n      \"text\": \"The change reduced tokens_per_fill from 150 to 70, tightening the local rate limit on gateway-edge.\",\n      \"kind\": \"mechanism\",\n      \"evidence_ids\": [\n        \"E8\"\n      ],\n      \"candidate_id\": \"C1\"\n    },\n    {\n      \"text\": \"The change was effective at 01:40, which is before the incident onset at 02:00, making it a plausible cause.\",\n      \"kind\": \"timing\",\n      \"evidence_ids\": [\n        \"E8\"\n      ],\n      \"candidate_id\": \"C1\"\n    },\n    {\n      \"text\": \"The commit message 'tighten edge limiter for bot traffic' indicates a deliberate mitigation rather than a mistake.\",\n      \"kind\": \"intent\",\n      \"evidence_ids\": [\n        \"E8\"\n      ],\n      \"candidate_id\": \"C1\"\n    }\n  ],\n  \"question\": \"\",\n  \"summary\": \"C1 (EnvoyFilter/gateway-local-ratelimit) is the likely cause. The change reduced tokens_per_fill, leading to local rate limiting (429 RL) on gateway-edge. The timing and mechanism align with the incident.\",\n  \"injection\": []\n}"
+    },
+    {
+      "attempt": 3,
+      "adapter": "llm",
+      "sha256": "6902b9df11513e653785bc48eb16a3ff0fa767dc51ec9a2d89bdb7f19fc8d789",
+      "chars": 994,
+      "truncated": false,
+      "text": "{\n  \"step\": \"ask_operator\",\n  \"claims\": [\n    {\n      \"text\": \"The proposal attributes the incident to C1 (EnvoyFilter/gateway-local-ratelimit) based on a field change that fits the local_rate_limit mechanism.\",\n      \"kind\": \"mechanism\",\n      \"evidence_ids\": [\n        \"E8\",\n        \"E6\",\n        \"E7\",\n        \"E4\",\n        \"E5\"\n      ],\n      \"candidate_id\": \"C1\"\n    },\n    {\n      \"text\": \"The evidence does not confirm that EnvoyFilter/gateway-local-ratelimit is bound to the gateway-edge workload, leaving a gap in the causal chain.\",\n      \"kind\": \"scope\",\n      \"evidence_ids\": [\n        \"E8\"\n      ],\n      \"candidate_id\": \"C1\"\n    }\n  ],\n  \"question\": \"Does EnvoyFilter/gateway-local-ratelimit apply to the gateway-edge workload? The evidence shows rate limiting on gateway-edge but does not explicitly link the EnvoyFilter to this specific workload.\",\n  \"summary\": \"Attribution to C1 is plausible but lacks explicit evidence linking the EnvoyFilter to the gateway-edge workload.\"\n}"
+    }
+  ],
+  "context_corrections": [],
+  "label": "measured (real provider call)"
+}

@@ -112,3 +112,78 @@ layer, over-long summary and a triage step trying to attribute), `investigate-ll
 `investigate-llm-corrected-B-20261204T145037Z` (every step answered by Qwen and accepted),
 `investigate-llm-advanced-K-20261204T145050Z` (one attributor summary over 280 characters rejected and retried;
 the verifier answered by `gpt-oss-120b` after Qwen failed).
+
+## T4 — R14 correction reuse, demonstrated (R14, D17)
+
+- `domain/attribution.py`: `matching_corrections` matches a stored correction to this case by its D17 key
+  (mechanism, protocol, reporter, ownership, field_path, plus the object kind), never by commit ID; a key part the
+  correction did not record does not constrain. Only matching corrections enter the prompt context. A match ranks its
+  candidate first among the admissible ones and is recorded in `corrections_applied` with an `effect`
+  (`ranking changed`, `consistent with the ranking`, `cited; the evidence gate still declines: ...`, or
+  `not applied: ... Mechanism Signature Check`) and a claim "ranking changed because of correction COR-n by <actor>".
+  Corrections never touch guards: they cannot revive a vetoed candidate or lift an evidence decline.
+- `application/agent.py`: emits `correction_reused` per applied correction and records `context_corrections` (what
+  the prompt carried); `investigate.py` passes them through; `entrypoints/pipeline.py` reads one row per active
+  correction (key, actor, rationale) and stores `context_corrections` in `attribution_detail`.
+- `tests/support/memory_store.py`: `corrections()` (the read the Postgres store already offers).
+- Test (new): `tests/integration/test_correction_reuse.py`. Flow on the worker pipeline: J declines (no failure signal)
+  and a human corrects it to the 200->60 pool cut; on `variant/gitops-revert-conflict` a scripted model that repeats a
+  known mistake ranks the pending-limit change first, and the correction (same key: pool overflow, maxConnections,
+  GitOps-owned, HTTP/1.1) is in the prompt and changes the ranking to a41f9c2; a J recurrence cites it but still
+  declines; a rate-limit incident gets nothing. Evidence: `artifacts/evidence/r14-correction-reuse/manifest.json`.
+  The model in this test is a labelled stand-in; the real model made the same mistake (see Evaluation below).
+- `/calibration` already reports `correction_reuse` with its denominator (Stream 3 file, unchanged).
+
+## T6 — ADR 005: runtime model guardrails outside the model
+
+`docs/adr/005-model-guardrails.md`: decision (input guard, aliases, five-layer validator, code veto, grounded question,
+bounded loop and kill switch, labelled fallback and provider events, corrections never touch guards, audit),
+alternatives (provider schema only, prompt rules, LLM judge, model writes, embeddings), consequences and test proof.
+
+## Evaluation and the fixes it found (R14; local labels, not official)
+
+Runner (new): `backend/tests/eval/run_eval.py` (rules live, LLM live, or from recorded manifests), scored by
+`application/calibration.py` against `backend/tests/eval/labels.yaml`; every metric carries its denominator.
+
+Fixes found by the evaluation (generic rules, tests first in `tests/acceptance/test_part1_attribution.py` and
+`tests/acceptance/test_attribution.py`):
+- Window totals cannot place the onset (`application/evidence.py`): with Part I 5-minute totals the onset is only known
+  to lie inside the window, so a change taking effect inside it is not "after the onset" (legacy A's a41f9c2 at 02:01
+  was being ruled out); a gap note says so. A change after the window end is still ruled out.
+- Partial ejection cites the remaining hosts' slow SERVER spans (`domain/mechanisms.py`, `SLOW_SPAN_MS`), so
+  `variant/outlier-partial` meets the metric + span gate.
+- When only the model declines over an admissible candidate, the operator question asks to confirm that candidate
+  instead of saying "no change fits" (`domain/attribution.py`, seen on K in the real-model run).
+
+| Run | case accuracy | attribution precision | correct abstention | false abstention | evidence paths | model top-1 |
+|---|---|---|---|---|---|---|
+| rules, before fixes (`eval-rules-20261204T145705Z`) | 32/35 | 23/23 | 9/9 | 3/25 | 188/188 | n/a |
+| rules, after (`eval-rules-20261204T151221Z`) | 34/35 | 25/25 | 9/9 | 1/25 | 201/201 | n/a |
+| real model R15 loop, before (`eval-manifests-20261204T151219Z`, runs `investigate-llm-*-20261204T145[2-7]*`) | 30/35 | 21/22 | 9/9 | 4/25 | 181/181 | 22/25 |
+| real model R15 loop, after (`eval-manifests-20261204T151824Z`, runs `investigate-llm-*-20261204T15[1-5]*`) | 32/35 | 23/24 | 9/9 | 2/25 | 194/194 | 23/25 |
+
+Remaining failures, explained, not hidden:
+- `advanced/J` (both): the docs expect the 3-hour-old pool cut 0be7f11, but the fixture has no failure signal in any
+  series (UO, overflow and 503 counters are zero; latency share flat). The system declines and asks which window holds
+  the symptom. Label kept as the docs state it: a conflict between organizer documents and data, not resolved
+  silently.
+- `advanced/K` (model): the model ranked the flag first but chose to ask; a model's decline wins (it costs a question,
+  never a wrong action). The question now asks to confirm the flag.
+- `variant/gitops-revert-conflict` (model): the model picks the EMERGENCY change f3e8d21 (pending limit 1024->10);
+  the label (§18) and the analyzer pick a41f9c2 (maxConnections 200->20). Telemetry shows both limits binding from
+  01:35 (cx_overflow 10160, pending_overflow 9258), one minute after f3e8d21's sync, so the model's pick is the
+  admissible alternative, not a vetoed one. A human correction fixes it on recurrence (T4 test).
+
+Provider behaviour in the after run (118 model steps over 35 datasets, every step answered by a real model, no rules
+fallback): Qwen answered 70; its 48 misses were HTTP 429 rate limits on every key slot (31) and the circuit opening
+after them (17); zero `json_validate_failed` from Qwen. `gpt-oss-120b` answered 47 (one `json_validate_failed`),
+Gemini 1. 14 runs carry a `provider_fallback` event.
+
+Verification: `cd backend && CHABAGAN_NO_DOTENV=1 CHABAGAN_REASONING=rules uv run pytest -q` -> 485 passed,
+15 skipped; `uv run ruff check src tests` clean; `cli fault-drill` -> all refused, 0 actions
+(`fault-drill-20261204T151303Z`); `cli analyze` over all 35 datasets -> 0 failures. Evidence grep for key material
+(`gsk_|Bearer |AIza`) over the new evidence: 0 matches.
+
+Known gaps: `domain/events.py` (Stream 3) gained `provider_fallback`; Stream 3 to confirm. `ruff format` is not applied
+in this repository (a check lists 54 files across all streams, this branch's files included); reformatting them would
+be a cross-stream churn diff, so only `ruff check` is the gate here, and it is clean.
