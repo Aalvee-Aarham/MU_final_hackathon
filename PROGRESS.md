@@ -15,8 +15,8 @@ All statuses are NOT STARTED. This pack contains plans only. Integrator updates 
 | R1 | A | NOT STARTED | — | — | — |
 | R2 | B/C | NOT STARTED | — | — | — |
 | R3 | A | NOT STARTED | — | — | — |
-| R4 | C | NOT STARTED | — | — | — |
-| R5 | C | NOT STARTED | — | — | — |
+| R4 | C | IMPLEMENTED (not tested against PostgreSQL) | branch `stream-3-durable-ops` | backend/tests/unit/test_commands.py, test_guards.py, tests/api/test_incidents_api.py, tests/replay/test_rebuild.py | Live executor/worker is Stream 3B |
+| R5 | C | IMPLEMENTED (not tested against PostgreSQL) | branch `stream-3-durable-ops` | tests/unit/test_commands.py, tests/replay/test_rebuild.py; tests/integration/test_postgres_store.py SKIPPED | No PostgreSQL in dev env; worker/LB/failover are Stream 3B |
 | R6 | C/D | NOT STARTED | — | — | — |
 | R7 | B | NOT STARTED | — | — | — |
 | R8 | A | NOT STARTED | — | — | — |
@@ -77,3 +77,27 @@ All statuses are NOT STARTED. This pack contains plans only. Integrator updates 
 
 ## Integration log
 Add timestamp, owner, task, branch/commit, test command and status, evidence file, next step. Preserve previous entries.
+
+### 2026-12-04 UTC — Stream 3A durable core and safety (owner C, branch `stream-3-durable-ops`)
+- **Task:** `docs/Arko/stream-3A-durable-core-and-safety.md`, the first half of issue #3. It covers the event store, transactional outbox, idempotency, the guard chain, the action ladder, the capability matrix, the lifecycle fold, the durable incident API and the CLI.
+- **Contract changes (announced here before merge):**
+  - `domain/ports.py`: new `Transaction` and `TransactionalStore` protocols.
+  - `domain/errors.py`: new error codes `PLAN_SUPERSEDED`, `HOLD_ACTIVE` and `POLICY_REFUSED` (all 409), plus the `ConcurrencyConflict` exception.
+  - `domain/events.py`: new event types `action_accepted`, `change_observed`, `verification_pending`, `incident_resumed`, `control_flag_changed` and `run_started`.
+  - `config/policy.yaml`: each rung gets a `channel`; new `mechanisms`, `mesh_kinds` and `approvals.valid_minutes` keys.
+  - Migration `backend/migrations/002_stream3a_core.sql` (coordinator review requested): adds `schema_migrations`, the `events.actor_role` column and indexes.
+  - New HTTP routes under `/incidents`, `/history`, `/runs` and `/control`. They accept human demo roles only. The agent and system roles act through `CommandService.dispatch` in the worker.
+- **Commands (run in `backend/`), all exit 0:**
+  - `uv run ruff check .` → All checks passed.
+  - `uv run pytest -q` → 177 passed, 5 skipped.
+- **Evidence:** the test files listed in the R4/R5 rows; the design is in `docs/adr/001-hexagonal-core.md` and `docs/adr/003-event-store-outbox-idempotency.md`.
+- **BLOCKED — PostgreSQL integration coverage.** No database is running in the dev environment, so the 5 tests in `tests/integration/test_postgres_store.py` skip. To recover:
+  ```
+  DATABASE_URL=postgresql://ops:ops@localhost:5432/ops_test uv run python -m ops.entrypoints.cli migrate
+  DATABASE_URL=postgresql://ops:ops@localhost:5432/ops_test uv run pytest tests/integration -q
+  ```
+- **Known gaps:**
+  - Concurrency is verified on the in-memory port double (RLock-serialized), not yet on PostgreSQL row locks.
+  - No worker consumes the outbox yet (Stream 3B).
+  - Unowned files `slo.py`, `lifecycle.py`, `compact.py`, `config_yaml.py` and `paths.py` have formatter-only changes in the working tree. They are not committed.
+- **Next dependency:** Stream 3B (worker/outbox relay, executor with dry-run and a receipt, LB failover, chaos tests) on these ports.

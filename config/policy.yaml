@@ -3,17 +3,51 @@ guards: [human_recency, emergency, self_heal_ownership, sync_window, idempotency
 human_recency: { minutes: 30, inclusive: true, unknown_principal: hold }
 emergency: { pattern: "^EMERGENCY-", change_record_field: change_record }
 blast_radius: { auto_cap_routes: 1, hard_cap_services: 3 }
+# channel: out_of_band = writes live state directly (a self-healing controller would revert it);
+#          git = changes desired state through the R11 PR saga; none = no effect on the target.
 ladder:
-  retry_with_backoff: { idempotency: idempotent,     reversible: true, autonomy: L3 }
-  refresh:            { idempotency: idempotent,     reversible: true, autonomy: L3 }
-  circuit_break:      { idempotency: idempotent,     reversible: true, autonomy: L3, scope: single_route }
-  fall_back:          { idempotency: idempotent,     reversible: true, autonomy: L2 }
-  roll_back:          { idempotency: idempotent,     reversible: true, autonomy: L2 }
-  open_revert_pr:     { idempotency: idempotent,     reversible: true, autonomy: L1 }
-  quarantine:         { idempotency: non_idempotent, reversible: true, autonomy: L2 }
-  escalate:           { idempotency: idempotent,     reversible: true, autonomy: L0 }
+  retry_with_backoff: { idempotency: idempotent,     reversible: true, autonomy: L3, channel: out_of_band }
+  refresh:            { idempotency: idempotent,     reversible: true, autonomy: L3, channel: out_of_band }
+  circuit_break:      { idempotency: idempotent,     reversible: true, autonomy: L3, channel: out_of_band, scope: single_route }
+  fall_back:          { idempotency: idempotent,     reversible: true, autonomy: L2, channel: out_of_band }
+  roll_back:          { idempotency: idempotent,     reversible: true, autonomy: L2, channel: out_of_band }
+  open_revert_pr:     { idempotency: idempotent,     reversible: true, autonomy: L1, channel: git }
+  quarantine:         { idempotency: non_idempotent, reversible: true, autonomy: L2, channel: out_of_band }
+  escalate:           { idempotency: idempotent,     reversible: true, autonomy: L0, channel: none }
+# Which rungs can fix a mechanism (R4 "least invasive action valid for the mechanism"). The planner walks the
+# ladder in order, picks the first valid rung and records why every lower rung was skipped.
+mechanisms:
+  config_capacity_limit:
+    valid: [roll_back, open_revert_pr]
+    skip:
+      retry_with_backoff: "retries add load to a pool that is already overflowing (×1.08 amplification or worse)"
+      refresh: "no stale state is involved; the limit is in the applied configuration"
+      circuit_break: "the proxy is already shedding at the configured limit; breaking further adds failures"
+      fall_back: "no fallback path restores capacity; the configuration itself is the cause"
+  host_ejection:
+    valid: [roll_back, open_revert_pr]
+    skip:
+      retry_with_backoff: "every host is ejected; retries cannot reach a healthy upstream"
+  retry_storm:
+    valid: [circuit_break, fall_back]
+    skip:
+      retry_with_backoff: "retries are the load that keeps the system overloaded"
+      refresh: "the cause is admitted load, not stale state"
+  canary_failure:
+    valid: [roll_back]
+    skip:
+      retry_with_backoff: "the canary subset fails every request; retries do not change the routed subset"
+  pod_crash:
+    valid: [quarantine]
+    skip:
+      retry_with_backoff: "a single crashing replica; the service is otherwise healthy"
+  dependency_failure:
+    valid: [escalate]
+  unknown:
+    valid: [escalate]
+mesh_kinds: [DestinationRule, VirtualService, Sidecar, EnvoyFilter, PeerAuthentication, AuthorizationPolicy, Gateway, ServiceEntry]
 autonomy: { default: L1, max_operator_settable: L3, kill_switch: false }
 budgets: { max_agent_steps: 12, max_tool_calls: 30, max_tokens: 60000, max_wall_clock_seconds: 300,
            max_identical_plans: 2, max_actions_per_hour: 3, max_queries_per_incident: 40 }
-approvals: { timeout_minutes: 10, on_timeout: escalate, mesh_approver_role: platform }
+approvals: { timeout_minutes: 10, on_timeout: escalate, mesh_approver_role: platform, valid_minutes: 60 }
 verification: { hold_margin_minutes: 2, max_replans: 2 }

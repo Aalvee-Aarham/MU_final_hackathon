@@ -3,9 +3,11 @@
 Signatures are the shared contract between the three streams. Change one only after telling the other
 owners (AGENTS.md). Payloads are plain mappings at first; tighten them into dataclasses as each stream lands.
 """
+
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from contextlib import AbstractContextManager
 from datetime import datetime
 from typing import Any, Protocol
 
@@ -47,9 +49,43 @@ class Notification(Protocol):
 
 
 class AuditStore(Protocol):
-    def append(self, stream_id: str, expected_version: int, events: Sequence[Record],
-               outbox: Sequence[Record] = ()) -> int: ...  # one transaction (D13)
+    def append(
+        self, stream_id: str, expected_version: int, events: Sequence[Record], outbox: Sequence[Record] = ()
+    ) -> int: ...  # one transaction (D13)
     def load(self, stream_id: str) -> Sequence[Record]: ...
+
+
+class Transaction(Protocol):
+    """One database transaction (D13): events, outbox, idempotency, projection and control commit together or not
+    at all. A refusal is recorded in its own transaction so that the refused command never consumes its key."""
+
+    def load(self, stream_id: str) -> Sequence[Record]: ...
+    def version(self, stream_id: str) -> int: ...
+    def append(
+        self, stream_id: str, expected_version: int, events: Sequence[Record], outbox: Sequence[Record] = ()
+    ) -> int: ...  # raises ConcurrencyConflict; returns the new version
+    def claim_key(self, scope: str, key: str, digest: str) -> Record | None: ...  # None = newly claimed
+    def settle_key(self, scope: str, key: str, status: str, result: Record) -> None: ...
+    def read_control(self, key: str) -> Record | None: ...  # {"value": ..., "version": int}
+    def write_control(self, key: str, value: Any, expected_version: int) -> int: ...
+    def save_projection(
+        self, incident_id: str, status: str, severity: str | None, doc: Record, last_seq: int
+    ) -> None: ...
+    def save_correction(self, correction: Record) -> None: ...
+    def take_quota(self, hour_bucket: datetime, limit: int) -> bool: ...  # False = the hourly action quota is spent
+
+    def store_run(self, run: Record, rows: Sequence[Sequence[Any]]) -> None: ...  # runs row + request_rows (COPY)
+
+
+class TransactionalStore(Protocol):
+    def transaction(self) -> AbstractContextManager[Transaction]: ...  # commit on exit, roll back on exception
+    def incidents(self, filters: Record) -> Sequence[Record]: ...
+    def incident(self, incident_id: str) -> Record | None: ...
+    def events(self, stream_id: str) -> Sequence[Record]: ...
+    def all_events(self) -> Sequence[Record]: ...  # ordered by global_seq, for projection rebuilds
+    def projection_rows(self) -> Sequence[Record]: ...
+    def run(self, run_id: str) -> Record | None: ...
+    def ready(self) -> Record: ...  # {"ready": bool, "reason": str, "migrations": [...]}
 
 
 class Clock(Protocol):

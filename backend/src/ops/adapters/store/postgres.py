@@ -1,0 +1,301 @@
+"""PostgreSQL AuditStore / TransactionalStore (D3, D13, D14). Raw SQL through psycopg 3; no ORM.
+
+Guarantees, all enforced by the database rather than by either API process:
+- events, outbox rows, idempotency settlement and the projection commit in one transaction;
+- UNIQUE(stream_id, version) turns a concurrent append into ConcurrencyConflict (optimistic concurrency);
+- PRIMARY KEY(scope, key) serialises two requests carrying the same idempotency key across api-1 and api-2.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+import psycopg
+from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
+
+from ops.domain.errors import ConcurrencyConflict, DomainError
+
+MIGRATIONS_DIR = Path(__file__).resolve().parents[4] / "migrations"
+EVENT_COLUMNS = (
+    "global_seq, stream_id, version, event_id::text AS event_id, type, actor, actor_role AS role, "
+    "occurred_at, recorded_at, payload, schema_version, causation_id::text AS causation_id, "
+    "correlation_id::text AS correlation_id"
+)
+
+
+def _event_row(r: Mapping[str, Any]) -> dict[str, Any]:
+    d = dict(r)
+    d["occurred_at"] = r["occurred_at"].isoformat()
+    d["recorded_at"] = r["recorded_at"].isoformat()
+    return d
+
+
+class PgTransaction:
+    def __init__(self, conn: psycopg.Connection) -> None:
+        self.conn = conn
+
+    def load(self, stream_id: str) -> list[dict[str, Any]]:
+        rows = self.conn.execute(
+            f"SELECT {EVENT_COLUMNS} FROM events WHERE stream_id = %s ORDER BY version", (stream_id,)
+        ).fetchall()
+        return [_event_row(r) for r in rows]
+
+    def version(self, stream_id: str) -> int:
+        return self.conn.execute(
+            "SELECT coalesce(max(version), 0) AS v FROM events WHERE stream_id = %s", (stream_id,)
+        ).fetchone()["v"]
+
+    def append(
+        self,
+        stream_id: str,
+        expected_version: int,
+        events: Sequence[Mapping[str, Any]],
+        outbox: Sequence[Mapping[str, Any]] = (),
+    ) -> int:
+        actual = self.version(stream_id)
+        if actual != expected_version:
+            raise ConcurrencyConflict(stream_id, expected_version, actual)
+        version = expected_version
+        try:
+            for e in events:
+                version += 1
+                self.conn.execute(
+                    "INSERT INTO events (stream_id, version, event_id, type, actor, actor_role, occurred_at, payload,"
+                    " causation_id, correlation_id) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                    (
+                        stream_id,
+                        version,
+                        e["event_id"],
+                        e["type"],
+                        e["actor"],
+                        e.get("role"),
+                        datetime.fromisoformat(e["occurred_at"]),
+                        Jsonb(e["payload"]),
+                        e.get("causation_id"),
+                        e.get("correlation_id"),
+                    ),
+                )
+            for o in outbox:
+                self.conn.execute(
+                    "INSERT INTO outbox (event_id, kind, payload) VALUES (%s, %s, %s)",
+                    (o["event_id"], o["kind"], Jsonb(o["payload"])),
+                )
+        except psycopg.errors.UniqueViolation as exc:
+            # The transaction is now aborted, so it cannot be queried again; the caller retries in a new one.
+            raise ConcurrencyConflict(stream_id, expected_version, -1) from exc
+        return version
+
+    def claim_key(self, scope: str, key: str, digest: str) -> dict[str, Any] | None:
+        inserted = self.conn.execute(
+            "INSERT INTO idempotency (scope, key, digest, status) VALUES (%s, %s, %s, 'pending') "
+            "ON CONFLICT (scope, key) DO NOTHING RETURNING key",
+            (scope, key, digest),
+        ).fetchone()
+        if inserted is not None:
+            return None
+        return self.conn.execute(
+            "SELECT digest, status, result FROM idempotency WHERE scope = %s AND key = %s", (scope, key)
+        ).fetchone()
+
+    def settle_key(self, scope: str, key: str, status: str, result: Mapping[str, Any]) -> None:
+        self.conn.execute(
+            "UPDATE idempotency SET status = %s, result = %s WHERE scope = %s AND key = %s",
+            (status, Jsonb(dict(result)), scope, key),
+        )
+
+    def read_control(self, key: str) -> dict[str, Any] | None:
+        return self.conn.execute("SELECT value, version FROM control WHERE key = %s", (key,)).fetchone()
+
+    def write_control(self, key: str, value: Any, expected_version: int) -> int:
+        if expected_version == 0:
+            row = self.conn.execute(
+                "INSERT INTO control (key, value, version) VALUES (%s, %s, 1) "
+                "ON CONFLICT (key) DO NOTHING RETURNING version",
+                (key, Jsonb(value)),
+            ).fetchone()
+        else:
+            row = self.conn.execute(
+                "UPDATE control SET value = %s, version = version + 1 WHERE key = %s AND "
+                "version = %s RETURNING version",
+                (Jsonb(value), key, expected_version),
+            ).fetchone()
+        if row is None:
+            raise ConcurrencyConflict(f"control:{key}", expected_version, -1)
+        return row["version"]
+
+    def save_projection(
+        self, incident_id: str, status: str, severity: str | None, doc: Mapping[str, Any], last_seq: int
+    ) -> None:
+        self.conn.execute(
+            "INSERT INTO incident_view (incident_id, status, severity, doc, last_seq) VALUES (%s, %s, %s, %s, %s) "
+            "ON CONFLICT (incident_id) DO UPDATE SET status = EXCLUDED.status, severity = EXCLUDED.severity, "
+            "doc = EXCLUDED.doc, last_seq = EXCLUDED.last_seq",
+            (incident_id, status, severity, Jsonb(doc), last_seq),
+        )
+
+    def save_correction(self, c: Mapping[str, Any]) -> None:
+        self.conn.execute(
+            "INSERT INTO corrections (id, key, incident_id, before, after, rationale, actor, created_at, version, "
+            "active) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+            (
+                c["id"],
+                Jsonb(c["key"]),
+                c["incident_id"],
+                Jsonb(c["before"]),
+                Jsonb(c["after"]),
+                c["rationale"],
+                c["actor"],
+                datetime.fromisoformat(c["created_at"]),
+                c["version"],
+                c["active"],
+            ),
+        )
+
+    def take_quota(self, hour_bucket: datetime, limit: int) -> bool:
+        if limit <= 0:
+            return False
+        row = self.conn.execute(
+            "INSERT INTO action_quota (hour_bucket, executed) VALUES (%s, 1) ON CONFLICT (hour_bucket) DO UPDATE "
+            "SET executed = action_quota.executed + 1 WHERE action_quota.executed < %s RETURNING executed",
+            (hour_bucket, limit),
+        ).fetchone()
+        return row is not None
+
+    def store_run(self, run: Mapping[str, Any], rows: Sequence[Sequence[Any]]) -> None:
+        self.conn.execute(
+            "INSERT INTO runs (run_id, source, reading, seed, fixture_sha256, time_offsets, started_at, status) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
+            (
+                run["run_id"],
+                run["source"],
+                run["reading"],
+                run.get("seed"),
+                run["fixture_sha256"],
+                Jsonb(run.get("time_offsets") or {}),
+                datetime.fromisoformat(run["started_at"]),
+                run["status"],
+            ),
+        )
+        with self.conn.cursor().copy(
+            "COPY request_rows (run_id, row_no, ts, route, service, outcome, attempt, is_canary, mesh_rejected, "
+            "latency_ms) FROM STDIN"
+        ) as copy:
+            for r in rows:
+                copy.write_row(r)
+
+
+class PostgresStore:
+    def __init__(self, url: str, connect_timeout: int = 2) -> None:
+        self.url, self.connect_timeout = url, connect_timeout
+
+    def _connect(self) -> psycopg.Connection:
+        try:
+            conn = psycopg.connect(self.url, connect_timeout=self.connect_timeout, row_factory=dict_row)
+        except (psycopg.OperationalError, OSError) as exc:
+            # Fail closed (R5): without the shared store no decision is recorded, so none is taken.
+            raise DomainError(
+                "DEGRADED_DEPENDENCY", "the shared store is unavailable; actions fail closed", type(exc).__name__
+            ) from exc
+        conn.execute("SET TIME ZONE 'UTC'")
+        return conn
+
+    @contextmanager
+    def transaction(self) -> Iterator[PgTransaction]:
+        with self._connect() as conn, conn.transaction():
+            yield PgTransaction(conn)
+
+    def _query(self, sql: str, params: Sequence[Any] = ()) -> list[dict[str, Any]]:
+        with self._connect() as conn:
+            return conn.execute(sql, params).fetchall()
+
+    def incidents(self, filters: Mapping[str, Any]) -> list[dict[str, Any]]:
+        where, params = [], []
+        for col in ("status", "severity"):
+            if filters.get(col):
+                where.append(f"{col} = %s")
+                params.append(filters[col])
+        if filters.get("service"):
+            where.append("doc->>'service' = %s")
+            params.append(filters["service"])
+        sql = "SELECT incident_id, status, severity, doc, last_seq FROM incident_view"
+        if where:
+            sql += " WHERE " + " AND ".join(where)
+        sql += " ORDER BY incident_id LIMIT %s OFFSET %s"
+        params += [int(filters.get("limit", 100)), int(filters.get("offset", 0))]
+        return self._query(sql, params)
+
+    def incident(self, incident_id: str) -> dict[str, Any] | None:
+        rows = self._query(
+            "SELECT incident_id, status, severity, doc, last_seq FROM incident_view WHERE incident_id = %s",
+            (incident_id,),
+        )
+        return rows[0] if rows else None
+
+    def events(self, stream_id: str) -> list[dict[str, Any]]:
+        return [
+            _event_row(r)
+            for r in self._query(
+                f"SELECT {EVENT_COLUMNS} FROM events WHERE stream_id = %s ORDER BY version", (stream_id,)
+            )
+        ]
+
+    def all_events(self) -> list[dict[str, Any]]:
+        return [_event_row(r) for r in self._query(f"SELECT {EVENT_COLUMNS} FROM events ORDER BY global_seq")]
+
+    def projection_rows(self) -> list[dict[str, Any]]:
+        return self._query(
+            "SELECT incident_id, status, severity, doc, last_seq FROM incident_view ORDER BY incident_id"
+        )
+
+    def run(self, run_id: str) -> dict[str, Any] | None:
+        rows = self._query(
+            "SELECT r.run_id, r.source, r.reading, r.seed, r.fixture_sha256, r.time_offsets, "
+            "r.started_at, r.status, (SELECT count(*) FROM request_rows q WHERE q.run_id = r.run_id) "
+            "AS request_rows FROM runs r WHERE r.run_id = %s",
+            (run_id,),
+        )
+        if not rows:
+            return None
+        row = rows[0]
+        row["started_at"] = row["started_at"].isoformat() if row["started_at"] else None
+        return row
+
+    def ready(self) -> dict[str, Any]:
+        try:
+            rows = self._query("SELECT version FROM schema_migrations ORDER BY version")
+        except DomainError as exc:
+            return {"ready": False, "reason": exc.detail or exc.code, "migrations": []}
+        except psycopg.errors.UndefinedTable:
+            return {"ready": False, "reason": "migrations not applied", "migrations": []}
+        applied = [r["version"] for r in rows]
+        expected = [p.stem for p in sorted(MIGRATIONS_DIR.glob("*.sql"))]
+        missing = [m for m in expected if m not in applied]
+        return {
+            "ready": not missing,
+            "reason": f"missing migrations {missing}" if missing else "ok",
+            "migrations": applied,
+        }
+
+    def migrate(self) -> list[str]:
+        """Apply migrations in file order, each once, recording them in schema_migrations."""
+        applied_now = []
+        with self._connect() as conn:
+            conn.execute(
+                "CREATE TABLE IF NOT EXISTS schema_migrations (version TEXT PRIMARY KEY, "
+                "applied_at TIMESTAMPTZ NOT NULL DEFAULT now())"
+            )
+            conn.commit()
+            for path in sorted(MIGRATIONS_DIR.glob("*.sql")):
+                with conn.transaction():
+                    done = conn.execute("SELECT 1 FROM schema_migrations WHERE version = %s", (path.stem,)).fetchone()
+                    if done:
+                        continue
+                    conn.execute(path.read_text(encoding="utf-8"))
+                    conn.execute("INSERT INTO schema_migrations (version) VALUES (%s)", (path.stem,))
+                    applied_now.append(path.stem)
+        return applied_now
