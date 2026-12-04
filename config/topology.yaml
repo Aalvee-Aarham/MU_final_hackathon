@@ -1,0 +1,41 @@
+# Platform service directory (statement §2 topology; plan.md §8.5). Used only when a dataset does not carry its own
+# `context.services` (Part II files do not). This is platform knowledge, not scenario knowledge: no scenario letter,
+# record ID or expected outcome appears here. Names are exact identities (fx-rates-service != fx-rates-cache).
+services:
+  - { id: gateway-edge,         owner: TEAM-PLATFORM,   edge_path: true }
+  - { id: payments-api,         owner: TEAM-PAYMENTS,   edge_path: true }
+  - { id: ledger-service,       owner: TEAM-LEDGER,     edge_path: true, replicas: 8 }
+  - { id: kyc-service,          owner: TEAM-RISK,       edge_path: true }
+  - { id: fx-rates-service,     owner: TEAM-PLATFORM,   edge_path: true }
+  - { id: fx-rates-cache,       owner: TEAM-PLATFORM,   edge_path: false }
+  - { id: fx-cache-warmer,      owner: TEAM-PLATFORM,   edge_path: false }
+  - { id: settlement-service,   owner: TEAM-SETTLEMENT, edge_path: false }
+  - { id: notification-service, owner: TEAM-PLATFORM,   edge_path: false }
+  - { id: merchant-portal,      owner: TEAM-PAYMENTS,   edge_path: false }
+# Directed call edges (caller -> callee). Impact flows toward the edge only (plan.md §8.5).
+edges:
+  - [gateway-edge, payments-api]
+  - [payments-api, ledger-service]
+  - [payments-api, kyc-service]
+  - [payments-api, fx-rates-service]
+  - [fx-cache-warmer, ledger-service]
+# Service catalog: which runtime configuration each service owns (exact names or flag namespaces). A change to an
+# unlisted resource has ownership "unknown" and is never guessed from a similar-looking name.
+ownership:
+  payments-api:    { flag_prefixes: ["payments."],        configmaps: [payments-feature-config], images: [payments-api] }
+  ledger-service:  { flag_prefixes: ["ledger."],          configmaps: [ledger-limits],           images: [ledger-service] }
+  merchant-portal: { flag_prefixes: ["merchant-portal."], configmaps: [],                        images: [merchant-portal] }
+  notification-service: { flag_prefixes: ["notification."], configmaps: [], images: [notification-service] }
+# GitOps repository layout: directory -> object kind; repo path prefixes that hold mesh (sidecar/waypoint) config.
+gitops:
+  kinds: { destinationrules: DestinationRule, virtualservices: VirtualService, deployments: Deployment,
+           envoyfilters: EnvoyFilter, configmaps: ConfigMap }
+  mesh_repos: [infra/mesh]
+# Change-candidate lookback before the decision time (plan.md §8.4 step 1).
+attribution:
+  lookback_hours: 168           # a week of config history: an older limit can bind only at a later peak
+  onset_search_hours: 6         # where to look for the onset of an error series
+  min_error_increase: 20        # an error series must rise by at least this many events in the window ...
+  baseline_ratio: 3.0           # ... and by this factor over the same window one day earlier (diurnal baseline)
+  latency_threshold_ms: 300     # bucket used for the slow-request share (matches slo.yaml latency.threshold_ms)
+  latency_rise_ratio: 2.0       # slow share must double over its baseline to count as a latency signal

@@ -1,0 +1,276 @@
+{
+  "command": "attribute",
+  "dataset": "advanced/P",
+  "adapter_requested": "llm",
+  "proposal": {
+    "candidates": [
+      {
+        "id": "C5",
+        "target": null,
+        "fields": [],
+        "change_ref": "unknown",
+        "source": "git",
+        "effective_at": "2026-12-03T01:31:00+06:00",
+        "author": "unknown",
+        "merger": "unknown",
+        "principal_kind": "unknown",
+        "mechanism": null,
+        "fit": "unknown",
+        "timing": "feasible",
+        "supporting": [
+          "E26"
+        ],
+        "contradicting": [],
+        "model_supporting": [
+          "E26"
+        ],
+        "model_rank": 2,
+        "model_mechanism": "http1_pool_overflow",
+        "change_evidence": [
+          "E26"
+        ],
+        "reasons": [
+          "the changed object and field are unknown (history unavailable)"
+        ],
+        "field_fits": []
+      }
+    ],
+    "claims": [
+      {
+        "text": "http1_pool_overflow on payments-api -> ledger-service (reporter=source): sidecar mode: the pool is per caller pod, so scaling the caller adds capacity; no rise of 5xx at reporter=destination for ledger-service: the callee did not fail the requests itself; the caller's proxy rejected them",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E2",
+          "E13",
+          "E12"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      },
+      {
+        "text": "C1 is ruled_out",
+        "kind": "ruled_out",
+        "evidence_ids": [
+          "E22",
+          "E26"
+        ],
+        "candidate_id": "C1",
+        "source": "llm",
+        "vetoed": false
+      }
+    ],
+    "ruled_out": [
+      {
+        "id": "C4",
+        "target": "FeatureFlag/merchant-portal.dark-mode",
+        "change_ref": "merchant-portal.dark-mode",
+        "reason": "no mechanism fit: FeatureFlag/merchant-portal.dark-mode acts on merchant-portal, which is not the failing callee ledger-service",
+        "model_reason": null,
+        "evidence": [
+          "E25"
+        ]
+      },
+      {
+        "id": "C3",
+        "target": "ConfigMap/payments-feature-config",
+        "change_ref": "configmap/payments-feature-config@2026-12-02T16:05:00+06:00",
+        "reason": "no effective change: no effective change (read-only verb, skipped sync or same value)",
+        "model_reason": null,
+        "evidence": [
+          "E24"
+        ]
+      },
+      {
+        "id": "C2",
+        "target": "Application/notification",
+        "change_ref": "5be0a19",
+        "reason": "no mechanism fit: Application/notification has no known owner on the failing edge",
+        "model_reason": null,
+        "evidence": [
+          "E23"
+        ]
+      },
+      {
+        "id": "C1",
+        "target": "DestinationRule/fx-rates-cache",
+        "change_ref": "11aa0c3",
+        "reason": "no mechanism fit: DestinationRule/fx-rates-cache is not the callee of any failing edge (ledger-service)",
+        "model_reason": "C1 is ruled_out",
+        "evidence": [
+          "E22"
+        ]
+      }
+    ],
+    "missing": [
+      "traces: none available (sampled out or not exported)",
+      "logs: none available for the window",
+      "change history: commit history unavailable (rewritten or force-pushed) (unknown)",
+      "traces: no span for the failing edge"
+    ],
+    "question": "Which change, if any, from the candidates touched the ledger-service before 2026-12-03T01:35:00+06:00 and is not the cause of the observed http1_pool_overflow on payments-api -> ledger-service? Please provide the candidate_id and the evidence that rules it out in the response format of the question_hint provided above. If no such change is found, propose another candidate_id and the evidence that,",
+    "declined": true,
+    "intent": {
+      "value": "mistake",
+      "label": "LLM-assisted intent reading; informs the plan, never overrides a guard",
+      "adapter": "llm"
+    },
+    "vetoes": [
+      {
+        "candidate": "C1",
+        "kind": "signature",
+        "reason": "no mechanism fit: DestinationRule/fx-rates-cache is not the callee of any failing edge (ledger-service)"
+      }
+    ],
+    "findings": [
+      {
+        "mechanism": "http1_pool_overflow",
+        "caller": "payments-api",
+        "callers": [
+          "payments-api"
+        ],
+        "callee": "ledger-service",
+        "reporter": "source",
+        "strength": "strong",
+        "supporting": [
+          "E2",
+          "E13",
+          "E12"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "sidecar mode: the pool is per caller pod, so scaling the caller adds capacity",
+          "no rise of 5xx at reporter=destination for ledger-service: the callee did not fail the requests itself; the caller's proxy rejected them"
+        ],
+        "onset": "2026-12-03T01:35:00+06:00"
+      }
+    ],
+    "sources_searched": {
+      "git": "found (2)",
+      "gitops": "found (1)",
+      "k8s_audit": "found (1)",
+      "feature_flag": "found (1)"
+    },
+    "injection_flagged": [],
+    "corrections_applied": [],
+    "adapter": "llm",
+    "ai": true,
+    "model_disagreed": true,
+    "status": "proposed"
+  },
+  "trajectory": [
+    {
+      "n": 1,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:aa75aad6f6742b5b57d3c3391e55b5752a5a1fee0fbcd6d95fed86744b3e3e4a",
+      "summary": "The best candidate is unconfirmed (history or field unknown). Observed http1_pool_overflow on payments-api -> ledger-service. Which change touched ledger-service before 2026-12-03T01:35:00+06:00? (C1 is ruled out due to history unavailable). Please provide the candidate_id and a ",
+      "step": "propose_attribution",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 96416,
+      "tokens": 3532,
+      "model": "qwen2.5:3b",
+      "prompt_version": "system_v2",
+      "stop_reason": null
+    }
+  ],
+  "events": [
+    {
+      "type": "agent_step",
+      "n": 1,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:aa75aad6f6742b5b57d3c3391e55b5752a5a1fee0fbcd6d95fed86744b3e3e4a",
+      "summary": "The best candidate is unconfirmed (history or field unknown). Observed http1_pool_overflow on payments-api -> ledger-service. Which change touched ledger-service before 2026-12-03T01:35:00+06:00? (C1 is ruled out due to history unavailable). Please provide the candidate_id and a ",
+      "step": "propose_attribution",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 96416,
+      "tokens": 3532,
+      "model": "qwen2.5:3b",
+      "prompt_version": "system_v2",
+      "stop_reason": null
+    },
+    {
+      "type": "cause_declined",
+      "question": "Which change, if any, from the candidates touched the ledger-service before 2026-12-03T01:35:00+06:00 and is not the cause of the observed http1_pool_overflow on payments-api -> ledger-service? Please provide the candidate_id and the evidence that rules it out in the response format of the question_hint provided above. If no such change is found, propose another candidate_id and the evidence that,",
+      "missing": [
+        "traces: none available (sampled out or not exported)",
+        "logs: none available for the window",
+        "change history: commit history unavailable (rewritten or force-pushed) (unknown)",
+        "traces: no span for the failing edge"
+      ],
+      "adapter": "llm",
+      "ai": true
+    }
+  ],
+  "accepted": true,
+  "rejection": null,
+  "fallback_used": false,
+  "actions": [],
+  "context_digest": "sha256:aa75aad6f6742b5b57d3c3391e55b5752a5a1fee0fbcd6d95fed86744b3e3e4a",
+  "raw_outputs": [
+    {
+      "attempt": 1,
+      "adapter": "llm",
+      "sha256": "88cf971a0180ca32f65ee75912efe3392e588514285cfbef66c36848f6cf1433",
+      "chars": 1300,
+      "truncated": false,
+      "text": "{\n   \"step\": \"propose_attribution\",\n   \"ranking\": [\n      {\n         \"candidate_id\": \"C1\",\n         \"mechanism\": \"http1_pool_overflow\",\n         \"supporting\": [\"E22\"],\n         \"contradicting\": []\n      },\n      {\n         \"candidate_id\": \"C5\",\n         \"mechanism\": \"http1_pool_overflow\",\n         \"supporting\": [\"E26\"],\n         \"contradicting\": []\n      }\n   ],\n   \"intent\": \"mistake\",\n   \"claims\": [\n      {\n         \"text\": \"C1 is ruled_out\",\n         \"kind\": \"ruled_out\",\n         \"evidence_ids\": [\"E22\", \"E26\"],\n         \"candidate_id\": \"C1\"\n      }\n   ],\n   \"question\": \"Which change, if any, from the candidates touched the ledger-service before 2026-12-03T01:35:00+06:00 and is not the cause of the observed http1_pool_overflow on payments-api -> ledger-service? Please provide the candidate_id and the evidence that rules it out in the response format of the question_hint provided above. If no such change is found, propose another candidate_id and the evidence that,\",\n   \"summary\": \"The best candidate is unconfirmed (history or field unknown). Observed http1_pool_overflow on payments-api -> ledger-service. Which change touched ledger-service before 2026-12-03T01:35:00+06:00? (C1 is ruled out due to history unavailable). Please provide the candidate_id and a \",\n   \"injection\": []\n}"
+    }
+  ],
+  "label": "measured (real provider call)"
+}

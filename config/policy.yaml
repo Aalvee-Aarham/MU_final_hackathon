@@ -17,3 +17,15 @@ budgets: { max_agent_steps: 12, max_tool_calls: 30, max_tokens: 60000, max_wall_
            max_identical_plans: 2, max_actions_per_hour: 3, max_queries_per_incident: 40 }
 approvals: { timeout_minutes: 10, on_timeout: escalate, mesh_approver_role: platform }
 verification: { hold_margin_minutes: 2, max_replans: 2 }
+# R16 tool guard (stream 2): allowlist only; anything else is refused before execution. Writes need dry_run +
+# idempotency_key and are proposals dispatched through IncidentCommand; the model never writes state.
+tools:
+  read: [query_metrics, query_logs, get_trace, list_changes, get_revision]
+  propose: [propose_attribution, propose_plan, ask_operator]
+  write: [open_revert_pr, apply_simulated_action]
+  plan_actions: [patch_field, open_revert_pr, apply_simulated_action, retry_with_backoff, refresh, circuit_break,
+                 fall_back, load_shed, quarantine, escalate]
+  max_query_range_minutes: 360   # one bounded read never spans more than 6 h
+  max_results: 200
+agent:
+  max_consecutive_rejections: 2  # bounded retry after a guard rejection, then stop and escalate

@@ -87,6 +87,15 @@ def test_domain_and_application_never_name_datasets():
             docs = {
                 id(n.value) for n in ast.walk(tree) if isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant)
             }
+            # Evidence/candidate alias prefixes ("E" -> E1, "C" -> C1) are not scenario keys; they are allowed only as
+            # module constants named *_ALIAS_PREFIX, so any other bare letter still fails.
+            docs |= {
+                id(n.value)
+                for n in tree.body
+                if isinstance(n, ast.Assign)
+                and isinstance(n.value, ast.Constant)
+                and all(isinstance(t, ast.Name) and t.id.endswith("_ALIAS_PREFIX") for t in n.targets)
+            }
             literals = [
                 n.value
                 for n in ast.walk(tree)

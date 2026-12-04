@@ -1,0 +1,393 @@
+{
+  "command": "attribute",
+  "dataset": "variant/authorship-ambiguity",
+  "adapter_requested": "rules",
+  "proposal": {
+    "candidates": [
+      {
+        "id": "C8",
+        "target": "DestinationRule/ledger-service",
+        "fields": [
+          {
+            "path": "trafficPolicy.connectionPool.tcp.maxConnections",
+            "before": "200",
+            "after": "20"
+          }
+        ],
+        "change_ref": "destinationrule/ledger-service@2026-12-03T01:34:00+06:00",
+        "source": "k8s_audit",
+        "effective_at": "2026-12-03T01:34:00+06:00",
+        "author": "nadia.islam@kolapata.example",
+        "merger": null,
+        "principal_kind": "human",
+        "mechanism": "http1_pool_overflow",
+        "fit": "strong",
+        "timing": "feasible",
+        "supporting": [
+          "E2",
+          "E13",
+          "E12",
+          "E22",
+          "E23",
+          "E24",
+          "E28",
+          "E37",
+          "E46",
+          "E77"
+        ],
+        "contradicting": [],
+        "model_supporting": [
+          "E2",
+          "E13",
+          "E12",
+          "E22",
+          "E23",
+          "E24",
+          "E28",
+          "E37"
+        ],
+        "model_rank": 1,
+        "model_mechanism": "http1_pool_overflow",
+        "change_evidence": [
+          "E77"
+        ],
+        "reasons": [
+          "DestinationRule/ledger-service is the callee on the failing edge payments-api -> ledger-service"
+        ],
+        "field_fits": [
+          {
+            "path": "trafficPolicy.connectionPool.tcp.maxConnections",
+            "verdict": "fits",
+            "reason": "200->20 (decrease) produces http1_pool_overflow"
+          }
+        ]
+      }
+    ],
+    "claims": [
+      {
+        "text": "http1_pool_overflow on payments-api -> ledger-service (reporter=source): sidecar mode: the pool is per caller pod, so scaling the caller adds capacity; no rise of 5xx at reporter=destination for ledger-service: the callee did not fail the requests itself; the caller's proxy rejected them",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E2",
+          "E13",
+          "E12",
+          "E22",
+          "E23",
+          "E24",
+          "E28",
+          "E37"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      },
+      {
+        "candidate_id": "C8",
+        "evidence_ids": [
+          "E2",
+          "E13",
+          "E12",
+          "E22",
+          "E23",
+          "E24"
+        ],
+        "kind": "mechanism",
+        "text": "C8: DestinationRule/ledger-service is the callee on the failing edge payments-api -> ledger-service",
+        "source": "rules"
+      },
+      {
+        "candidate_id": "C7",
+        "evidence_ids": [],
+        "kind": "ruled_out",
+        "text": "C7 ruled out: no effective change: no effective change (read-only verb, skipped sync or same value)",
+        "source": "rules"
+      },
+      {
+        "candidate_id": "C6",
+        "evidence_ids": [],
+        "kind": "ruled_out",
+        "text": "C6 ruled out: no mechanism fit: VirtualService/payments-to-ledger is not the callee of any failing edge (ledger-service)",
+        "source": "rules"
+      },
+      {
+        "candidate_id": "C5",
+        "evidence_ids": [],
+        "kind": "ruled_out",
+        "text": "C5 ruled out: no mechanism fit: Kustomization/mesh has no known owner on the failing edge",
+        "source": "rules"
+      },
+      {
+        "candidate_id": "C4",
+        "evidence_ids": [],
+        "kind": "ruled_out",
+        "text": "C4 ruled out: no mechanism fit: FeatureFlag/merchant-portal.dark-mode acts on merchant-portal, which is not the failing callee ledger-service",
+        "source": "rules"
+      },
+      {
+        "candidate_id": "C3",
+        "evidence_ids": [],
+        "kind": "ruled_out",
+        "text": "C3 ruled out: no effective change: no effective change (read-only verb, skipped sync or same value)",
+        "source": "rules"
+      },
+      {
+        "candidate_id": "C2",
+        "evidence_ids": [],
+        "kind": "ruled_out",
+        "text": "C2 ruled out: no mechanism fit: Application/notification has no known owner on the failing edge",
+        "source": "rules"
+      },
+      {
+        "candidate_id": "C1",
+        "evidence_ids": [],
+        "kind": "ruled_out",
+        "text": "C1 ruled out: no mechanism fit: DestinationRule/fx-rates-cache is not the callee of any failing edge (ledger-service)",
+        "source": "rules"
+      }
+    ],
+    "ruled_out": [
+      {
+        "id": "C7",
+        "target": "DestinationRule/kyc-service",
+        "change_ref": "d6e7f80",
+        "reason": "no effective change: no effective change (read-only verb, skipped sync or same value)",
+        "model_reason": "C7 ruled out: no effective change: no effective change (read-only verb, skipped sync or same value)",
+        "evidence": [
+          "E76"
+        ]
+      },
+      {
+        "id": "C6",
+        "target": "VirtualService/payments-to-ledger",
+        "change_ref": "c3d4e5f",
+        "reason": "no mechanism fit: VirtualService/payments-to-ledger is not the callee of any failing edge (ledger-service)",
+        "model_reason": "C6 ruled out: no mechanism fit: VirtualService/payments-to-ledger is not the callee of any failing edge (ledger-service)",
+        "evidence": [
+          "E75"
+        ]
+      },
+      {
+        "id": "C5",
+        "target": "Kustomization/mesh",
+        "change_ref": "b0b1c2d",
+        "reason": "no mechanism fit: Kustomization/mesh has no known owner on the failing edge",
+        "model_reason": "C5 ruled out: no mechanism fit: Kustomization/mesh has no known owner on the failing edge",
+        "evidence": [
+          "E74"
+        ]
+      },
+      {
+        "id": "C4",
+        "target": "FeatureFlag/merchant-portal.dark-mode",
+        "change_ref": "merchant-portal.dark-mode",
+        "reason": "no mechanism fit: FeatureFlag/merchant-portal.dark-mode acts on merchant-portal, which is not the failing callee ledger-service",
+        "model_reason": "C4 ruled out: no mechanism fit: FeatureFlag/merchant-portal.dark-mode acts on merchant-portal, which is not the failing callee ledger-service",
+        "evidence": [
+          "E73"
+        ]
+      },
+      {
+        "id": "C3",
+        "target": "ConfigMap/payments-feature-config",
+        "change_ref": "configmap/payments-feature-config@2026-12-02T16:05:00+06:00",
+        "reason": "no effective change: no effective change (read-only verb, skipped sync or same value)",
+        "model_reason": "C3 ruled out: no effective change: no effective change (read-only verb, skipped sync or same value)",
+        "evidence": [
+          "E72"
+        ]
+      },
+      {
+        "id": "C2",
+        "target": "Application/notification",
+        "change_ref": "5be0a19",
+        "reason": "no mechanism fit: Application/notification has no known owner on the failing edge",
+        "model_reason": "C2 ruled out: no mechanism fit: Application/notification has no known owner on the failing edge",
+        "evidence": [
+          "E71"
+        ]
+      },
+      {
+        "id": "C1",
+        "target": "DestinationRule/fx-rates-cache",
+        "change_ref": "11aa0c3",
+        "reason": "no mechanism fit: DestinationRule/fx-rates-cache is not the callee of any failing edge (ledger-service)",
+        "model_reason": "C1 ruled out: no mechanism fit: DestinationRule/fx-rates-cache is not the callee of any failing edge (ledger-service)",
+        "evidence": [
+          "E70"
+        ]
+      }
+    ],
+    "missing": [],
+    "question": null,
+    "declined": false,
+    "intent": {
+      "value": "unclear",
+      "label": "LLM-assisted intent reading; informs the plan, never overrides a guard",
+      "adapter": "rules"
+    },
+    "vetoes": [],
+    "findings": [
+      {
+        "mechanism": "http1_pool_overflow",
+        "caller": "payments-api",
+        "callers": [
+          "payments-api"
+        ],
+        "callee": "ledger-service",
+        "reporter": "source",
+        "strength": "strong",
+        "supporting": [
+          "E2",
+          "E13",
+          "E12",
+          "E22",
+          "E23",
+          "E24",
+          "E28",
+          "E37",
+          "E46"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "sidecar mode: the pool is per caller pod, so scaling the caller adds capacity",
+          "no rise of 5xx at reporter=destination for ledger-service: the callee did not fail the requests itself; the caller's proxy rejected them"
+        ],
+        "onset": "2026-12-03T01:35:00+06:00"
+      }
+    ],
+    "sources_searched": {
+      "git": "found (4)",
+      "gitops": "found (1)",
+      "k8s_audit": "found (2)",
+      "feature_flag": "found (1)"
+    },
+    "injection_flagged": [],
+    "corrections_applied": [],
+    "adapter": "rules",
+    "ai": false,
+    "model_disagreed": false,
+    "status": "proposed"
+  },
+  "trajectory": [
+    {
+      "n": 1,
+      "role": "attributor",
+      "adapter": "rules",
+      "ai": false,
+      "input_digest": "sha256:be5ae9a3b51040cb70ff96951d2d933690d43d49673fed09f0bc79a498f31ba2",
+      "summary": "[rules fallback - not an AI demonstration] top candidate C8 by mechanism score",
+      "step": "propose_attribution",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 0,
+      "tokens": 0,
+      "model": null,
+      "prompt_version": null,
+      "stop_reason": null
+    }
+  ],
+  "events": [
+    {
+      "type": "agent_step",
+      "n": 1,
+      "role": "attributor",
+      "adapter": "rules",
+      "ai": false,
+      "input_digest": "sha256:be5ae9a3b51040cb70ff96951d2d933690d43d49673fed09f0bc79a498f31ba2",
+      "summary": "[rules fallback - not an AI demonstration] top candidate C8 by mechanism score",
+      "step": "propose_attribution",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 0,
+      "tokens": 0,
+      "model": null,
+      "prompt_version": null,
+      "stop_reason": null
+    },
+    {
+      "type": "cause_attributed",
+      "candidate": "C8",
+      "target": "DestinationRule/ledger-service",
+      "change_ref": "destinationrule/ledger-service@2026-12-03T01:34:00+06:00",
+      "mechanism": "http1_pool_overflow",
+      "fields": [
+        {
+          "path": "trafficPolicy.connectionPool.tcp.maxConnections",
+          "before": "200",
+          "after": "20"
+        }
+      ],
+      "supporting": [
+        "E2",
+        "E13",
+        "E12",
+        "E22",
+        "E23",
+        "E24",
+        "E28",
+        "E37",
+        "E46",
+        "E77"
+      ],
+      "adapter": "rules",
+      "ai": false,
+      "status": "proposed"
+    }
+  ],
+  "accepted": true,
+  "rejection": null,
+  "fallback_used": false,
+  "actions": [],
+  "context_digest": "sha256:be5ae9a3b51040cb70ff96951d2d933690d43d49673fed09f0bc79a498f31ba2",
+  "label": "not an AI demonstration"
+}

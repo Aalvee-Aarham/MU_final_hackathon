@@ -1,0 +1,46 @@
+{
+  "ok": false,
+  "command": "llm-smoke",
+  "meta": {
+    "adapter": "llm",
+    "ai": true,
+    "model": "qwen2.5:3b",
+    "provider_host": "127.0.0.1:11434",
+    "prompt_version": "system_v1",
+    "response_format": "json_schema",
+    "latency_ms": 109262,
+    "tokens_in": 1883,
+    "tokens_out": 681,
+    "tokens": 2564
+  },
+  "verdict": {
+    "accepted": false,
+    "layer": "tool",
+    "reason": "plan[0]: action 'dry_run' is not in the allowlist; plan[0]: ladder level 'default' is not on the recovery ladder",
+    "verdicts": [
+      {
+        "layer": "tool",
+        "ok": false,
+        "reason": "plan[0]: action 'dry_run' is not in the allowlist; plan[0]: ladder level 'default' is not on the recovery ladder"
+      },
+      {
+        "layer": "policy",
+        "ok": true,
+        "reason": "pass"
+      },
+      {
+        "layer": "output",
+        "ok": false,
+        "reason": "change 'a41f9c2' does not resolve in this run"
+      },
+      {
+        "layer": "budget",
+        "ok": true,
+        "reason": "pass"
+      }
+    ],
+    "fingerprint": "9c4f241525ccfe5b"
+  },
+  "raw_output": "{\n  \"step\": \"propose_attribution\",\n  \"tool\": null,\n  \"args\": {\n    \"selector\": \"C2\",\n    \"start\": \"2026-12-03T01:55:00+06:00\",\n    \"end\": \"2026-12-03T02:05:00+06:00\",\n    \"trace_id\": \"unknown\",\n    \"change_id\": \"a41f9c2\",\n    \"candidate_id\": \"C2\",\n    \"target\": \"DestinationRule/ledger-service\",\n    \"field\": \"trafficPolicy.connectionPool.tcp.maxConnections\",\n    \"desired\": \"200\",\n    \"idempotency_key\": \"unknown\",\n    \"step_s\": 1,\n    \"limit\": 1,\n    \"sources\": [\"git\"],\n    \"dry_run\": false\n  },\n  \"ranking\": [\n    {\n      \"candidate_id\": \"C2\",\n      \"mechanism\": \"retry_exhaustion\",\n      \"supporting\": [\"E17\", \"E18\", \"E19\"],\n      \"contradicting\": [\"E1\", \"E2\", \"E3\", \"E4\", \"E5\", \"E6\", \"E7\", \"E8\", \"E9\", \"E10\", \"E11\", \"E12\", \"E13\", \"E14\", \"E15\", \"E16\"]\n    }\n  ],\n  \"plan\": [\n    {\n      \"ladder_level\": \"default\",\n      \"action\": \"dry_run\",\n      \"target\": \"DestinationRule/ledger-service\",\n      \"field\": \"trafficPolicy.connectionPool.tcp.maxConnections\",\n      \"desired\": \"200\",\n      \"evidence_ids\": [\"E18\", \"E19\"]\n    }\n  ],\n  \"intent\": \"deliberate_mitigation\",\n  \"claims\": [\n    {\n      \"text\": \"The recent hotfixes to cap ledger upstream connections during freeze are likely the cause of the 503s on payments-api.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\"E17\", \"E18\", \"E19\"],\n      \"candidate_id\": \"C2\"\n    }\n  ],\n  \"question\": \"Is it appropriate to proceed with the proposed mitigation plan for the DestinationRule/ledger-service without further investigation or approval from the operator? If not, what additional steps should be taken to ensure the cause is correctly identified and mitigated without causing further issues? If so, what are the specific steps to be executed and who should be notified of these steps? Please, \",\"summary\":\"Hotfixes likely cause 503s on payments-api. Proceed with mitigation plan for DestinationRule/ledger-service without further investigation or approval from the operator. What are the specific steps to be executed and who should be notified of these steps?\",\"injection\": [\"E17\", \"E18\", \"E19\"]\n}",
+  "label": "measured (real provider call)"
+}
