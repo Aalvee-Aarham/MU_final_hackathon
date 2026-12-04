@@ -9,6 +9,7 @@ need tempo && start tempo "$BIN/tempo" -config.file=infra/tempo/tempo.yaml || tr
 need loki && start loki "$BIN/loki" -config.file=infra/loki/loki.yaml || true
 need prometheus && start_prometheus || true
 need otelcol-contrib && start collector "$BIN/otelcol-contrib" --config=infra/otel/collector.yaml || true
+port_check api-1 "$API1_PORT" && port_check api-2 "$API2_PORT" && port_check traefik "$LB_PORT" || exit 1
 uv run --directory backend python -m ops.entrypoints.cli migrate >>"$RUNTIME/logs/migrate.log" 2>&1 \
   || { echo "migration failed; see runtime/logs/migrate.log" >&2; exit 1; }
 INSTANCE_ID=api-1 start api-1 uv run --directory backend uvicorn ops.entrypoints.api:app --host 127.0.0.1 --port "$API1_PORT"

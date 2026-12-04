@@ -63,7 +63,8 @@ def calibrate(
     with `demand` None when the data cannot identify it (no overload observed, or no data): the plant then emits
     nothing and verification stays unknown rather than inventing a healthy answer."""
     cal: dict[str, Any] = {
-        "source": "run request rows",
+        "source": (stats or {}).get("source") or "run request rows",
+        "assumption": (stats or {}).get("assumption"),
         "demand": None,
         "rps": None,
         "retries": 0,
@@ -86,6 +87,20 @@ def calibrate(
         # Replica-failure model: the errors come from one crashing replica while it is in the Service's endpoints,
         # not from pool overload, so no demand is solved; quarantining the pod removes exactly that error fraction.
         cal.update(model="replica-failure v1", demand=0.0, replica_error_fraction=round(e, 6))
+        return cal
+    pool = MAX_CONNECTIONS in current or MAX_PENDING in current
+    retry = any("retries" in str(k) for k in current)
+    if current and not pool and not retry and 0 < e < 1:
+        # Config-defect model: the change is not a capacity or retry knob (a canary subset label, a rate-limit filter),
+        # so pool overload cannot explain the errors. The observed error fraction is tied to the changed fields and is
+        # removed when they are back to their previous values. Labelled: no pre-change baseline exists in the data.
+        cal.update(
+            model="config-defect v1",
+            demand=0.0,
+            defect_error_fraction=round(e, 6),
+            defect_fields={k: previous.get(k) for k in current},
+            reason="errors tied to the changed fields; reverting them is assumed to restore the pre-change rate (0)",
+        )
         return cal
     c = cal["capacity_current"]
     if c is None:
@@ -275,6 +290,10 @@ def tick(state: dict[str, Any], minutes: int = 1) -> list[dict[str, Any]]:
         error = min(1.0, client_error + (1 - client_error) * extra)
         replica = float(cal.get("replica_error_fraction") or 0.0) if state["live"].get(POD_SERVING) == "true" else 0.0
         error += (1 - error) * replica
+        defect_fields = cal.get("defect_fields") or {}
+        defect_live = any(state["live"].get(k) != v for k, v in defect_fields.items())
+        defect = float(cal.get("defect_error_fraction") or 0.0) if defect_live else 0.0
+        error += (1 - error) * defect
         total = round(float(cal["rps"]) * 60)
         rng = random.Random(f"{state['seed']}:{state['incident_id']}:{state['tick']}")
         noise = rng.gauss(0, math.sqrt(max(total * error * (1 - error), 0.0)))
@@ -285,7 +304,9 @@ def tick(state: dict[str, Any], minutes: int = 1) -> list[dict[str, Any]]:
             "total": total,
             "good": total - errors,
             "reject_fraction": round(reject, 6),
-            "response_flags": "UH" if cap == 0 else ("UO" if reject > 0 else ("UC" if replica > 0 else "-")),
+            "response_flags": "UH"
+            if cap == 0
+            else ("UO" if reject > 0 else ("UC" if replica > 0 or defect > 0 else "-")),
             "retries": retries,
             "live": dict(state["live"]),
             "desired": dict(state["desired"]) if state["desired"] is not None else None,

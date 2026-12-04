@@ -1,27 +1,93 @@
 {
   "dataset": "corrected/D",
-  "started_at": "2026-12-04T15:02:52.378Z",
+  "started_at": "2026-12-04T17:59:29.598Z",
   "steps": [
     {
+      "step": "run",
+      "file": "01-command-center-run.jpg"
+    },
+    {
+      "step": "NEEDS_REVIEW",
+      "file": "02-needs_review.jpg"
+    },
+    {
+      "step": "correction-form",
+      "file": "03-correction-form.jpg"
+    },
+    {
+      "step": "ATTRIBUTED",
+      "file": "04-attributed.jpg"
+    },
+    {
+      "step": "AWAITING_APPROVAL",
+      "file": "05-awaiting_approval.jpg"
+    },
+    {
+      "step": "AWAITING_APPROVAL",
+      "file": "06-awaiting_approval.jpg"
+    },
+    {
+      "step": "VERIFYING",
+      "file": "07-verifying.jpg"
+    },
+    {
       "step": "PLANNING",
-      "file": "01-planning.jpg"
+      "file": "08-planning.jpg"
+    },
+    {
+      "step": "AWAITING_APPROVAL",
+      "file": "09-awaiting_approval.jpg"
+    },
+    {
+      "step": "AWAITING_APPROVAL",
+      "file": "10-awaiting_approval.jpg"
+    },
+    {
+      "step": "PLANNING",
+      "file": "11-planning.jpg"
+    },
+    {
+      "step": "AWAITING_APPROVAL",
+      "file": "12-awaiting_approval.jpg"
+    },
+    {
+      "step": "AWAITING_APPROVAL",
+      "file": "13-awaiting_approval.jpg"
+    },
+    {
+      "step": "ESCALATED",
+      "file": "14-escalated.jpg"
     },
     {
       "step": "final",
-      "file": "02-final-planning.jpg"
+      "file": "15-final-escalated.jpg"
     },
     {
       "step": "phone-400px",
-      "file": "03-phone-400px.jpg"
+      "file": "16-phone-400px.jpg"
     }
   ],
   "notes": [
-    "resumed the incident of an earlier UI run (REUSE=1): no new model call",
-    "no state change for ~60 s in PLANNING: stopped here"
+    "agent declined; operator entered the cause in the Correct-the-cause form (tools/ui-walkthrough/corrections.json)",
+    "verification failed; proposed a new plan from the UI (rung suggested by the page)",
+    "verification failed; proposed a new plan from the UI (rung suggested by the page)",
+    "escalated to humans: recovery not verified after 2 replans; escalating"
   ],
   "via": "real UI (headless Chrome), role switched per step",
-  "incident_id": "INC-bf5a5108",
-  "final": "PLANNING",
+  "incident_id": "INC-952ca003",
+  "corrected": {
+    "kind": "VirtualService",
+    "name": "payments-to-ledger",
+    "mechanism": "retry_storm",
+    "field": "http[0].retries.attempts",
+    "before": "0",
+    "after": "2",
+    "evidence": "retr|URX|5d8e1aa",
+    "ruled_out": "pool limits (unchanged), ledger deploy",
+    "rationale": "retries added by 5d8e1aa amplify failures 3 attempts per logical failure (1.08x load); shed retries first"
+  },
+  "replans": 2,
+  "final": "ESCALATED",
   "lifecycle": [
     "DETECTED",
     "ATTRIBUTING",
@@ -30,19 +96,21 @@
     "ATTRIBUTED",
     "PLANNING",
     "AWAITING_APPROVAL",
-    "ESCALATED",
-    "PLANNING",
     "EXECUTING",
     "VERIFYING",
     "PLANNING",
     "AWAITING_APPROVAL",
     "EXECUTING",
     "VERIFYING",
-    "PLANNING"
+    "PLANNING",
+    "AWAITING_APPROVAL",
+    "EXECUTING",
+    "VERIFYING",
+    "ESCALATED"
   ],
   "confirmed_cause": {
     "target": "VirtualService/payments-to-ledger",
-    "mechanism": "retry_exhaustion"
+    "mechanism": "retry_storm"
   },
   "plan_rung": "circuit_break",
   "plan_result": "AWAITING_APPROVAL",
@@ -54,5 +122,5 @@
     "innerWidth": 400,
     "overflow": false
   },
-  "finished_at": "2026-12-04T15:03:28.960Z"
+  "finished_at": "2026-12-04T18:00:30.326Z"
 }

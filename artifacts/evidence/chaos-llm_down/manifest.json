@@ -1,13 +1,13 @@
 {
   "drill": "llm_down",
-  "utc": "2026-12-04T14:50:49.060916+00:00",
-  "bst": "2026-12-04T20:50:49.060916+06:00",
-  "code_sha": "3010483d237c1ac7452a202e5aeebf1173f709ea",
+  "utc": "2026-12-04T18:21:33.620203+00:00",
+  "bst": "2026-12-05T00:21:33.620203+06:00",
+  "code_sha": "d12293487776326254413d142ad3704946241126+uncommitted",
   "fixture": "corrected/A",
   "fixture_sha256": "6360e131aa3c28e6dbe564c0268c7a2acd0f1c099e0be56a6f0a3a836f0f0ea7",
   "seed": 7,
   "versions": {
-    "python": "3.14.7",
+    "python": "3.14.6",
     "fastapi": "0.165.1",
     "psycopg": "3.3.9",
     "opentelemetry-sdk": "1.45.3"
@@ -32,7 +32,7 @@
     "actions": 0,
     "still_attributed": true
   },
-  "command": "uv run pytest tests/chaos -q -p no:cacheprovider",
+  "command": "uv run pytest --tb=short -rxX tests/chaos -q",
   "pytest_outcome": "passed",
   "event_ids": [],
   "limitations": [],

@@ -1,56 +1,77 @@
 {
   "dataset": "advanced/variants/gitops-revert-conflict",
-  "started_at": "2026-12-04T15:12:16.639Z",
+  "started_at": "2026-12-04T17:46:18.100Z",
   "steps": [
     {
+      "step": "run",
+      "file": "01-command-center-run.jpg"
+    },
+    {
+      "step": "ATTRIBUTING",
+      "file": "02-attributing.jpg"
+    },
+    {
+      "step": "ATTRIBUTED",
+      "file": "03-attributed.jpg"
+    },
+    {
       "step": "PLANNING",
-      "file": "01-planning.jpg"
+      "file": "04-planning.jpg"
     },
     {
       "step": "AWAITING_APPROVAL",
-      "file": "02-awaiting_approval.jpg"
+      "file": "05-awaiting_approval.jpg"
     },
     {
       "step": "AWAITING_APPROVAL",
-      "file": "03-awaiting_approval.jpg"
+      "file": "06-awaiting_approval.jpg"
     },
     {
       "step": "EXECUTING",
-      "file": "04-executing.jpg"
+      "file": "07-executing.jpg"
     },
     {
       "step": "EXECUTING",
-      "file": "05-executing.jpg"
+      "file": "08-executing.jpg"
     },
     {
       "step": "EXECUTING",
-      "file": "06-executing.jpg"
+      "file": "09-executing.jpg"
+    },
+    {
+      "step": "VERIFYING",
+      "file": "10-verifying.jpg"
+    },
+    {
+      "step": "RESOLVED",
+      "file": "11-resolved.jpg"
     },
     {
       "step": "final",
-      "file": "08-final-executing.jpg"
+      "file": "12-final-resolved.jpg"
     },
     {
       "step": "phone-400px",
-      "file": "09-phone-400px.jpg"
+      "file": "13-phone-400px.jpg"
     }
   ],
   "notes": [
-    "resumed the incident of an earlier UI run (REUSE=1): no new model call",
-    "guard refused the out-of-band rung; took the offered rung open_revert_pr from the UI",
-    "INVALID_TRANSITION: the PR for INC-3ad0540e:p2:open_revert_pr was already approved A PR review is recorded once."
+    "guard refused the out-of-band rung; took the offered rung open_revert_pr from the UI"
   ],
   "via": "real UI (headless Chrome), role switched per step",
-  "incident_id": "INC-3ad0540e",
+  "incident_id": "INC-e022ce9b",
   "took_offer": "open_revert_pr",
-  "final": "BLOCKED_BY_API",
+  "prReviewed": "PR-63274472",
+  "final": "RESOLVED",
   "lifecycle": [
     "DETECTED",
     "ATTRIBUTING",
     "ATTRIBUTED",
     "PLANNING",
     "AWAITING_APPROVAL",
-    "EXECUTING"
+    "EXECUTING",
+    "VERIFYING",
+    "RESOLVED"
   ],
   "confirmed_cause": {
     "target": "DestinationRule/ledger-service",
@@ -58,13 +79,21 @@
   },
   "plan_rung": "open_revert_pr",
   "plan_result": "AWAITING_APPROVAL",
-  "verification": null,
-  "closure": null,
+  "verification": {
+    "cause_removed": true,
+    "symptom_resolved": true,
+    "hold": true,
+    "provenance": "simulated"
+  },
+  "closure": {
+    "actor": "alice.sre",
+    "role": "sre"
+  },
   "severity": "SEV-2",
   "phone_400px": {
     "scrollWidth": 400,
     "innerWidth": 400,
     "overflow": false
   },
-  "finished_at": "2026-12-04T15:13:11.837Z"
+  "finished_at": "2026-12-04T17:47:08.126Z"
 }

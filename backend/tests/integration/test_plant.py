@@ -57,6 +57,82 @@ def test_unidentifiable_demand_emits_nothing():
     assert model.tick(s, 5) == []  # no fabricated windows
 
 
+def test_part_ii_calibrates_from_the_counter_edge_population(fixtures_present):
+    """Part II has no request rows; the observe stage forms the failing edge's recent population from the 72 h
+    counters, so a rollback can be verified on the plant instead of staying pending forever."""
+    from ops.adapters import config_yaml
+    from ops.adapters.fixture import advanced
+    from ops.application import observe
+    from ops.entrypoints.pipeline import edge_population
+
+    res = observe.counters_preview(advanced.load("advanced/I"), config_yaml.load("slo"))
+    pop = edge_population(res)
+    assert pop["errors"] == 1468 and pop["total"] == 14889 + 1468 and pop["seconds"] == 300
+    assert "proxy" in pop["source"] and pop["assumption"]
+    cal = model.calibrate(BAD, GOOD, pop)
+    assert cal["demand"] is not None and cal["source"] == pop["source"]
+    s = model.new_state(
+        incident_id="I",
+        seed=7,
+        start=T0,
+        target={},
+        live=BAD,
+        desired=None,
+        calibration=cal,
+        controllers=(),
+        sync_windows=(),
+    )
+    before = [1 - w["good"] / w["total"] for w in model.tick(s, 5)]
+    assert sum(before) / len(before) == pytest.approx(1468 / 16357, abs=0.02)  # reproduces the observed edge rate
+    model.apply_override(s, [{"path": k, "desired": v} for k, v in GOOD.items()], "rb", T0)
+    after = model.tick(s, 5)
+    assert all(w["good"] == w["total"] and w["provenance"] == "simulated" for w in after)
+
+
+def test_config_defect_model_for_non_capacity_changes():
+    """A canary subset label (or a rate-limit filter) is not a pool knob: the plant ties the observed error fraction to
+    the changed field, so reverting it verifies and leaving it keeps failing. Pool and retry changes keep the pool
+    model."""
+    label = "subsets[canary].labels.version"
+    cal = model.calibrate(
+        {label: "v42"}, {label: "v41"}, {"total": 30000, "errors": 4260, "max_attempt": 1, "seconds": 300}
+    )
+    assert cal["model"] == "config-defect v1" and cal["defect_fields"] == {label: "v41"}
+    s = model.new_state(
+        incident_id="B",
+        seed=7,
+        start=T0,
+        target={},
+        live={label: "v42"},
+        desired=None,
+        calibration=cal,
+        controllers=(),
+        sync_windows=(),
+    )
+    bad = model.tick(s, 3)
+    assert all(abs(1 - w["good"] / w["total"] - 0.142) < 0.02 for w in bad)
+    model.apply_override(s, [{"path": label, "desired": "v41"}], "rb", T0)
+    assert all(w["good"] == w["total"] for w in model.tick(s, 3))
+    assert model.calibrate(BAD, GOOD, A_STATS).get("model") is None  # pool change: pool model
+    retry = {"http[0].retries.attempts": "2"}
+    assert model.calibrate(retry, {"http[0].retries.attempts": "0"}, A_STATS).get("model") is None  # retry: pool model
+
+
+def test_edge_population_without_rejections_uses_the_served_population(fixtures_present):
+    from ops.adapters import config_yaml
+    from ops.adapters.fixture import advanced
+    from ops.application import observe
+    from ops.entrypoints.pipeline import edge_population
+
+    # no served population at all: nothing to calibrate from
+    assert edge_population({"rejections": [{"recent": 0, "recent_minutes": 5}], "availability": {}}) is None
+    assert edge_population({"rejections": [], "availability": {"windows": {"5m": {"total": 0}}}}) is None
+    # served population only: its own 5xx, labelled (J: the edge is healthy, the page was a merchant slice)
+    pop = edge_population(observe.counters_preview(advanced.load("advanced/J"), config_yaml.load("slo")))
+    assert (pop["total"], pop["errors"]) == (16347, 5) and "served edge population" in pop["source"]
+    assert "latency is not modelled" in pop["assumption"]
+
+
 def test_zero_connections_means_no_healthy_upstream():
     assert model.capacity({model.MAX_CONNECTIONS: "0"}) == 0
     s = plant(live={model.MAX_CONNECTIONS: "0"})

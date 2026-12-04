@@ -266,8 +266,12 @@ def test_no_calibration_data_stays_pending_and_never_resolves(env, fixtures_pres
     env.clock.advance(seconds=31)
     env.worker().drain()
     assert env.doc(iid)["status"] == "VERIFYING"
-    assert env.types(iid).count("verification_pending") == 1  # recorded once, re-checked quietly afterwards
-    assert outbox(env, "verify_action")[0]["status"] == "pending"
+    assert env.types(iid).count("verification_pending") == 1  # recorded once
+    # an uncalibratable plant can never emit a window, so the worker stops re-checking instead of looping forever;
+    # the incident is still VERIFYING (never resolved) and waits for a human
+    row = outbox(env, "verify_action")[0]
+    assert row["status"] == "done" and row["receipt"]["stopped"] == "plant not identifiable from this incident's data"
+    assert "RESOLVED" not in [e.get("payload", {}).get("to") for e in env.svc.store.events(f"incident:{iid}")]
     assert env.svc.plant.snapshot(iid)["calibration"]["demand"] is None
 
 

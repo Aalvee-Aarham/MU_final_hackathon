@@ -74,7 +74,12 @@ def test_agent_writes_provider_attempts_into_the_trajectory(fixtures_present):
     step = run.trajectory[0]
     assert [a["outcome"] for a in step["provider_attempts"]] == ["json_validate_failed", "answered"]
     assert step["model"] == "backup"
-    assert any(e["type"] == "provider_fallback" and e["from"] == "primary" and e["to"] == "backup" for e in run.events)
+    assert any(
+        e["type"] == "provider_fallback" and e["from_model"] == "primary" and e["to_model"] == "backup"
+        for e in run.events
+    )
+    # "to" is reserved for lifecycle transitions; a model name there corrupted the incident status
+    assert not any(e["type"] == "provider_fallback" and "to" in e for e in run.events)
 
 
 def test_the_role_schema_is_stated_in_the_system_prompt_for_json_mode():

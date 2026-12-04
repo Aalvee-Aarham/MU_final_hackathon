@@ -1,26 +1,37 @@
 {
   "dataset": "advanced/variants/gitops-sync-window",
-  "started_at": "2026-12-04T15:13:11.846Z",
+  "started_at": "2026-12-04T18:07:57.595Z",
   "steps": [
     {
+      "step": "run",
+      "file": "01-command-center-run.jpg"
+    },
+    {
+      "step": "ATTRIBUTING",
+      "file": "02-attributing.jpg"
+    },
+    {
+      "step": "ATTRIBUTED",
+      "file": "03-attributed.jpg"
+    },
+    {
       "step": "PLANNING",
-      "file": "01-planning.jpg"
+      "file": "04-planning.jpg"
     },
     {
       "step": "final",
-      "file": "03-final-planning.jpg"
+      "file": "06-final-planning.jpg"
     },
     {
       "step": "phone-400px",
-      "file": "04-phone-400px.jpg"
+      "file": "07-phone-400px.jpg"
     }
   ],
   "notes": [
-    "resumed the incident of an earlier UI run (REUSE=1): no new model call",
     "HOLD_ACTIVE: deny sync window for argocd is active until 2026-12-03T04:00:00+06:00; the sync is held and re-checked when the window ends (this is not an active controller conflict) Re-check after 2026-12-03T04:00:00+06:00."
   ],
   "via": "real UI (headless Chrome), role switched per step",
-  "incident_id": "INC-5b2bdaa1",
+  "incident_id": "INC-4959c9b6",
   "final": "BLOCKED_BY_API",
   "lifecycle": [
     "DETECTED",
@@ -42,5 +53,5 @@
     "innerWidth": 400,
     "overflow": false
   },
-  "finished_at": "2026-12-04T15:13:27.080Z"
+  "finished_at": "2026-12-04T18:08:29.245Z"
 }

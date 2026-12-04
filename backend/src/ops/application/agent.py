@@ -250,8 +250,9 @@ def attribute(
             events.append(
                 {
                     "type": "provider_fallback",
-                    "from": tried[0].get("model"),
-                    "to": tried[-1].get("model"),
+                    # not "from"/"to": those keys mean a lifecycle transition in every incident event
+                    "from_model": tried[0].get("model"),
+                    "to_model": tried[-1].get("model"),
                     "reason": tried[0].get("outcome"),
                     "attempts": len(tried),
                 }

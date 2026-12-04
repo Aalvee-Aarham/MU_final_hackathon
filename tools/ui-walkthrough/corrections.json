@@ -6,6 +6,22 @@
     "evidence": "canary|ledger-service-canary|c0ffe42", "ruled_out": "stable subset (healthy), payments-api deploy",
     "rationale": "503s are only on the canary subset after the v42 canary rollout; stable traffic is healthy"
   },
+  "corrected/D": {
+    "kind": "VirtualService", "name": "payments-to-ledger", "mechanism": "retry_storm",
+    "field": "http[0].retries.attempts", "before": "0", "after": "2",
+    "evidence": "retr|URX|5d8e1aa", "ruled_out": "pool limits (unchanged), ledger deploy",
+    "rationale": "retries added by 5d8e1aa amplify failures 3 attempts per logical failure (1.08x load); shed retries first"
+  },
+  "advanced/L": {
+    "kind": "Dependency", "name": "ledger-db", "mechanism": "dependency_failure",
+    "evidence": "503|ledger|db|database|connection", "ruled_out": "mesh configuration (no revision fits), payments-api deploy",
+    "rationale": "both reporters see genuine 503 from ledger-service; its database dependency is failing, the mesh is exonerated"
+  },
+  "advanced/N": {
+    "kind": "Service", "name": "ledger-service", "mechanism": "dependency_failure",
+    "evidence": "latency|duration|slow|bucket|p99", "ruled_out": "availability (probes green, no 5xx rise), config changes",
+    "rationale": "latency-only gray failure on ledger-service; availability is healthy, so this goes to the owning team"
+  },
   "corrected/E": {
     "kind": "Pod", "name": "payments-api-7d9f8c6b5-x4k2p", "mechanism": "pod_crash",
     "evidence": "x4k2p|CrashLoop|restart", "ruled_out": "mesh config change (none in window), whole-service outage",

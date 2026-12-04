@@ -1,35 +1,71 @@
 {
   "dataset": "advanced/L",
-  "started_at": "2026-12-04T15:07:04.580Z",
+  "started_at": "2026-12-04T18:02:49.576Z",
   "steps": [
     {
+      "step": "run",
+      "file": "01-command-center-run.jpg"
+    },
+    {
       "step": "NEEDS_REVIEW",
-      "file": "01-needs_review.jpg"
+      "file": "02-needs_review.jpg"
+    },
+    {
+      "step": "correction-form",
+      "file": "03-correction-form.jpg"
+    },
+    {
+      "step": "ATTRIBUTED",
+      "file": "04-attributed.jpg"
+    },
+    {
+      "step": "PLANNING",
+      "file": "05-planning.jpg"
+    },
+    {
+      "step": "ESCALATED",
+      "file": "06-escalated.jpg"
     },
     {
       "step": "final",
-      "file": "02-final-needs_review.jpg"
+      "file": "07-final-escalated.jpg"
     },
     {
       "step": "phone-400px",
-      "file": "03-phone-400px.jpg"
+      "file": "08-phone-400px.jpg"
     }
   ],
   "notes": [
-    "resumed the incident of an earlier UI run (REUSE=1): no new model call",
-    "agent declined with no listed candidate: needs the Correct-the-cause form"
+    "agent declined; operator entered the cause in the Correct-the-cause form (tools/ui-walkthrough/corrections.json)",
+    "escalated to humans: plan rung is escalate: a human takes over with the evidence bundle"
   ],
   "via": "real UI (headless Chrome), role switched per step",
-  "incident_id": "INC-ef20d824",
-  "final": "NEEDS_REVIEW",
+  "incident_id": "INC-9f827896",
+  "corrected": {
+    "kind": "Dependency",
+    "name": "ledger-db",
+    "mechanism": "dependency_failure",
+    "evidence": "503|ledger|db|database|connection",
+    "ruled_out": "mesh configuration (no revision fits), payments-api deploy",
+    "rationale": "both reporters see genuine 503 from ledger-service; its database dependency is failing, the mesh is exonerated"
+  },
+  "final": "ESCALATED",
   "lifecycle": [
     "DETECTED",
     "ATTRIBUTING",
-    "NEEDS_REVIEW"
+    "NEEDS_REVIEW",
+    "ATTRIBUTING",
+    "ATTRIBUTED",
+    "PLANNING",
+    "EXECUTING",
+    "ESCALATED"
   ],
-  "confirmed_cause": null,
-  "plan_rung": null,
-  "plan_result": null,
+  "confirmed_cause": {
+    "target": "Dependency/ledger-db",
+    "mechanism": "dependency_failure"
+  },
+  "plan_rung": "escalate",
+  "plan_result": "ALLOWED",
   "verification": null,
   "closure": null,
   "severity": "SEV-2",
@@ -38,5 +74,5 @@
     "innerWidth": 400,
     "overflow": false
   },
-  "finished_at": "2026-12-04T15:07:14.651Z"
+  "finished_at": "2026-12-04T18:03:25.673Z"
 }

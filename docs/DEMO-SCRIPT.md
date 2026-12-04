@@ -15,8 +15,9 @@ curl -si http://127.0.0.1:8080/readyz | grep X-Instance-Id    # LB answers from 
   **worker** and **LLM** are green, and **Kill switch off**.
 - Run **corrected/A**, **corrected/G** and **advanced/Q** once from the Command center so each has an incident ready.
   This is the fallback if the LLM is slow during the demo (see the end of this page).
-- If a port is busy, start with `API1_PORT=8011 UI_PORT=5174 bash scripts/demo-up.sh` and check that
-  `runtime/lb/dynamic.yml` lists the API ports you started (it is generated from `API1_PORT`/`API2_PORT`).
+- If a port is busy, `stack-up.sh` stops with "port … is already in use by another process". Stop that process, or
+  start with e.g. `API1_PORT=8011 UI_PORT=5174 bash scripts/demo-up.sh`.
+- After `CHAOS_STACK=1` drills, run `bash scripts/stack-up.sh` once: the kill-api drill leaves api-2 stopped.
 
 ## The 3-minute path
 
@@ -45,6 +46,8 @@ curl -si http://127.0.0.1:8080/readyz | grep X-Instance-Id    # LB answers from 
 - **`POLICY_REFUSED: the hourly action quota (3) is spent`:** this is the real per-hour action budget
   (`config/policy.yaml`, `budgets.max_actions_per_hour`). Show it as a feature. For rehearsals only, start the stack
   with a scratch copy of `config/` via `CHABAGAN_CONFIG=<dir>`; never edit the checked-in policy.
+- **Recovery was not verified** (the card says why; e.g. a GitOps controller still holds the cause in Git): pick the
+  suggested rung (`open_revert_pr` in that case) and **Propose new plan**. Never re-execute the old plan.
 - **The agent declined (no candidate listed):** open **Correct the cause: enter one that is not listed** on the Next
   step card. Enter the target, mechanism, at least one evidence ID and a ruled-out alternative. The server checks it
   again (R2) and stores it as a lesson (R14).

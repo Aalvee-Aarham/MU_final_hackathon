@@ -1,81 +1,57 @@
 {
   "dataset": "corrected/B",
-  "started_at": "2026-12-04T16:45:49.148Z",
+  "started_at": "2026-12-04T17:33:39.906Z",
   "steps": [
     {
       "step": "run",
       "file": "01-command-center-run.jpg"
     },
     {
-      "step": "NEEDS_REVIEW",
-      "file": "02-needs_review.jpg"
-    },
-    {
-      "step": "correction-form",
-      "file": "03-correction-form.jpg"
+      "step": "ATTRIBUTING",
+      "file": "02-attributing.jpg"
     },
     {
       "step": "ATTRIBUTED",
-      "file": "04-attributed.jpg"
+      "file": "03-attributed.jpg"
+    },
+    {
+      "step": "AWAITING_APPROVAL",
+      "file": "04-awaiting_approval.jpg"
     },
     {
       "step": "AWAITING_APPROVAL",
       "file": "05-awaiting_approval.jpg"
     },
     {
-      "step": "AWAITING_APPROVAL",
-      "file": "06-awaiting_approval.jpg"
-    },
-    {
-      "step": "EXECUTING",
-      "file": "07-executing.jpg"
-    },
-    {
       "step": "VERIFYING",
-      "file": "08-verifying.jpg"
+      "file": "06-verifying.jpg"
     },
     {
-      "step": "PLANNING",
-      "file": "09-planning.jpg"
+      "step": "RESOLVED",
+      "file": "07-resolved.jpg"
     },
     {
       "step": "final",
-      "file": "10-final-planning.jpg"
+      "file": "08-final-resolved.jpg"
     },
     {
       "step": "phone-400px",
-      "file": "11-phone-400px.jpg"
+      "file": "09-phone-400px.jpg"
     }
   ],
-  "notes": [
-    "agent declined; operator entered the cause in the Correct-the-cause form (tools/ui-walkthrough/corrections.json)",
-    "no state change for ~60 s in PLANNING: stopped here"
-  ],
+  "notes": [],
   "via": "real UI (headless Chrome), role switched per step",
-  "incident_id": "INC-47ecc3ea",
-  "corrected": {
-    "kind": "DestinationRule",
-    "name": "ledger-service-canary",
-    "mechanism": "canary_failure",
-    "field": "subsets[canary].labels.version",
-    "before": "v41",
-    "after": "v42",
-    "evidence": "canary|ledger-service-canary|c0ffe42",
-    "ruled_out": "stable subset (healthy), payments-api deploy",
-    "rationale": "503s are only on the canary subset after the v42 canary rollout; stable traffic is healthy"
-  },
-  "final": "PLANNING",
+  "incident_id": "INC-86e1030e",
+  "final": "RESOLVED",
   "lifecycle": [
     "DETECTED",
-    "ATTRIBUTING",
-    "NEEDS_REVIEW",
     "ATTRIBUTING",
     "ATTRIBUTED",
     "PLANNING",
     "AWAITING_APPROVAL",
     "EXECUTING",
     "VERIFYING",
-    "PLANNING"
+    "RESOLVED"
   ],
   "confirmed_cause": {
     "target": "DestinationRule/ledger-service-canary",
@@ -83,13 +59,21 @@
   },
   "plan_rung": "roll_back",
   "plan_result": "AWAITING_APPROVAL",
-  "verification": null,
-  "closure": null,
+  "verification": {
+    "cause_removed": true,
+    "symptom_resolved": true,
+    "hold": true,
+    "provenance": "simulated"
+  },
+  "closure": {
+    "actor": "alice.sre",
+    "role": "sre"
+  },
   "severity": "SEV-2",
   "phone_400px": {
     "scrollWidth": 400,
     "innerWidth": 400,
     "overflow": false
   },
-  "finished_at": "2026-12-04T16:47:33.935Z"
+  "finished_at": "2026-12-04T17:34:09.040Z"
 }

@@ -37,6 +37,17 @@ start() {
   echo "started $name pid $! (log runtime/logs/$name.log)"
 }
 
+# port_check <name> <port>: refuse to start <name> when <port> is already held by a process this stack did not start.
+# Otherwise the new server fails to bind, "started" is still printed and the LB silently routes to the stranger.
+port_check() {
+  local name=$1 port=$2
+  alive "$(pid_get "$name")" && return 0
+  if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
+    echo "ERROR: port $port (for $name) is already in use by another process; stop it or set a different port" >&2
+    return 1
+  fi
+}
+
 stop() {
   local name=$1 pid; pid=$(pid_get "$name")
   if alive "$pid"; then

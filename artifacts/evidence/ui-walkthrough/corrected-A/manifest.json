@@ -1,6 +1,6 @@
 {
   "dataset": "corrected/A",
-  "started_at": "2026-12-04T16:44:37.272Z",
+  "started_at": "2026-12-04T17:33:09.143Z",
   "steps": [
     {
       "step": "run",
@@ -45,7 +45,7 @@
   ],
   "notes": [],
   "via": "real UI (headless Chrome), role switched per step",
-  "incident_id": "INC-8784ec38",
+  "incident_id": "INC-2c65ac4d",
   "final": "RESOLVED",
   "lifecycle": [
     "DETECTED",
@@ -79,5 +79,5 @@
     "innerWidth": 400,
     "overflow": false
   },
-  "finished_at": "2026-12-04T16:45:49.125Z"
+  "finished_at": "2026-12-04T17:33:39.892Z"
 }

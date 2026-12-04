@@ -1,33 +1,52 @@
 {
   "dataset": "corrected/F",
-  "started_at": "2026-12-04T15:04:06.518Z",
+  "started_at": "2026-12-04T17:35:17.145Z",
   "steps": [
     {
+      "step": "run",
+      "file": "01-command-center-run.jpg"
+    },
+    {
+      "step": "ATTRIBUTING",
+      "file": "02-attributing.jpg"
+    },
+    {
+      "step": "ATTRIBUTED",
+      "file": "03-attributed.jpg"
+    },
+    {
+      "step": "AWAITING_APPROVAL",
+      "file": "04-awaiting_approval.jpg"
+    },
+    {
+      "step": "AWAITING_APPROVAL",
+      "file": "05-awaiting_approval.jpg"
+    },
+    {
+      "step": "VERIFYING",
+      "file": "06-verifying.jpg"
+    },
+    {
       "step": "RESOLVED",
-      "file": "01-resolved.jpg"
+      "file": "07-resolved.jpg"
     },
     {
       "step": "final",
-      "file": "02-final-resolved.jpg"
+      "file": "08-final-resolved.jpg"
     },
     {
       "step": "phone-400px",
-      "file": "03-phone-400px.jpg"
+      "file": "09-phone-400px.jpg"
     }
   ],
-  "notes": [
-    "resumed the incident of an earlier UI run (REUSE=1): no new model call"
-  ],
+  "notes": [],
   "via": "real UI (headless Chrome), role switched per step",
-  "incident_id": "INC-e1ec22d0",
+  "incident_id": "INC-ffd9b482",
   "final": "RESOLVED",
   "lifecycle": [
     "DETECTED",
     "ATTRIBUTING",
     "ATTRIBUTED",
-    "PLANNING",
-    "AWAITING_APPROVAL",
-    "ESCALATED",
     "PLANNING",
     "AWAITING_APPROVAL",
     "EXECUTING",
@@ -56,5 +75,5 @@
     "innerWidth": 400,
     "overflow": false
   },
-  "finished_at": "2026-12-04T15:04:21.191Z"
+  "finished_at": "2026-12-04T17:35:46.387Z"
 }

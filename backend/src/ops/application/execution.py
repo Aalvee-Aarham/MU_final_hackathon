@@ -203,9 +203,15 @@ class Executor:
         )
         desired = dict(desired_values) if desired_values is not None else (dict(current) if owned else None)
         stats = self.store.run_stats(state["run_id"]) if state.get("run_id") else None
+        if stats is None:  # Part II has no request rows: use the edge population the observe stage measured, if any
+            stats = self._observed_population(state["incident_id"])
+        # set by the pipeline (absent on a hand-entered correction): the config in force while the data was observed
+        observed = cand.get("config_at_decision") or {}
+        reverted = any(k in current and current[k] != v for k, v in observed.items())
         return {
             "incident_id": state["incident_id"],
             "start": state["decision_time"],
+            **({"observed_config": {**current, **observed}} if reverted else {}),
             "target": target,
             "current": current,
             "previous": previous,
@@ -214,6 +220,13 @@ class Executor:
             "controllers": ctx.get("controllers") or [],
             "sync_windows": ctx.get("sync_windows") or [],
         }
+
+    def _observed_population(self, iid: str) -> dict[str, Any] | None:
+        for e in self.store.events(f"incident:{iid}"):
+            if e["type"] == "evidence_collected":
+                pop = (((e.get("payload") or {}).get("observe") or {}).get("summary") or {}).get("edge_population")
+                return dict(pop) if pop else None
+        return None
 
     def execute(self, payload: Mapping[str, Any], row: Mapping[str, Any]) -> Outcome:
         iid, action_id, key = payload["incident_id"], payload["action_id"], payload["idempotency_key"]
@@ -343,6 +356,14 @@ class Executor:
         ):
             if not self._pending_recorded(iid, action_id):
                 self._send(iid, action_id, v, samples, pending=True)  # once per action, not on every re-check
+            if not samples and (snap.get("calibration") or {}).get("demand") is None:
+                # The plant could not be calibrated from this incident's data, so it is deterministic that no
+                # post-action window will ever appear: stop re-checking (the incident stays VERIFYING, recorded as
+                # pending; a human returns it to planning or escalates). Re-checking forever only burns the worker.
+                return Outcome(
+                    "done",
+                    {"verification": "pending", "stopped": "plant not identifiable from this incident's data"},
+                )
             return Outcome(
                 "pending",
                 {"verification": "pending"},

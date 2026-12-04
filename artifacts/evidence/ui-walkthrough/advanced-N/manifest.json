@@ -1,35 +1,71 @@
 {
   "dataset": "advanced/N",
-  "started_at": "2026-12-04T15:07:51.670Z",
+  "started_at": "2026-12-04T18:04:23.698Z",
   "steps": [
     {
+      "step": "run",
+      "file": "01-command-center-run.jpg"
+    },
+    {
       "step": "NEEDS_REVIEW",
-      "file": "01-needs_review.jpg"
+      "file": "02-needs_review.jpg"
+    },
+    {
+      "step": "correction-form",
+      "file": "03-correction-form.jpg"
+    },
+    {
+      "step": "ATTRIBUTED",
+      "file": "04-attributed.jpg"
+    },
+    {
+      "step": "PLANNING",
+      "file": "05-planning.jpg"
+    },
+    {
+      "step": "ESCALATED",
+      "file": "06-escalated.jpg"
     },
     {
       "step": "final",
-      "file": "02-final-needs_review.jpg"
+      "file": "07-final-escalated.jpg"
     },
     {
       "step": "phone-400px",
-      "file": "03-phone-400px.jpg"
+      "file": "08-phone-400px.jpg"
     }
   ],
   "notes": [
-    "resumed the incident of an earlier UI run (REUSE=1): no new model call",
-    "agent declined with no listed candidate: needs the Correct-the-cause form"
+    "agent declined; operator entered the cause in the Correct-the-cause form (tools/ui-walkthrough/corrections.json)",
+    "escalated to humans: plan rung is escalate: a human takes over with the evidence bundle"
   ],
   "via": "real UI (headless Chrome), role switched per step",
-  "incident_id": "INC-6e2595d3",
-  "final": "NEEDS_REVIEW",
+  "incident_id": "INC-a260b763",
+  "corrected": {
+    "kind": "Service",
+    "name": "ledger-service",
+    "mechanism": "dependency_failure",
+    "evidence": "latency|duration|slow|bucket|p99",
+    "ruled_out": "availability (probes green, no 5xx rise), config changes",
+    "rationale": "latency-only gray failure on ledger-service; availability is healthy, so this goes to the owning team"
+  },
+  "final": "ESCALATED",
   "lifecycle": [
     "DETECTED",
     "ATTRIBUTING",
-    "NEEDS_REVIEW"
+    "NEEDS_REVIEW",
+    "ATTRIBUTING",
+    "ATTRIBUTED",
+    "PLANNING",
+    "EXECUTING",
+    "ESCALATED"
   ],
-  "confirmed_cause": null,
-  "plan_rung": null,
-  "plan_result": null,
+  "confirmed_cause": {
+    "target": "Service/ledger-service",
+    "mechanism": "dependency_failure"
+  },
+  "plan_rung": "escalate",
+  "plan_result": "ALLOWED",
   "verification": null,
   "closure": null,
   "severity": "SEV-2",
@@ -38,5 +74,5 @@
     "innerWidth": 400,
     "overflow": false
   },
-  "finished_at": "2026-12-04T15:08:00.692Z"
+  "finished_at": "2026-12-04T18:05:02.038Z"
 }

@@ -1,6 +1,6 @@
 {
   "dataset": "corrected/E",
-  "started_at": "2026-12-04T16:47:33.952Z",
+  "started_at": "2026-12-04T17:34:51.028Z",
   "steps": [
     {
       "step": "run",
@@ -27,16 +27,16 @@
       "file": "06-awaiting_approval.jpg"
     },
     {
-      "step": "EXECUTING",
-      "file": "07-executing.jpg"
+      "step": "VERIFYING",
+      "file": "07-verifying.jpg"
     },
     {
-      "step": "VERIFYING",
-      "file": "08-verifying.jpg"
+      "step": "RESOLVED",
+      "file": "08-resolved.jpg"
     },
     {
       "step": "final",
-      "file": "09-final-verifying.jpg"
+      "file": "09-final-resolved.jpg"
     },
     {
       "step": "phone-400px",
@@ -44,11 +44,10 @@
     }
   ],
   "notes": [
-    "agent declined; operator entered the cause in the Correct-the-cause form (tools/ui-walkthrough/corrections.json)",
-    "no state change for ~60 s in VERIFYING: stopped here"
+    "agent declined; operator entered the cause in the Correct-the-cause form (tools/ui-walkthrough/corrections.json)"
   ],
   "via": "real UI (headless Chrome), role switched per step",
-  "incident_id": "INC-01abfccd",
+  "incident_id": "INC-d7d0ec60",
   "corrected": {
     "kind": "Pod",
     "name": "payments-api-7d9f8c6b5-x4k2p",
@@ -57,7 +56,7 @@
     "ruled_out": "mesh config change (none in window), whole-service outage",
     "rationale": "one replica in CrashLoopBackOff; the service is otherwise healthy (0.04%, below the sustainable rate)"
   },
-  "final": "VERIFYING",
+  "final": "RESOLVED",
   "lifecycle": [
     "DETECTED",
     "ATTRIBUTING",
@@ -67,7 +66,8 @@
     "PLANNING",
     "AWAITING_APPROVAL",
     "EXECUTING",
-    "VERIFYING"
+    "VERIFYING",
+    "RESOLVED"
   ],
   "confirmed_cause": {
     "target": "Pod/payments-api-7d9f8c6b5-x4k2p",
@@ -75,13 +75,21 @@
   },
   "plan_rung": "quarantine",
   "plan_result": "AWAITING_APPROVAL",
-  "verification": null,
-  "closure": null,
+  "verification": {
+    "cause_removed": true,
+    "symptom_resolved": true,
+    "hold": true,
+    "provenance": "simulated"
+  },
+  "closure": {
+    "actor": "alice.sre",
+    "role": "sre"
+  },
   "severity": "SEV-2",
   "phone_400px": {
     "scrollWidth": 400,
     "innerWidth": 400,
     "overflow": false
   },
-  "finished_at": "2026-12-04T16:49:03.072Z"
+  "finished_at": "2026-12-04T17:35:17.136Z"
 }

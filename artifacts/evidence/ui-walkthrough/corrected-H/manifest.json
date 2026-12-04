@@ -1,34 +1,66 @@
 {
   "dataset": "corrected/H",
-  "started_at": "2026-12-04T16:38:01.177Z",
+  "started_at": "2026-12-04T18:00:30.339Z",
   "steps": [
     {
-      "step": "ESCALATED",
-      "file": "01-escalated.jpg"
+      "step": "run",
+      "file": "01-command-center-run.jpg"
     },
     {
-      "step": "PLANNING",
-      "file": "02-planning.jpg"
+      "step": "NEEDS_REVIEW",
+      "file": "02-needs_review.jpg"
+    },
+    {
+      "step": "correction-form",
+      "file": "03-correction-form.jpg"
+    },
+    {
+      "step": "ATTRIBUTED",
+      "file": "04-attributed.jpg"
+    },
+    {
+      "step": "AWAITING_APPROVAL",
+      "file": "05-awaiting_approval.jpg"
+    },
+    {
+      "step": "AWAITING_APPROVAL",
+      "file": "06-awaiting_approval.jpg"
+    },
+    {
+      "step": "VERIFYING",
+      "file": "07-verifying.jpg"
+    },
+    {
+      "step": "ESCALATED",
+      "file": "08-escalated.jpg"
     },
     {
       "step": "final",
-      "file": "03-final-planning.jpg"
+      "file": "09-final-escalated.jpg"
     },
     {
       "step": "phone-400px",
-      "file": "04-phone-400px.jpg"
+      "file": "10-phone-400px.jpg"
     }
   ],
   "notes": [
-    "resumed the incident of an earlier UI run (REUSE=1): no new model call",
-    "approval window expired (policy: on_timeout escalate); resumed planning from the UI",
-    "no state change for ~60 s in PLANNING: stopped here",
-    "CORRECTION (added 2026-12-04 by hand, from the incident history): the VERIFYING->ESCALATED step was a real verification_failed escalation ('recovery not verified: the restored configuration has no healthy upstream (UH); reverting again cannot help'), matching docs/06 H. The earlier driver resumed planning after it and labelled that as an approval expiry; that label was wrong and the driver now only resumes approval-timeout escalations."
+    "agent declined; operator entered the cause in the Correct-the-cause form (tools/ui-walkthrough/corrections.json)",
+    "escalated to humans: recovery not verified: the restored configuration has no healthy upstream (UH); reverting again cannot help"
   ],
   "via": "real UI (headless Chrome), role switched per step",
-  "incident_id": "INC-2466e546",
-  "resumed": true,
-  "final": "PLANNING",
+  "incident_id": "INC-45ea2095",
+  "corrected": {
+    "kind": "DestinationRule",
+    "name": "ledger-service",
+    "mechanism": "config_capacity_limit",
+    "field": "trafficPolicy.connectionPool.tcp.maxConnections",
+    "before": "0",
+    "after": "20",
+    "evidence": "maxConnections|b7a6c90|no healthy upstream|UH",
+    "ruled_out": "ledger-service deploy, network partition",
+    "rationale": "pool cap change b7a6c90; the previous value 0 was also broken (panic on maxConnections=0), so a plain rollback cannot fix it"
+  },
+  "final": "ESCALATED",
   "lifecycle": [
     "DETECTED",
     "ATTRIBUTING",
@@ -39,8 +71,7 @@
     "AWAITING_APPROVAL",
     "EXECUTING",
     "VERIFYING",
-    "ESCALATED",
-    "PLANNING"
+    "ESCALATED"
   ],
   "confirmed_cause": {
     "target": "DestinationRule/ledger-service",
@@ -56,5 +87,5 @@
     "innerWidth": 400,
     "overflow": false
   },
-  "finished_at": "2026-12-04T16:38:44.033Z"
+  "finished_at": "2026-12-04T18:01:09.807Z"
 }

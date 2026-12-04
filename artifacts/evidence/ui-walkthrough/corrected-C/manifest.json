@@ -1,38 +1,57 @@
 {
   "dataset": "corrected/C",
-  "started_at": "2026-12-04T15:02:15.775Z",
+  "started_at": "2026-12-04T17:34:09.054Z",
   "steps": [
     {
-      "step": "PLANNING",
-      "file": "01-planning.jpg"
+      "step": "run",
+      "file": "01-command-center-run.jpg"
+    },
+    {
+      "step": "ATTRIBUTING",
+      "file": "02-attributing.jpg"
+    },
+    {
+      "step": "ATTRIBUTED",
+      "file": "03-attributed.jpg"
+    },
+    {
+      "step": "AWAITING_APPROVAL",
+      "file": "04-awaiting_approval.jpg"
+    },
+    {
+      "step": "AWAITING_APPROVAL",
+      "file": "05-awaiting_approval.jpg"
+    },
+    {
+      "step": "VERIFYING",
+      "file": "06-verifying.jpg"
+    },
+    {
+      "step": "RESOLVED",
+      "file": "07-resolved.jpg"
     },
     {
       "step": "final",
-      "file": "02-final-planning.jpg"
+      "file": "08-final-resolved.jpg"
     },
     {
       "step": "phone-400px",
-      "file": "03-phone-400px.jpg"
+      "file": "09-phone-400px.jpg"
     }
   ],
-  "notes": [
-    "resumed the incident of an earlier UI run (REUSE=1): no new model call",
-    "no state change for ~60 s in PLANNING: stopped here"
-  ],
+  "notes": [],
   "via": "real UI (headless Chrome), role switched per step",
-  "incident_id": "INC-13ec3675",
-  "final": "PLANNING",
+  "incident_id": "INC-da4fd1a8",
+  "final": "RESOLVED",
   "lifecycle": [
     "DETECTED",
-    "ATTRIBUTING",
-    "NEEDS_REVIEW",
     "ATTRIBUTING",
     "ATTRIBUTED",
     "PLANNING",
     "AWAITING_APPROVAL",
     "EXECUTING",
     "VERIFYING",
-    "PLANNING"
+    "RESOLVED"
   ],
   "confirmed_cause": {
     "target": "EnvoyFilter/gateway-local-ratelimit",
@@ -40,13 +59,21 @@
   },
   "plan_rung": "roll_back",
   "plan_result": "AWAITING_APPROVAL",
-  "verification": null,
-  "closure": null,
+  "verification": {
+    "cause_removed": true,
+    "symptom_resolved": true,
+    "hold": true,
+    "provenance": "simulated"
+  },
+  "closure": {
+    "actor": "alice.sre",
+    "role": "sre"
+  },
   "severity": "SEV-2",
   "phone_400px": {
     "scrollWidth": 400,
     "innerWidth": 400,
     "overflow": false
   },
-  "finished_at": "2026-12-04T15:02:52.368Z"
+  "finished_at": "2026-12-04T17:34:39.218Z"
 }

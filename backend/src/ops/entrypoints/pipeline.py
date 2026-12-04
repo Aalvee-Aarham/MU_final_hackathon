@@ -11,6 +11,7 @@ from __future__ import annotations
 import logging
 import os
 import uuid
+from collections.abc import Mapping
 from typing import Any
 
 from ops.adapters import config_yaml
@@ -30,6 +31,37 @@ _CONTEXT_KEYS = ("controllers", "sync_windows", "declared_emergency_pattern", "m
 _COMMAND_OWNED = {"cause_attributed", "cause_declined"}
 
 
+def edge_population(res: Mapping[str, Any]) -> dict[str, Any] | None:
+    """Recent calls on the failing edge, from the 72 h counters, in the shape of `run_stats` so the simulated plant can
+    calibrate demand for Part II (which has no request rows). Served edge requests in the recent window plus the
+    client-side rejections to the dependency over the same minutes; without rejections, the served population alone.
+    The SLO never uses this number (the rejections stay "shown, not added" there); it only seeds the labelled plant
+    model. None when there is no served population to form it from."""
+    rej = [r for r in res.get("rejections") or [] if r.get("recent")]
+    minutes = int(rej[0].get("recent_minutes") or 5) if rej else 5
+    window = ((res.get("availability") or {}).get("windows") or {}).get(f"{minutes}m") or {}
+    if not window.get("total"):
+        return None
+    if not rej:  # no client-side rejections: the served edge population alone (its own 5xx), labelled as such
+        return {
+            "total": int(window["total"]),
+            "errors": int(window["total"]) - int(window.get("good") or 0),
+            "max_attempt": 1,
+            "seconds": minutes * 60.0,
+            "source": f"counters_72h: last {minutes} min served edge population (no client-side rejections)",
+            "assumption": "availability only; latency is not modelled by the plant",
+        }
+    errors = sum(int(r["recent"]) for r in rej)
+    return {
+        "total": int(window["total"]) + errors,
+        "errors": errors,
+        "max_attempt": 1,
+        "seconds": minutes * 60.0,
+        "source": f"counters_72h proxy: last {minutes} min served edge requests + client-side rejections to the dependency",
+        "assumption": "one dependency call per served edge request; retries unknown, taken as none",
+    }
+
+
 def _observe(dataset: str) -> dict[str, Any]:
     """R1/R3/R8 numbers for the dataset (Stream 1). Part I uses request rows; Part II the 72 h counters."""
     cfg = config_yaml.load("slo")
@@ -39,7 +71,7 @@ def _observe(dataset: str) -> dict[str, Any]:
                 "advanced/variants/" + dataset.removeprefix("variant/") if dataset.startswith("variant/") else dataset
             )
             res = observe.counters_preview(advanced.load(name), cfg)
-            summary = {"kind": "counters_72h"}
+            summary = {"kind": "counters_72h", "edge_population": edge_population(res)}
         else:
             res = observe.r1_preview(compact.load(dataset), cfg)
             s = res["slo"]
@@ -110,8 +142,30 @@ def candidate_fact(
         }
         for f in c.fields
     ]
+    # The configuration actually in force at decision time: a later change to the same object and field (a revert
+    # already synced, for example) wins over the cause's own "after" value. The plant calibrates on this, so a cause
+    # that was already removed while the symptom persisted is modelled as such, not "fixed" by a second revert.
+    at_decision = {f.path: f.after for f in c.fields}
+    when = c.committed_at or c.effective_at
+    later = sorted(
+        (
+            x
+            for x in case.candidates
+            if x is not c
+            and (x.repo, x.path, x.target) == (c.repo, c.path, c.target)
+            and (x.committed_at or x.effective_at)
+            and when
+            and when < (x.committed_at or x.effective_at) <= case.decision_time
+        ),
+        key=lambda x: x.committed_at or x.effective_at,
+    )
+    for x in later:
+        for f in x.fields:
+            if f.path in at_decision:
+                at_decision[f.path] = f.after
     return {
         **row,
+        "config_at_decision": at_decision,
         "candidate_id": row["id"],
         "mechanism": row.get("mechanism") or "unknown",
         "target": target,

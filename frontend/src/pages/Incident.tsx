@@ -210,6 +210,26 @@ function NextStep({ inc }: { inc: Incident }) {
         </Step>);
     case "PLANNING": case "AWAITING_APPROVAL": {
       if (!p) return null;
+      if (inc.status === "PLANNING" && action && inc.executions?.[action.action_id]) {
+        // This plan already ran and verification sent the incident back: a new plan is needed, never a replay.
+        const failed = last(inc.history, "verification_failed");
+        const why0: Rec = failed?.verification?.evidence?.[0] ?? {};
+        const gitHolds = /Git desired state/i.test(String(why0.cause_removed?.reason ?? ""));
+        const pick = rung || (gitHolds ? "open_revert_pr" : "");
+        return (
+          <Step title={t("Recovery was not verified: propose a new plan")} who="SRE / platform">
+            <p className="question"><strong>{t("Why")}:</strong> {s(failed?.reason ?? "verification did not pass")}
+              {why0.cause_removed?.reason && <> · {t("cause")}: {s(why0.cause_removed.reason)}</>}
+              {why0.symptom_resolved?.reason && <> · {t("symptom")}: {s(why0.symptom_resolved.reason)}</>}</p>
+            {gitHolds && <p className="muted">{t("A GitOps controller owns this object, so an out-of-band fix will not stick. The Git revert PR changes the desired state itself.")}</p>}
+            <div className="actions">
+              <label>{t("Rung")} <select value={pick} onChange={(e) => setRung(e.target.value)}><option value="">{t("auto (least invasive)")}</option>
+                {["retry_with_backoff", "refresh", "circuit_break", "fall_back", "roll_back", "open_revert_pr", "quarantine", "escalate"].map((r) => <option key={r}>{r}</option>)}</select></label>
+              <Act cap="plan" primary disabled={plan.isPending} onClick={() => plan.mutate({ body: pick ? { rung: pick } : {} })}>{t("Propose new plan")}</Act>
+              <Locked cap="plan" />
+            </div>{errs}
+          </Step>);
+      }
       const offers: string[] = [...new Set<string>((p.guard_results ?? []).flatMap((a: Rec) => a.results.map((r: Rec) => r.offer).filter(Boolean)))];
       const req = inc.approval_request;
       const stale = inc.status === "PLANNING" && !req && p.combined === "AWAITING_APPROVAL"; // approval expired, then planning resumed

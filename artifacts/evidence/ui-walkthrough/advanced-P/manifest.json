@@ -1,26 +1,29 @@
 {
   "dataset": "advanced/P",
-  "started_at": "2026-12-04T15:08:35.860Z",
+  "started_at": "2026-12-04T17:42:33.738Z",
   "steps": [
     {
+      "step": "run",
+      "file": "01-command-center-run.jpg"
+    },
+    {
       "step": "NEEDS_REVIEW",
-      "file": "01-needs_review.jpg"
+      "file": "02-needs_review.jpg"
     },
     {
       "step": "final",
-      "file": "02-final-needs_review.jpg"
+      "file": "03-final-needs_review.jpg"
     },
     {
       "step": "phone-400px",
-      "file": "03-phone-400px.jpg"
+      "file": "04-phone-400px.jpg"
     }
   ],
   "notes": [
-    "resumed the incident of an earlier UI run (REUSE=1): no new model call",
     "agent declined with no listed candidate: needs the Correct-the-cause form"
   ],
   "via": "real UI (headless Chrome), role switched per step",
-  "incident_id": "INC-0de92f45",
+  "incident_id": "INC-d7609c65",
   "final": "NEEDS_REVIEW",
   "lifecycle": [
     "DETECTED",
@@ -38,5 +41,5 @@
     "innerWidth": 400,
     "overflow": false
   },
-  "finished_at": "2026-12-04T15:08:45.566Z"
+  "finished_at": "2026-12-04T17:42:52.028Z"
 }

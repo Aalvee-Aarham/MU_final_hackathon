@@ -1,52 +1,62 @@
 {
   "dataset": "corrected/G",
-  "started_at": "2026-12-04T15:04:21.200Z",
+  "started_at": "2026-12-04T17:35:46.399Z",
   "steps": [
     {
-      "step": "PLANNING",
-      "file": "01-planning.jpg"
+      "step": "run",
+      "file": "01-command-center-run.jpg"
+    },
+    {
+      "step": "ATTRIBUTING",
+      "file": "02-attributing.jpg"
+    },
+    {
+      "step": "ATTRIBUTED",
+      "file": "03-attributed.jpg"
     },
     {
       "step": "PLANNING",
-      "file": "02-planning.jpg"
+      "file": "04-planning.jpg"
+    },
+    {
+      "step": "PLANNING",
+      "file": "05-planning.jpg"
     },
     {
       "step": "EXECUTING",
-      "file": "03-executing.jpg"
+      "file": "06-executing.jpg"
     },
     {
       "step": "EXECUTING",
-      "file": "04-executing.jpg"
+      "file": "07-executing.jpg"
     },
     {
       "step": "VERIFYING",
-      "file": "05-verifying.jpg"
+      "file": "08-verifying.jpg"
     },
     {
       "step": "RESOLVED",
-      "file": "06-resolved.jpg"
+      "file": "09-resolved.jpg"
     },
     {
       "step": "final",
-      "file": "07-final-resolved.jpg"
+      "file": "10-final-resolved.jpg"
     },
     {
       "step": "phone-400px",
-      "file": "08-phone-400px.jpg"
+      "file": "11-phone-400px.jpg"
     }
   ],
   "notes": [
-    "resumed the incident of an earlier UI run (REUSE=1): no new model call",
     "guard refused the out-of-band rung; took the offered rung open_revert_pr from the UI"
   ],
   "via": "real UI (headless Chrome), role switched per step",
-  "incident_id": "INC-a6a5928e",
+  "incident_id": "INC-645952c7",
   "took_offer": "open_revert_pr",
+  "prReviewed": "PR-93bb45d8",
   "final": "RESOLVED",
   "lifecycle": [
     "DETECTED",
-    "ATTRIBUTING",
-    "NEEDS_REVIEW",
     "ATTRIBUTING",
     "ATTRIBUTED",
     "PLANNING",
@@ -76,5 +86,5 @@
     "innerWidth": 400,
     "overflow": false
   },
-  "finished_at": "2026-12-04T15:04:59.587Z"
+  "finished_at": "2026-12-04T17:36:24.587Z"
 }

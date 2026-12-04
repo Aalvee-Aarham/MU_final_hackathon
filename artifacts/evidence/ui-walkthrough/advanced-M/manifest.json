@@ -1,44 +1,104 @@
 {
   "dataset": "advanced/M",
-  "started_at": "2026-12-04T15:07:14.661Z",
+  "started_at": "2026-12-04T18:16:04.444Z",
   "steps": [
     {
+      "step": "run",
+      "file": "01-command-center-run.jpg"
+    },
+    {
+      "step": "ATTRIBUTING",
+      "file": "02-attributing.jpg"
+    },
+    {
+      "step": "ATTRIBUTED",
+      "file": "03-attributed.jpg"
+    },
+    {
+      "step": "AWAITING_APPROVAL",
+      "file": "04-awaiting_approval.jpg"
+    },
+    {
+      "step": "AWAITING_APPROVAL",
+      "file": "05-awaiting_approval.jpg"
+    },
+    {
+      "step": "PLANNING",
+      "file": "06-planning.jpg"
+    },
+    {
+      "step": "PLANNING",
+      "file": "07-planning.jpg"
+    },
+    {
+      "step": "EXECUTING",
+      "file": "08-executing.jpg"
+    },
+    {
+      "step": "EXECUTING",
+      "file": "09-executing.jpg"
+    },
+    {
+      "step": "PLANNING",
+      "file": "10-planning.jpg"
+    },
+    {
+      "step": "AWAITING_APPROVAL",
+      "file": "11-awaiting_approval.jpg"
+    },
+    {
+      "step": "AWAITING_APPROVAL",
+      "file": "12-awaiting_approval.jpg"
+    },
+    {
       "step": "VERIFYING",
-      "file": "01-verifying.jpg"
+      "file": "13-verifying.jpg"
+    },
+    {
+      "step": "ESCALATED",
+      "file": "14-escalated.jpg"
     },
     {
       "step": "final",
-      "file": "02-final-verifying.jpg"
+      "file": "15-final-escalated.jpg"
     },
     {
       "step": "phone-400px",
-      "file": "03-phone-400px.jpg"
+      "file": "16-phone-400px.jpg"
     }
   ],
   "notes": [
-    "resumed the incident of an earlier UI run (REUSE=1): no new model call",
-    "no state change for ~60 s in VERIFYING: stopped here"
+    "verification failed; proposed a new plan from the UI (rung suggested by the page)",
+    "verification failed; proposed a new plan from the UI (rung suggested by the page)",
+    "escalated to humans: recovery not verified after 2 replans; escalating"
   ],
   "via": "real UI (headless Chrome), role switched per step",
-  "incident_id": "INC-982cdf7f",
-  "final": "VERIFYING",
+  "incident_id": "INC-117f8bc3",
+  "replans": 2,
+  "prReviewed": "PR-2d170a04",
+  "final": "ESCALATED",
   "lifecycle": [
     "DETECTED",
     "ATTRIBUTING",
     "ATTRIBUTED",
     "PLANNING",
     "AWAITING_APPROVAL",
-    "ESCALATED",
+    "EXECUTING",
+    "VERIFYING",
+    "PLANNING",
+    "EXECUTING",
+    "VERIFYING",
     "PLANNING",
     "AWAITING_APPROVAL",
     "EXECUTING",
-    "VERIFYING"
+    "VERIFYING",
+    "ESCALATED"
   ],
   "confirmed_cause": {
     "target": "DestinationRule/ledger-service",
     "mechanism": "http1_pool_overflow"
   },
-  "plan_rung": "roll_back",
+  "plan_rung": "circuit_break",
   "plan_result": "AWAITING_APPROVAL",
   "verification": null,
   "closure": null,
@@ -48,5 +108,5 @@
     "innerWidth": 400,
     "overflow": false
   },
-  "finished_at": "2026-12-04T15:07:51.660Z"
+  "finished_at": "2026-12-04T18:17:12.707Z"
 }

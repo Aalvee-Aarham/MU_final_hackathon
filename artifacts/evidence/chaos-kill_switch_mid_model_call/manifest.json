@@ -1,13 +1,13 @@
 {
   "drill": "kill_switch_mid_model_call",
-  "utc": "2026-12-04T14:51:17.798276+00:00",
-  "bst": "2026-12-04T20:51:17.798276+06:00",
-  "code_sha": "d7fb68f79714b58ed1510cb398c980e38678dada+uncommitted",
+  "utc": "2026-12-04T18:21:35.037723+00:00",
+  "bst": "2026-12-05T00:21:35.037723+06:00",
+  "code_sha": "d12293487776326254413d142ad3704946241126+uncommitted",
   "fixture": "corrected/A",
   "fixture_sha256": "6360e131aa3c28e6dbe564c0268c7a2acd0f1c099e0be56a6f0a3a836f0f0ea7",
   "seed": 7,
   "versions": {
-    "python": "3.14.5",
+    "python": "3.14.6",
     "fastapi": "0.165.1",
     "psycopg": "3.3.9",
     "opentelemetry-sdk": "1.45.3"
@@ -26,13 +26,13 @@
     "actions": 0
   },
   "observed": {
-    "stopped_within_s": 0.63,
+    "stopped_within_s": 0.69,
     "http_requests": 1,
     "socket_cancelled": true,
     "model_result_used": false,
     "actions": 0
   },
-  "command": "uv run pytest -q -p no:cacheprovider",
+  "command": "uv run pytest --tb=short -rxX tests/chaos -q",
   "pytest_outcome": "passed",
   "event_ids": [],
   "limitations": [],

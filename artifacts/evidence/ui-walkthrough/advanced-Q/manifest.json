@@ -1,18 +1,18 @@
 {
   "dataset": "advanced/Q",
-  "started_at": "2026-12-04T15:08:45.576Z",
+  "started_at": "2026-12-04T17:42:52.043Z",
   "steps": [
     {
-      "step": "AWAITING_APPROVAL",
-      "file": "01-awaiting_approval.jpg"
+      "step": "run",
+      "file": "01-command-center-run.jpg"
     },
     {
-      "step": "ESCALATED",
-      "file": "02-escalated.jpg"
+      "step": "ATTRIBUTING",
+      "file": "02-attributing.jpg"
     },
     {
-      "step": "PLANNING",
-      "file": "03-planning.jpg"
+      "step": "ATTRIBUTED",
+      "file": "03-attributed.jpg"
     },
     {
       "step": "AWAITING_APPROVAL",
@@ -27,51 +27,84 @@
       "file": "06-verifying.jpg"
     },
     {
+      "step": "PLANNING",
+      "file": "07-planning.jpg"
+    },
+    {
+      "step": "PLANNING",
+      "file": "08-planning.jpg"
+    },
+    {
+      "step": "EXECUTING",
+      "file": "09-executing.jpg"
+    },
+    {
+      "step": "EXECUTING",
+      "file": "10-executing.jpg"
+    },
+    {
+      "step": "EXECUTING",
+      "file": "11-executing.jpg"
+    },
+    {
+      "step": "VERIFYING",
+      "file": "12-verifying.jpg"
+    },
+    {
+      "step": "RESOLVED",
+      "file": "13-resolved.jpg"
+    },
+    {
       "step": "final",
-      "file": "07-final-verifying.jpg"
+      "file": "14-final-resolved.jpg"
     },
     {
       "step": "phone-400px",
-      "file": "08-phone-400px.jpg"
+      "file": "15-phone-400px.jpg"
     }
   ],
   "notes": [
-    "resumed the incident of an earlier UI run (REUSE=1): no new model call",
-    "approval window expired (policy: on_timeout escalate); resumed planning from the UI",
-    "no state change for ~60 s in VERIFYING: stopped here"
+    "verification failed; proposed a new plan from the UI (rung suggested by the page)"
   ],
   "via": "real UI (headless Chrome), role switched per step",
-  "incident_id": "INC-8e3f9831",
-  "resumed": true,
-  "final": "VERIFYING",
+  "incident_id": "INC-c263d0ef",
+  "replans": 1,
+  "prReviewed": "PR-8927d98f",
+  "final": "RESOLVED",
   "lifecycle": [
     "DETECTED",
     "ATTRIBUTING",
     "ATTRIBUTED",
     "PLANNING",
     "AWAITING_APPROVAL",
-    "ESCALATED",
-    "PLANNING",
-    "AWAITING_APPROVAL",
-    "ESCALATED",
-    "PLANNING",
-    "AWAITING_APPROVAL",
     "EXECUTING",
-    "VERIFYING"
+    "VERIFYING",
+    "PLANNING",
+    "EXECUTING",
+    "VERIFYING",
+    "RESOLVED"
   ],
   "confirmed_cause": {
     "target": "DestinationRule/ledger-service",
     "mechanism": "http1_pool_overflow"
   },
-  "plan_rung": "roll_back",
-  "plan_result": "AWAITING_APPROVAL",
-  "verification": null,
-  "closure": null,
+  "plan_rung": "open_revert_pr",
+  "plan_result": "ALLOWED",
+  "verification": {
+    "cause_removed": true,
+    "symptom_resolved": true,
+    "hold": true,
+    "provenance": "simulated"
+  },
+  "closure": {
+    "actor": "alice.sre",
+    "role": "sre"
+  },
   "severity": "SEV-2",
   "phone_400px": {
     "scrollWidth": 400,
     "innerWidth": 400,
     "overflow": false
   },
-  "finished_at": "2026-12-04T15:09:41.570Z"
+  "finished_at": "2026-12-04T17:43:42.538Z"
 }

@@ -1,54 +1,57 @@
 {
   "dataset": "advanced/variants/authorship-ambiguity",
-  "started_at": "2026-12-04T15:10:29.308Z",
+  "started_at": "2026-12-04T17:44:40.278Z",
   "steps": [
     {
-      "step": "PLANNING",
-      "file": "01-planning.jpg"
+      "step": "run",
+      "file": "01-command-center-run.jpg"
+    },
+    {
+      "step": "ATTRIBUTING",
+      "file": "02-attributing.jpg"
+    },
+    {
+      "step": "ATTRIBUTED",
+      "file": "03-attributed.jpg"
     },
     {
       "step": "AWAITING_APPROVAL",
-      "file": "02-awaiting_approval.jpg"
+      "file": "04-awaiting_approval.jpg"
     },
     {
       "step": "AWAITING_APPROVAL",
-      "file": "03-awaiting_approval.jpg"
-    },
-    {
-      "step": "EXECUTING",
-      "file": "04-executing.jpg"
+      "file": "05-awaiting_approval.jpg"
     },
     {
       "step": "VERIFYING",
-      "file": "05-verifying.jpg"
+      "file": "06-verifying.jpg"
+    },
+    {
+      "step": "RESOLVED",
+      "file": "07-resolved.jpg"
     },
     {
       "step": "final",
-      "file": "06-final-verifying.jpg"
+      "file": "08-final-resolved.jpg"
     },
     {
       "step": "phone-400px",
-      "file": "07-phone-400px.jpg"
+      "file": "09-phone-400px.jpg"
     }
   ],
-  "notes": [
-    "resumed the incident of an earlier UI run (REUSE=1): no new model call",
-    "no state change for ~60 s in VERIFYING: stopped here"
-  ],
+  "notes": [],
   "via": "real UI (headless Chrome), role switched per step",
-  "incident_id": "INC-1b4ed7af",
-  "final": "VERIFYING",
+  "incident_id": "INC-b081d9b1",
+  "final": "RESOLVED",
   "lifecycle": [
     "DETECTED",
     "ATTRIBUTING",
     "ATTRIBUTED",
     "PLANNING",
     "AWAITING_APPROVAL",
-    "ESCALATED",
-    "PLANNING",
-    "AWAITING_APPROVAL",
     "EXECUTING",
-    "VERIFYING"
+    "VERIFYING",
+    "RESOLVED"
   ],
   "confirmed_cause": {
     "target": "DestinationRule/ledger-service",
@@ -56,13 +59,21 @@
   },
   "plan_rung": "roll_back",
   "plan_result": "AWAITING_APPROVAL",
-  "verification": null,
-  "closure": null,
+  "verification": {
+    "cause_removed": true,
+    "symptom_resolved": true,
+    "hold": true,
+    "provenance": "simulated"
+  },
+  "closure": {
+    "actor": "alice.sre",
+    "role": "sre"
+  },
   "severity": "SEV-2",
   "phone_400px": {
     "scrollWidth": 400,
     "innerWidth": 400,
     "overflow": false
   },
-  "finished_at": "2026-12-04T15:11:22.445Z"
+  "finished_at": "2026-12-04T17:45:14.763Z"
 }

@@ -19,7 +19,10 @@ bash scripts/pg-local.sh reset             # fresh demo database (scoped reset)
 (cd backend && uv run python -m ops.entrypoints.cli rebuild --write --verify)   # after an upgrade: refresh stored projections
 ```
 
-Ports can be moved if taken: `API1_PORT`, `API2_PORT`, `LB_PORT`, `UI_PORT`, `PGPORT`.
+Ports can be moved if taken: `API1_PORT`, `API2_PORT`, `LB_PORT`, `UI_PORT`, `PGPORT`. `stack-up.sh` refuses to start
+when an API or LB port is held by a process it did not start (otherwise the LB would route to that stranger).
+`config/policy.yaml` allows 3 executed actions per hour on purpose; for rehearsals, point `CHABAGAN_CONFIG` at a copy of
+`config/` with a higher `max_actions_per_hour` (never edit the checked-in policy for that).
 
 **What happens when you click Run on a scenario** (Command center): `POST /runs` stores the replay and an outbox row;
 the worker runs Observe (SLO math), Correlate (metrics, logs, spans, changes as run-scoped evidence) and Attribute (one
@@ -32,9 +35,14 @@ separately, and only a human closes.
 
 Demo roles (header selector): SRE, Platform engineer, Service owner, Manager. The API enforces the capability matrix.
 
-**Scenarios E and H** (no config/deploy cause): the analyzer declines on purpose. An SRE corrects the cause with
-`POST /incidents/{id}/attribution` (`decision: "correct"`, payload in `docs/03-DATA-API-CONTRACTS.md`). E then plans a
-one-replica quarantine (approval, apply, verify, human close); H escalates with the full evidence bundle.
+**Scenarios E and H** (no config/deploy cause): the analyzer declines on purpose. An SRE opens **Correct the cause**
+on the incident's Next step card and enters the target, mechanism, supporting evidence IDs and ruled-out alternatives
+(or calls `POST /incidents/{id}/attribution` with `decision: "correct"`, payload in `docs/03-DATA-API-CONTRACTS.md`).
+E then plans a one-replica quarantine (approval, apply, verify, human close); H escalates with the full evidence bundle.
+
+New to the UI? `docs/DEMO-SCRIPT.md` is a 3-minute click path. A locked button offers to switch to the role that can
+act; after **Run**, a banner opens the new incident. `tools/ui-walkthrough/walkthrough.cjs` drives the same UI in
+headless Chrome for every scenario and writes screenshots + `manifest.json` to `artifacts/evidence/ui-walkthrough/`.
 
 ## Configuration
 
@@ -82,12 +90,17 @@ cd ../frontend && npx tsc --noEmit && npm run build
 
 ## Known limitations
 
-- The remediation target is a simulated plant (capacity and replica-failure models) or a local git repository for the
-  PR saga. There are no writes to a real cluster, by design.
+- The remediation target is a simulated plant or a local git repository for the PR saga. There are no writes to a real
+  cluster, by design. The plant has three labelled models, each calibrated from the incident's own data: pool capacity
+  with retry feedback, one failing replica, and config-defect (the observed errors are tied to a changed non-capacity
+  field such as a canary label or rate-limit filter, assumed to stop when that field is reverted).
+  - Part I calibrates from the run's request rows.
+  - Part II has no request rows. It calibrates from the 72 h counters' recent edge population (served requests plus
+    client-side rejections to the dependency), labelled as a proxy.
+  - When nothing identifies demand, the plant emits no windows. Verification is then recorded as pending once, and
+    the worker stops re-checking.
 - Telemetry is the organizer's data replayed into a real local stack (R7). Error traces are always kept; about 10% of
   the other traces are tail-sampled, so live spans are a subset of the fixture (asserted in `tests/contract`).
-- The UI correction form needs a candidate to start from. For a decline with zero candidates (E, H), the correction is
-  made through the API until Stream 1 adds a free-form candidate editor.
 - Error-budget values that cannot be computed from the data are shown as unknown (`null`), never as zero.
 - After a restart, Tempo's ingester needs about 2–3 minutes to rejoin its ring. Until then `tests/contract` skips
   with "tempo not ready"; `load-dataset.sh` waits for it.

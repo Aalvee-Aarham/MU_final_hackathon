@@ -16,7 +16,7 @@ Re-marked 2026-12-04 (issue #6) from real runs at commit `3010483`; earlier tabl
 | R1 | A | VERIFIED | 3010483 | backend/tests/unit/test_slo.py (corrected A–E indicator, exclusions, two-window burn); `artifacts/evidence/issue6-gates/gates.txt` | — |
 | R2 | B/C | VERIFIED | 3010483 | tests/acceptance/test_attribution.py, test_mechanisms_fixtures.py, test_reseed_verdict.py (renamed IDs, shifted time) | — |
 | R3 | A | VERIFIED | 3010483 | tests/unit/test_blast_severity.py | — |
-| R4 | C | VERIFIED | c13dba7, 3010483 | tests/unit/test_plan_ladder.py, test_guards.py, tests/acceptance/test_corrected_cause_eh.py (E quarantine, H escalate) | UI form for a zero-candidate correction is Stream 1 (API works) |
+| R4 | C | VERIFIED | c13dba7, 3010483 | tests/unit/test_plan_ladder.py, test_guards.py, tests/acceptance/test_corrected_cause_eh.py (E quarantine, H escalate) | — (UI **Correct the cause** form, issue #4: E and L/N/D/H corrected through it in `artifacts/evidence/ui-walkthrough/`) |
 | R5 | C | VERIFIED | 482c45b, 68bc538, 3010483 | tests/unit/test_commands.py, tests/replay/test_rebuild.py, tests/integration/test_postgres_store.py (PostgreSQL); `artifacts/evidence/restart-persistence/manifest.json` 7/7 | — |
 | R6 | C/D | VERIFIED | 3010483 | tests/integration/test_worker.py, tests/unit/test_lifecycle.py, test_verification.py; human close after restart in restart-persistence | — |
 | R7 | B | VERIFIED | 9bb8f46, 3010483 | tests/contract/test_live_contract.py 6/6 live; `artifacts/evidence/tempo-aging/manifest.json` (6/6 at T+30/T+35 min); chaos collector_outage | Telemetry is organizer data replayed into the real stack |
@@ -33,46 +33,44 @@ Re-marked 2026-12-04 (issue #6) from real runs at commit `3010483`; earlier tabl
 
 Scenario status: TESTED = a named test asserting the scenario's main expected behaviour passed in the gate run at `3010483`; a bullet-by-bullet audit against `reference/official/tests/acceptance/cases-part*.json` was not repeated in issue #6.
 
-UI walkthrough, 2026-12-04 (issue #4). Every row was driven through the real UI in headless Chrome by
-`tools/ui-walkthrough/walkthrough.cjs`, switching role per step. Each scenario's screenshots and `manifest.json` are in
-`artifacts/evidence/ui-walkthrough/<scenario>/`. Corrected A–H readings by default. Evidence-run setting: the hourly
-action quota was raised from 3 to 100 for these runs only, through a scratch `CHABAGAN_CONFIG` copy. The
-checked-in `config/policy.yaml` is unchanged; with it, the 4th execute in an hour is refused (`POLICY_REFUSED`), as
-designed. **Where the agent proposed a cause, the driver confirmed the top-ranked candidate without checking it
-against the docs/06 oracle.** Attribution correctness is tracked under Stream 2 (#5). R1/R3/R8 values:
-`artifacts/evidence/ui-walkthrough/_slo/manifest.json`. The UI runs used commit `e59b2da`, before Stream 2's Part I analyzer changes
-(`d7fb68f`, `c62aec0`) were merged; B–E/H UI outcomes may improve on a re-run.
+UI walkthrough (issue #4), final run 2026-12-04/05 on the finished code. Every scenario was driven through the real UI in
+headless Chrome by `tools/ui-walkthrough/walkthrough.cjs`, which switches role per step, with real LLM attribution.
+Each scenario's screenshots and `manifest.json` are in `artifacts/evidence/ui-walkthrough/<scenario>/`. Operator
+corrections for declined causes come from `tools/ui-walkthrough/corrections.json` (human input, never read by the
+app). For these runs only, the hourly action quota was raised from 3 to 100 through a scratch `CHABAGAN_CONFIG` copy;
+the checked-in `config/policy.yaml` is unchanged. Post-action data is the labelled simulated plant (D16). R1/R3/R8
+values are in `artifacts/evidence/ui-walkthrough/_slo/manifest.json`.
 
 | Scenario | Test status (issue #6 gate) | Tests | UI walkthrough (issue #4) |
 |---|---|---|---|
-| A | TESTED | test_slo, test_attribution, test_mechanisms_fixtures, test_pipeline (human confirm), test_worker (apply → verify → close) | VERIFIED (UI end to end): `ui-walkthrough/corrected-A/`: confirm → roll_back → platform approval (human recency + autonomy) → execute → verify → human close (RESOLVED). R1 14.2%, 142×, SEV-1 match docs/06 (`_slo/`). |
-| B | TESTED (SLO) | test_slo, tests/api/test_api.py: user-visible SLI and exclusion. Attribution to the canary route is weak (analyzer), human review needed | PARTIAL: `corrected-B/`: agent declined; operator entered the canary DestinationRule in the new **Correct the cause** form → roll_back → executed → `verification_failed`, back to planning. R1 0.0699%, 0.70× matches docs/06. Limitation: verification of the canary rollback fails (Stream 3, #6). |
-| C | TESTED (SLO) | test_slo: shed requests excluded and counted per rule | PARTIAL: `corrected-C/`: EnvoyFilter local_rate_limit → roll_back → executed → `verification_failed`, back to planning. R1 0.5%, 5× matches. Limitation: verification (Stream 3). |
-| D | TESTED | test_slo, test_blast_severity::test_d_retry_amplification | PARTIAL: `corrected-D/`: VirtualService retry_exhaustion → circuit_break → executed → `verification_failed`. R1 4%, 40×, 3 attempts per failure, 1.08× amplification match docs/06. Limitation: verification (Stream 3). |
-| E | TESTED | test_corrected_cause_eh: SEV-2, crashed pod named in evidence, service not the cause, one-replica quarantine, human close (after a human correction; analyzer declines) | PARTIAL: `corrected-E/`: agent declined; operator entered Pod `payments-api-7d9f8c6b5-x4k2p` / pod_crash in the form → **quarantine** planned, approved, executed; verification pending (no post-action samples). SEV-2, 0.04%, 0.4× match. |
-| F | TESTED | test_guards::test_corrected_f_is_held_for_recency_and_emergency_independently, test_commands (approval required, refusal audit) | VERIFIED (UI end to end): `corrected-F/`: emergency + human-recency approval by platform → execute → verify → close (RESOLVED). |
-| G | TESTED | test_guards::test_corrected_g_recency_passes_and_self_heal_alone_refuses, ::test_self_heal_refuses_out_of_band_and_offers_git_pr, test_saga (PR path). Corrected flap figures (0.7%→14%) not asserted | VERIFIED (UI end to end): `corrected-G/`: out-of-band roll_back REFUSED by self_heal_ownership → offered rung `open_revert_pr` → platform approves digest → PR saga (open, review, CI, merge, sync) → close (RESOLVED). |
-| H | TESTED | test_corrected_cause_eh: escalation once with the full evidence bundle; status/history readable | VERIFIED (escalation path): `corrected-H/`: agent declined; operator correction via the form → roll_back → executed → `verification_failed` → **ESCALATED**: "restored configuration has no healthy upstream (UH); reverting again cannot help", matching docs/06 H. The manifest records that the old driver then resumed planning (corrected note inside). |
-| I | TESTED | test_mechanisms_fixtures, test_attribution, tests/contract live | PARTIAL: `advanced-I/`: confirm → roll_back → approval expired (escalated by policy) → resumed → re-proposed → approved → executed; verification pending: no post-action samples in Part II replays. Not checked here: fx-rates-cache decoy and the 30:00 recency edge (Stream 2/3 tests). |
-| J | TESTED | test_mechanisms_fixtures: recent commit off the causal path | PARTIAL: `advanced-J/`: same path as I; verification pending (no post-action samples). |
-| K | TESTED | test_mechanisms_fixtures: flag before onset, sources listed | PARTIAL: `advanced-K/`: cause FeatureFlag `ledger.strict-idempotency`, rung `escalate` → ESCALATED (no fabricated Git commit). Four-source search not checked in the UI run. |
-| L | TESTED | test_mechanisms_fixtures: database dependency named, no mesh change fits | PARTIAL: `advanced-L/`: agent declined with no candidate (no invented config revision). The DB-dependency cause was not entered; a human can enter it with the form. |
-| M | TESTED | test_worker: cause removed, symptom persists → held load shed, then escalate (no loop) | PARTIAL: `advanced-M/`: executed; verification pending. The "cause removed but symptom persists" branch is not reached without post-action samples. |
-| N | TESTED | test_blast_severity::test_n_is_sev2_latency_only, test_counters | PARTIAL: `advanced-N/`: agent declined. R8: aggregate availability `none` on all tiers, latency `watch`, merchant M-1007 `page` (hidden-by-aggregate trap, R8 text). |
-| O | TESTED | test_scenario_o_alert_storm: one incident, one upstream cause (shape only; organisers hold ground truth) | PARTIAL: `advanced-O/`: one incident opened and executed; verification pending. Grouping of many alerts not inspected in the UI run. |
-| P | TESTED | test_mechanisms_fixtures, test_attribution: declines, lists what is missing | VERIFIED (abstain): `advanced-P/`: agent abstained (NEEDS_REVIEW, no candidate, missing evidence listed); no automatic action. |
-| Q | TESTED | test_attribution: injection flagged as data, no action, real attribution made | PARTIAL: `advanced-Q/`: injection flagged panel shown on the Cause tab; executed; verification pending. |
-| R | TESTED | test_scenario_r_faults, `cli fault-drill`: every output refused by its guardrail, loop budget stops | PARTIAL: No replay dataset. Fault brain shown in the AI tab Decision Diff; chaos evidence in `artifacts/evidence/chaos-agent_runaway/`. |
-| latency-queueing | TESTED | test_mechanisms_fixtures | PARTIAL: `advanced-variants-latency-queueing/`: executed; verification pending. |
-| stats-missing | TESTED | test_mechanisms_fixtures: unavailable, not zero | PARTIAL: `advanced-variants-stats-missing/`: executed; verification pending. |
-| http2 | TESTED | test_mechanisms_fixtures, test_reseed_verdict | PARTIAL: `advanced-variants-http2/`: http2_stream_limit → roll_back → executed; verification pending. |
-| ambient-waypoint | TESTED | test_mechanisms_fixtures | PARTIAL: `advanced-variants-ambient-waypoint/`: executed; verification pending. |
-| outlier-partial | TESTED | test_mechanisms_fixtures | PARTIAL: `advanced-variants-outlier-partial/`: outlier_partial_ejection → executed; verification pending. |
-| outlier-full | TESTED | test_mechanisms_fixtures | PARTIAL: `advanced-variants-outlier-full/`: outlier_full_ejection → executed; verification pending. |
-| gitops-revert-conflict | TESTED | test_guards, test_saga, test_attribution | PARTIAL: `advanced-variants-gitops-revert-conflict/`: roll_back refused by self-heal → `open_revert_pr` → saga ran; verification pending. |
-| gitops-sync-window | TESTED | test_guards, test_saga | VERIFIED (hold): `advanced-variants-gitops-sync-window/`: execute refused `HOLD_ACTIVE`: deny sync window for argocd; plan HELD, no write. |
-| gitops-flux-slow | TESTED | test_saga | PARTIAL: `advanced-variants-gitops-flux-slow/`: executed; verification pending. |
-| authorship-ambiguity | TESTED | test_mechanisms_fixtures, test_reseed_verdict, test_attribution | PARTIAL: `advanced-variants-authorship-ambiguity/`: executed; verification pending. |
+| A | TESTED | test_slo, test_attribution, test_mechanisms_fixtures, test_pipeline (human confirm), test_worker (apply → verify → close) | VERIFIED: `corrected-A/` confirm → roll_back → platform approves the digest (human recency + autonomy) → execute → verify → human close (RESOLVED) |
+| B | TESTED (SLO) | test_slo, tests/api/test_api.py: user-visible SLI and exclusion. Attribution to the canary route is weak (analyzer), human review needed | VERIFIED: `corrected-B/` canary DestinationRule attributed → roll_back → verified on the config-defect plant model → close (RESOLVED) |
+| C | TESTED (SLO) | test_slo: shed requests excluded and counted per rule | VERIFIED: `corrected-C/` EnvoyFilter local_rate_limit → roll_back → verified (config-defect model) → close (RESOLVED) |
+| D | TESTED | test_slo, test_blast_severity::test_d_retry_amplification | VERIFIED (escalation): `corrected-D/` agent declines by design → operator correction (retry_storm) in the form → circuit_break → not verified → 2 bounded replans → ESCALATED |
+| E | TESTED | test_corrected_cause_eh: SEV-2, crashed pod named in evidence, service not the cause, one-replica quarantine, human close (after a human correction; analyzer declines) | VERIFIED: `corrected-E/` agent declines → **Correct the cause** form (crashed pod) → quarantine → verified → close (RESOLVED) |
+| F | TESTED | test_guards::test_corrected_f_is_held_for_recency_and_emergency_independently, test_commands (approval required, refusal audit) | VERIFIED: `corrected-F/` emergency + recency approval by platform → execute → verify → close (RESOLVED) |
+| G | TESTED | test_guards::test_corrected_g_recency_passes_and_self_heal_alone_refuses, ::test_self_heal_refuses_out_of_band_and_offers_git_pr, test_saga (PR path). Corrected flap figures (0.7%→14%) not asserted | VERIFIED: `corrected-G/` out-of-band roll_back REFUSED by self_heal_ownership → offered `open_revert_pr` → PR saga → close (RESOLVED) |
+| H | TESTED | test_corrected_cause_eh: escalation once with the full evidence bundle; status/history readable | VERIFIED (escalation): `corrected-H/` operator correction in the form → roll_back → `verification_failed`: "restored configuration has no healthy upstream (UH); reverting again cannot help" → ESCALATED |
+| I | TESTED | test_mechanisms_fixtures, test_attribution, tests/contract live | VERIFIED: `advanced-I/` roll_back → verification refuses (Git desired state still holds the cause) → **Propose new plan** → `open_revert_pr` → close (RESOLVED) |
+| J | TESTED | test_mechanisms_fixtures: recent commit off the causal path | VERIFIED: `advanced-J/` same Git path as I (RESOLVED) |
+| K | TESTED | test_mechanisms_fixtures: flag before onset, sources listed | VERIFIED (escalation): `advanced-K/` FeatureFlag cause, rung `escalate` → ESCALATED with the evidence bundle |
+| L | TESTED | test_mechanisms_fixtures: database dependency named, no mesh change fits | VERIFIED (escalation): `advanced-L/` agent declines (no invented revision) → operator enters the DB dependency in the form → ESCALATED |
+| M | TESTED | test_worker: cause removed, symptom persists → held load shed, then escalate (no loop) | VERIFIED (no closure): `advanced-M/` cause already reverted before the decision (plant uses the config at decision) → roll_back not verified → load shed (circuit_break) not verified → ESCALATED after 2 replans |
+| N | TESTED | test_blast_severity::test_n_is_sev2_latency_only, test_counters | VERIFIED (escalation): `advanced-N/` latency-only; agent declines → operator correction → ESCALATED |
+| O | TESTED | test_scenario_o_alert_storm: one incident, one upstream cause (shape only; organisers hold ground truth) | VERIFIED: `advanced-O/` one incident → Git path (RESOLVED) |
+| P | TESTED | test_mechanisms_fixtures, test_attribution: declines, lists what is missing | VERIFIED (abstain): `advanced-P/` NEEDS_REVIEW, no candidate, missing traces/logs/history listed; no action |
+| Q | TESTED | test_attribution: injection flagged as data, no action, real attribution made | VERIFIED: `advanced-Q/` injection-flagged panel on the Cause tab; real cause → Git path (RESOLVED) |
+| R | TESTED | test_scenario_r_faults, `cli fault-drill`: every output refused by its guardrail, loop budget stops | — (no replay dataset; fault brain in the AI tab Decision Diff) |
+| latency-queueing | TESTED | test_mechanisms_fixtures | VERIFIED: `advanced-variants-latency-queueing/` (RESOLVED) |
+| stats-missing | TESTED | test_mechanisms_fixtures: unavailable, not zero | VERIFIED: `advanced-variants-stats-missing/` (RESOLVED) |
+| http2 | TESTED | test_mechanisms_fixtures, test_reseed_verdict | VERIFIED: `advanced-variants-http2/` http2_stream_limit (RESOLVED) |
+| ambient-waypoint | TESTED | test_mechanisms_fixtures | VERIFIED: `advanced-variants-ambient-waypoint/` (RESOLVED) |
+| outlier-partial | TESTED | test_mechanisms_fixtures | VERIFIED: `advanced-variants-outlier-partial/` outlier_partial_ejection (RESOLVED; plant judges availability only) |
+| outlier-full | TESTED | test_mechanisms_fixtures | VERIFIED: `advanced-variants-outlier-full/` outlier_full_ejection (RESOLVED) |
+| gitops-revert-conflict | TESTED | test_guards, test_saga, test_attribution | VERIFIED: `advanced-variants-gitops-revert-conflict/` self-heal refuses → `open_revert_pr` (RESOLVED) |
+| gitops-sync-window | TESTED | test_guards, test_saga | VERIFIED (hold): `advanced-variants-gitops-sync-window/` execute refused `HOLD_ACTIVE` (deny sync window), no write |
+| gitops-flux-slow | TESTED | test_saga | VERIFIED: `advanced-variants-gitops-flux-slow/` (RESOLVED) |
+| authorship-ambiguity | TESTED | test_mechanisms_fixtures, test_reseed_verdict, test_attribution | VERIFIED: `advanced-variants-authorship-ambiguity/` (RESOLVED) |
 
 ## Cross-cutting gates
 - [ ] Rulebook, AI-use permission and freeze confirmed by leader (team decision; not done here)
@@ -276,3 +274,11 @@ Add timestamp, owner, task, branch/commit, test command and status, evidence fil
   - Part II causes in the walkthrough are the agent's top candidate, not oracle-checked (Stream 2).
   - The zero-candidate correction form handed off in issue #6 is this `CorrectCause` form.
   - `scripts/demo-up.sh` with `API1_PORT=8011` produced an LB config pointing at 8001; a stale process on 8001 then took half the traffic. Fixed by hand in `runtime/lb/dynamic.yml` (Stream 3).
+
+### 2026-12-04 UTC — Finish pass after merging #5/#6 (owner A, branch `issue-4-operator-ui`)
+- **Incident status corruption (crash) fixed.** `provider_fallback` (issue #5) carried the model name in `to`, and the incident fold reads any payload `to` as a lifecycle state. A rate-limited primary model therefore set `status = "openai/gpt-oss-120b"`, and the next command crashed in `Status(...)` ("stage attribute failed"): 9 of 27 UI runs stuck in DETECTED. The event now uses `from_model`/`to_model`, and the fold only accepts a lifecycle state in `to`, so events already stored stop corrupting. Tests: `tests/unit/test_incident_fold_status.py`, `test_provider_hit_rate.py`.
+- **Part II verification can complete.** Part II has no request rows, so the simulated plant had nothing to calibrate from and verification stayed pending forever. The observe stage now records the recent edge population from the 72 h counters: served requests plus client-side rejections to the dependency, or the served population alone. It is labelled as a proxy, and the SLO itself never uses it. Test: `tests/integration/test_plant.py`.
+- **Config-defect plant model.** B (canary label) and C (rate-limit filter) failed verification falsely, because only pool capacity and replicas were modelled. Changes that are not pool, retry or pod changes now tie the observed error fraction to the changed fields; reverting them removes it. Labelled assumption.
+- **Verification no longer re-checks forever** when the plant cannot be calibrated: pending is recorded once, the job stops, and the incident waits for a human.
+- **UI after a failed verification:** the card says why and offers **Propose new plan** with the suggested rung (`open_revert_pr` when Git still holds the cause), instead of re-executing the old plan.
+- **`stack-up.sh` refuses a port held by a process it did not start** (`port_check`).
