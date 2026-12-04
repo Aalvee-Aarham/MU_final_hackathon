@@ -25,6 +25,12 @@ def _key(incident_id: str) -> str:
     return f"plant:{incident_id}"
 
 
+def _entry(incident_id: str, idempotency_key: str) -> str:
+    # Execute keys are scoped per incident (commands: `incident:<id>:execute`); a ledger keyed by the bare key let a
+    # second incident reusing it be "finalised by inspection" with the first incident's receipt and no effect.
+    return f"{incident_id}/{idempotency_key}"
+
+
 class SimulatedPlant:
     def __init__(self, store: TransactionalStore, seed: int = 7) -> None:
         self.store, self.seed = store, seed
@@ -94,9 +100,11 @@ class SimulatedPlant:
         return self._update(command["incident_id"], fn)
 
     def apply(self, command: Mapping[str, Any], idempotency_key: str) -> dict[str, Any]:
+        entry = _entry(command["incident_id"], idempotency_key)
+
         def fn(state, ledger):
-            if idempotency_key in ledger:
-                return ledger[idempotency_key], None
+            if entry in ledger:
+                return ledger[entry], None
             state = self._prepared(state, command.get("context"))
             at = model._now(state)
             action = command["action"]
@@ -105,15 +113,15 @@ class SimulatedPlant:
             else:
                 receipt = model.apply_override(state, action["changes"], idempotency_key, at)
             receipt = {**receipt, "incident_id": command["incident_id"], "action_id": action["action_id"]}
-            ledger[idempotency_key] = receipt
+            ledger[entry] = receipt
             return receipt, state
 
         return self._update(command["incident_id"], fn)
 
-    def inspect(self, idempotency_key: str) -> dict[str, Any] | None:
+    def inspect(self, incident_id: str, idempotency_key: str) -> dict[str, Any] | None:
         with self.store.transaction() as tx:
             row = tx.read_control(LEDGER)
-        receipt = (row["value"] if row else {}).get(idempotency_key)
+        receipt = (row["value"] if row else {}).get(_entry(incident_id, idempotency_key))
         return copy.deepcopy(receipt) if receipt else None
 
     def compensate(self, receipt: Mapping[str, Any]) -> dict[str, Any]:

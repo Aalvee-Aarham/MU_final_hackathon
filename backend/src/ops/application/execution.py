@@ -237,7 +237,7 @@ class Executor:
             )
             return Outcome("done", {"outcome": "refused", "why": "kill_switch"})
         with self.telemetry.span("remediation.inspect", {"incident.id": iid, "action.id": action_id}):
-            prior = self.remediation.inspect(key)
+            prior = self.remediation.inspect(iid, key)
         if prior is not None:  # crash after the effect, before the receipt: finalise, never re-apply
             status = self._record(iid, action_id, "applied", {**prior, "finalized_by_inspection": True})
             return Outcome("done", {"outcome": "applied", "finalized": True, "incident_status": status})
