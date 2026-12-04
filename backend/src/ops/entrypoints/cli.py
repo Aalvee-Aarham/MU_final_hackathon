@@ -7,7 +7,7 @@
 Stream 3 (durable store; reads DATABASE_URL):
 
     migrate           apply backend/migrations/*.sql in order, each once
-    rebuild --verify  rebuild projections from events and compare checksums
+    rebuild --verify  rebuild projections from events and compare checksums (--write: refresh stale ones first)
     expire-approvals  escalate approval requests past their timeout
 """
 from __future__ import annotations
@@ -287,7 +287,10 @@ def cmd_rebuild(args: argparse.Namespace) -> int:
     from ops.application import projections
 
     def run(svc):
+        rewritten = projections.refresh(svc.store) if args.write else []
         report = projections.verify(svc.store)
+        if args.write:
+            report["rewritten"] = rewritten
         print(json.dumps(report, indent=2))
         return 0 if (report["equal"] or not args.verify) else 1
 
@@ -336,6 +339,8 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("migrate", help="apply backend/migrations/*.sql in order, each once").set_defaults(fn=cmd_migrate)
     rb = sub.add_parser("rebuild", help="rebuild projections from events and compare checksums")
     rb.add_argument("--verify", action="store_true", help="exit 1 unless rebuilt == stored")
+    rb.add_argument("--write", action="store_true",
+                    help="first rewrite projections that differ from the events (after a fold change; APIs/worker idle)")
     rb.set_defaults(fn=cmd_rebuild)
     sub.add_parser("expire-approvals", help="escalate approval requests past their timeout").set_defaults(
         fn=cmd_expire_approvals

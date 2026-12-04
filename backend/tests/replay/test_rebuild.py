@@ -110,3 +110,23 @@ def test_a_missing_projection_is_reported(fixtures_present):
     del store.data["views"][iid]
     report = projections.verify(store)
     assert report["equal"] is False and report["missing_projection"] == [iid]
+
+
+def test_refresh_rewrites_only_stale_projections_from_the_events(fixtures_present):
+    store = MemoryStore()
+    svc = bootstrap.build(store, FixedClock(datetime(2026, 12, 4, 4, 0, tzinfo=UTC)), policy_config.load())
+    _drive(svc, "corrected/A", "a41f9c2", "close")
+    _drive(svc, "corrected/F", "f3e8d21", "escalate")
+    stale, fresh = sorted(store.data["views"])
+    events_before = list(store.all_events())
+    # a projection written by an older fold: a field the current fold adds is missing
+    with store.transaction() as tx:
+        row = store.data["views"][stale]
+        doc = {k: v for k, v in row["doc"].items() if k != "evidence"}
+        tx.save_projection(stale, row["status"], row["severity"], doc, row["last_seq"])
+    assert projections.verify(store)["equal"] is False
+    assert projections.refresh(store) == [stale]
+    assert projections.verify(store)["equal"] is True
+    assert list(store.all_events()) == events_before  # the log is never touched
+    assert projections.refresh(store) == []  # idempotent
+    assert fresh in store.data["views"]
