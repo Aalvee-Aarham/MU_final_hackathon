@@ -9,3 +9,15 @@ storage:
     backend: local
     local: { path: runtime/tempo/blocks }
     wal: { path: runtime/tempo/wal }
+# Search after aging (R7/R9). A replay shifts fixture spans so they arrive already up to ~35 min old. With Tempo's
+# defaults the query frontend asks the ingesters only for the last 30 min of a range (query_ingesters_until) and the
+# backend only for data older than 15 min that has been flushed (blocks are cut every 30 min), so a trace whose span
+# timestamps were older than 30 min, and not yet flushed, vanished from ranged TraceQL search (2026-12-04 measurement:
+# 2 of 5 stored replay traces). The ingesters now answer the whole horizon the live adapter searches (6 h, see
+# adapters/telemetry/live.py `recent`), and blocks are flushed to the backend after 5 min.
+query_frontend:
+  search:
+    query_backend_after: 5m
+    query_ingesters_until: 7h
+ingester:
+  max_block_duration: 5m

@@ -4,6 +4,7 @@ candidates, mechanism findings and per-candidate fits, with every gap listed.
 Pure orchestration over domain functions. The bundle comes from a fixture or a live adapter (both fill the same
 shape); nothing here knows which dataset, scenario or record ID it is looking at.
 """
+
 from __future__ import annotations
 
 import re
@@ -29,8 +30,11 @@ from ops.domain.signals import (
 )
 from ops.domain.topology import Directory
 
-ENVOY_COUNTERS = ("envoy_cluster_upstream_cx_overflow", "envoy_cluster_upstream_rq_pending_overflow",
-                  "envoy_cluster_upstream_rq_active_overflow")
+ENVOY_COUNTERS = (
+    "envoy_cluster_upstream_cx_overflow",
+    "envoy_cluster_upstream_rq_pending_overflow",
+    "envoy_cluster_upstream_rq_active_overflow",
+)
 EJECTIONS = "envoy_cluster_outlier_detection_ejections_active"
 _SLICE_LABELS = ("route", "pod", "merchant")
 
@@ -39,6 +43,7 @@ _SLICE_LABELS = ("route", "pod", "merchant")
 class TelemetryBundle:
     """What an adapter hands the Correlate stage. Counters are cumulative per step (Part II) or window totals
     (Part I `window_metrics`). Spans and logs are already normalised by the OTLP/fixture ACL."""
+
     window_start: datetime
     window_end: datetime
     decision_time: datetime
@@ -73,12 +78,15 @@ def _cluster_service(cluster: str | None) -> str | None:
 def _is_error_series(s: Mapping[str, Any]) -> bool:
     lbl = s.get("labels") or {}
     code = str(lbl.get("response_code", ""))
-    return (s.get("name") == "istio_requests_total" and (code.startswith("5") or code == "429")
-            and not any(k in lbl for k in _SLICE_LABELS))
+    return (
+        s.get("name") == "istio_requests_total"
+        and (code.startswith("5") or code == "429")
+        and not any(k in lbl for k in _SLICE_LABELS)
+    )
 
 
 def _matcher_reason(name: str, context: Mapping[str, Any]) -> str:
-    regexes = ((context.get("proxy_stats_matcher") or {}).get("inclusionRegexps") or [])
+    regexes = (context.get("proxy_stats_matcher") or {}).get("inclusionRegexps") or []
     stat = name.replace("envoy_cluster_", "")
     if regexes and not any(re.search(rx, stat) for rx in regexes):
         return f"excluded by proxyStatsMatcher (inclusionRegexps {regexes}); absent, not zero"
@@ -98,11 +106,14 @@ class Tuning:
     @classmethod
     def from_config(cls, cfg: Mapping[str, Any]) -> Tuning:
         a = cfg.get("attribution") or {}
-        return cls(lookback=timedelta(hours=float(a.get("lookback_hours", 168))),
-                   onset_search=timedelta(hours=float(a.get("onset_search_hours", 6))),
-                   floor=float(a.get("min_error_increase", 20)), ratio=float(a.get("baseline_ratio", 3.0)),
-                   latency_threshold_ms=int(a.get("latency_threshold_ms", 300)),
-                   latency_ratio=float(a.get("latency_rise_ratio", 2.0)))
+        return cls(
+            lookback=timedelta(hours=float(a.get("lookback_hours", 168))),
+            onset_search=timedelta(hours=float(a.get("onset_search_hours", 6))),
+            floor=float(a.get("min_error_increase", 20)),
+            ratio=float(a.get("baseline_ratio", 3.0)),
+            latency_threshold_ms=int(a.get("latency_threshold_ms", 300)),
+            latency_ratio=float(a.get("latency_rise_ratio", 2.0)),
+        )
 
 
 class _SeriesView:
@@ -127,18 +138,25 @@ class _SeriesView:
             if j < 5:
                 out.append(None)
                 continue
-            vals = [v for v in self.d[j - 5:j + 6] if v is not None]
+            vals = [v for v in self.d[j - 5 : j + 6] if v is not None]
             out.append(sum(vals) / len(vals) if vals else None)
         return out
 
 
-def assemble_case(bundle: TelemetryBundle, *, run_id: str, directory: Directory, tuning: Tuning,
-                  incident_id: str | None = None) -> Case:
-    scope = RunScope(run_id=run_id, incident_id=incident_id,
-                     window=(bundle.window_start.isoformat(), bundle.window_end.isoformat()))
-    obs = Observations(protocol=bundle.context.get("protocol"), mesh_mode=bundle.context.get("mesh_mode"),
-                       waypoints=list(bundle.context.get("waypoints") or []), floor=tuning.floor,
-                       ratio=tuning.ratio, latency_ratio=tuning.latency_ratio)
+def assemble_case(
+    bundle: TelemetryBundle, *, run_id: str, directory: Directory, tuning: Tuning, incident_id: str | None = None
+) -> Case:
+    scope = RunScope(
+        run_id=run_id, incident_id=incident_id, window=(bundle.window_start.isoformat(), bundle.window_end.isoformat())
+    )
+    obs = Observations(
+        protocol=bundle.context.get("protocol"),
+        mesh_mode=bundle.context.get("mesh_mode"),
+        waypoints=list(bundle.context.get("waypoints") or []),
+        floor=tuning.floor,
+        ratio=tuning.ratio,
+        latency_ratio=tuning.latency_ratio,
+    )
     gaps: list[str] = list(bundle.gaps)
     onset: datetime | None = None
     win_start, win_end = bundle.decision_time - tuning.default_window, bundle.decision_time
@@ -167,12 +185,20 @@ def assemble_case(bundle: TelemetryBundle, *, run_id: str, directory: Directory,
     for c in bundle.changes:
         rec = _change_record(c, scope, bundle)
         change_dicts.append({**c, "evidence": rec.alias})
-    base_dir = (Directory.from_partone(bundle.directory_context, directory)
-                if bundle.directory_context and bundle.directory_context.get("services") else directory)
+    base_dir = (
+        Directory.from_partone(bundle.directory_context, directory)
+        if bundle.directory_context and bundle.directory_context.get("services")
+        else directory
+    )
     if obs.hosts is None and obs.ejections is not None:
         obs.hosts = base_dir.replicas(obs.ejections.upstream)
-    cands, searched = cand_mod.generate(change_dicts, base_dir, decision_time=bundle.decision_time,
-                                        lookback=tuning.lookback, sources_available=bundle.sources_available)
+    cands, searched = cand_mod.generate(
+        change_dicts,
+        base_dir,
+        decision_time=bundle.decision_time,
+        lookback=tuning.lookback,
+        sources_available=bundle.sources_available,
+    )
     for c in cands:
         if c.target is None:
             gaps.append(f"change history: {c.notes[0] if c.notes else 'object unknown'} ({c.change_ref})")
@@ -180,14 +206,34 @@ def assemble_case(bundle: TelemetryBundle, *, run_id: str, directory: Directory,
     for f in findings:
         for u in f.unavailable:
             gaps.append(f"metrics: {u}")
-    fits = {c.key: fit_candidate(c, findings, base_dir, protocol=obs.protocol, onset=onset,
-                                 destination_series=destination_series) for c in cands}
-    aliases = {c.key: scope.candidates.add_candidate(c.key, {"target": c.target, "evidence": list(c.evidence)})
-               for c in cands}
-    scope.targets = frozenset(t for t in (c.target for c in cands) if t and not t.startswith(("FeatureFlag/",
-                                                                                              "Application/")))
-    return Case(scope, base_dir, obs, findings, cands, fits, onset, (win_start, win_end), bundle.decision_time,
-                searched, _dedupe(gaps), join_gaps, bundle.context, aliases)
+    fits = {
+        c.key: fit_candidate(
+            c, findings, base_dir, protocol=obs.protocol, onset=onset, destination_series=destination_series
+        )
+        for c in cands
+    }
+    aliases = {
+        c.key: scope.candidates.add_candidate(c.key, {"target": c.target, "evidence": list(c.evidence)}) for c in cands
+    }
+    scope.targets = frozenset(
+        t for t in (c.target for c in cands) if t and not t.startswith(("FeatureFlag/", "Application/"))
+    )
+    return Case(
+        scope,
+        base_dir,
+        obs,
+        findings,
+        cands,
+        fits,
+        onset,
+        (win_start, win_end),
+        bundle.decision_time,
+        searched,
+        _dedupe(gaps),
+        join_gaps,
+        bundle.context,
+        aliases,
+    )
 
 
 def _dedupe(xs: Sequence[str]) -> list[str]:
@@ -198,8 +244,13 @@ def _dedupe(xs: Sequence[str]) -> list[str]:
     return out
 
 
-def _counters(bundle: TelemetryBundle, scope: RunScope, obs: Observations, tuning: Tuning,
-              destination_series: dict[str, tuple[str, bool]]):
+def _counters(
+    bundle: TelemetryBundle,
+    scope: RunScope,
+    obs: Observations,
+    tuning: Tuning,
+    destination_series: dict[str, tuple[str, bool]],
+):
     step = int(bundle.step_seconds or 60)
     views = [_SeriesView(s, step, bundle.window_start) for s in bundle.series]
     n = max(len(v.values) for v in views)
@@ -213,8 +264,9 @@ def _counters(bundle: TelemetryBundle, scope: RunScope, obs: Observations, tunin
     for k, v in enumerate(views):
         name = v.s["name"]
         if _is_error_series(v.s) or name in ENVOY_COUNTERS:
-            r = first_sustained_rise(v.d, search_from, n, baseline=v.baseline(), ratio=tuning.ratio,
-                                     floor=per_min_floor)
+            r = first_sustained_rise(
+                v.d, search_from, n, baseline=v.baseline(), ratio=tuning.ratio, floor=per_min_floor
+            )
         elif name == EJECTIONS:
             r = first_sustained_rise(v.d, search_from, n, baseline=v.baseline(), ratio=1.0, floor=1)
         else:
@@ -246,48 +298,91 @@ def _counters(bundle: TelemetryBundle, scope: RunScope, obs: Observations, tunin
     for k, v in enumerate(views):
         s, name, lbl = v.s, v.s["name"], dict(v.s.get("labels") or {})
         if s.get("type") == "gauge":
-            wv = [x for x in v.values[i0 + 1:end_i + 1] if x is not None]
-            bv = [x for x in v.values[max(0, i0 + 1 - per):max(0, end_i + 1 - per)] if x is not None]
+            wv = [x for x in v.values[i0 + 1 : end_i + 1] if x is not None]
+            bv = [x for x in v.values[max(0, i0 + 1 - per) : max(0, end_i + 1 - per)] if x is not None]
             win_v, base_v = (max(wv) if wv else None), (max(bv) if bv else None)
-            g = sum(1 for x in v.values[i0 + 1:end_i + 1] if x is None)
+            g = sum(1 for x in v.values[i0 + 1 : end_i + 1] if x is None)
             inc_desc = f"max {_fmt(win_v)} in window vs max {_fmt(base_v)} same window yesterday"
             query = f"max_over_time({name}{_labels(lbl)}[{minutes}m])"
         else:
             inc = increase(v.values, i0, end_i)
             binc = increase(v.values, i0 - per, end_i - per) if i0 - per >= 0 else None
             win_v, base_v, g = inc.value, (binc.value if binc else None), inc.gaps
-            inc_desc = (f"+{int(win_v) if win_v is not None else 'unknown'} in window vs "
-                        f"+{int(base_v) if base_v is not None else 'unknown'} same window yesterday"
-                        + (f"; {inc.resets} counter reset(s)" if inc.resets else ""))
+            inc_desc = (
+                f"+{int(win_v) if win_v is not None else 'unknown'} in window vs "
+                f"+{int(base_v) if base_v is not None else 'unknown'} same window yesterday"
+                + (f"; {inc.resets} counter reset(s)" if inc.resets else "")
+            )
             query = f"increase({name}{_labels(lbl)}[{minutes}m])"
         if g:
-            gaps.append(f"metrics: {g} scrape-gap point(s) inside the window for {name}{_labels(lbl)} "
-                        "(unknown, not zero)")
+            gaps.append(
+                f"metrics: {g} scrape-gap point(s) inside the window for {name}{_labels(lbl)} (unknown, not zero)"
+            )
         first = v.t(rises[k]) if k in rises else None
-        rec = scope.evidence.add(EvidenceRecord(
-            id=scoped_id(scope.run_id, bundle.adapter, f"{name}#{fingerprint(lbl)[:8]}"),
-            source_id=f"{name}#{fingerprint(lbl)[:8]}", signal="metric", adapter=bundle.adapter,
-            query=bundle.query_templates.get("metric", "{q}").format(q=query), range=rng,
-            summary=f"{name}{_labels(lbl)}: {inc_desc}",
-            normalized={"name": name, "labels": lbl, "type": s.get("type", "counter"), "window": win_v,
-                        "baseline": base_v, "gaps": g, "first_rise": first.isoformat() if first else None,
-                        "window_start": rng[0], "window_end": rng[1],
-                        "rerun": {"backend": "prometheus", "kind": "instant", "query": query, "time": rng[1],
-                                  "expect": win_v}},
-            raw={"name": name, "labels": lbl, "type": s.get("type", "counter"), "points": len(v.values),
-                 "window_values": v.values[i0:end_i + 1]},
-            provenance=bundle.provenance, gaps=(f"{g} scrape-gap points",) if g else ()))
+        rec = scope.evidence.add(
+            EvidenceRecord(
+                id=scoped_id(scope.run_id, bundle.adapter, f"{name}#{fingerprint(lbl)[:8]}"),
+                source_id=f"{name}#{fingerprint(lbl)[:8]}",
+                signal="metric",
+                adapter=bundle.adapter,
+                query=bundle.query_templates.get("metric", "{q}").format(q=query),
+                range=rng,
+                summary=f"{name}{_labels(lbl)}: {inc_desc}",
+                normalized={
+                    "name": name,
+                    "labels": lbl,
+                    "type": s.get("type", "counter"),
+                    "window": win_v,
+                    "baseline": base_v,
+                    "gaps": g,
+                    "first_rise": first.isoformat() if first else None,
+                    "window_start": rng[0],
+                    "window_end": rng[1],
+                    "rerun": {
+                        "backend": "prometheus",
+                        "kind": "instant",
+                        "query": query,
+                        "time": rng[1],
+                        "expect": win_v,
+                    },
+                },
+                raw={
+                    "name": name,
+                    "labels": lbl,
+                    "type": s.get("type", "counter"),
+                    "points": len(v.values),
+                    "window_values": v.values[i0 : end_i + 1],
+                },
+                provenance=bundle.provenance,
+                gaps=(f"{g} scrape-gap points",) if g else (),
+            )
+        )
         if _is_error_series(s):
-            e = EdgeErrors(reporter=str(lbl.get("reporter")), source=lbl.get("source_workload"),
-                           destination=str(lbl.get("destination_service")), code=str(lbl.get("response_code")),
-                           flags=str(lbl.get("response_flags", "-")), window=win_v, baseline=base_v,
-                           evidence=rec.alias, first_rise=first)
+            e = EdgeErrors(
+                reporter=str(lbl.get("reporter")),
+                source=lbl.get("source_workload"),
+                destination=str(lbl.get("destination_service")),
+                code=str(lbl.get("response_code")),
+                flags=str(lbl.get("response_flags", "-")),
+                window=win_v,
+                baseline=base_v,
+                evidence=rec.alias,
+                first_rise=first,
+            )
             obs.edge_errors.append(e)
             if e.reporter == "destination" and e.code.startswith("5") and e.flags in ("-", ""):
                 destination_series[e.destination] = (rec.alias, e.significant(obs.floor, obs.ratio))
         elif name in ENVOY_COUNTERS or name == EJECTIONS:
-            co = CounterObs(name, lbl.get("workload"), _cluster_service(lbl.get("cluster")), win_v, base_v,
-                            rec.alias, first, "gauge" if s.get("type") == "gauge" else "counter")
+            co = CounterObs(
+                name,
+                lbl.get("workload"),
+                _cluster_service(lbl.get("cluster")),
+                win_v,
+                base_v,
+                rec.alias,
+                first,
+                "gauge" if s.get("type") == "gauge" else "counter",
+            )
             if name == EJECTIONS:
                 obs.ejections = co
             else:
@@ -302,8 +397,12 @@ def _counters(bundle: TelemetryBundle, scope: RunScope, obs: Observations, tunin
 
 
 def _latency_views(views: list[_SeriesView]):
-    buckets = [v for v in views if v.s["name"] == "istio_request_duration_milliseconds_bucket"
-               and str((v.s.get("labels") or {}).get("le")) == "300"]
+    buckets = [
+        v
+        for v in views
+        if v.s["name"] == "istio_request_duration_milliseconds_bucket"
+        and str((v.s.get("labels") or {}).get("le")) == "300"
+    ]
     counts = [v for v in views if v.s["name"] == "istio_request_duration_milliseconds_count"]
     if not buckets or not counts:
         return None
@@ -311,21 +410,25 @@ def _latency_views(views: list[_SeriesView]):
     share: list[float | None] = []
     roll = 5  # per-minute bucket deltas are noisy; a 5-minute rolling share is stable without hiding a real rise
     for i in range(len(c.d)):
-        db = [x for x in b.d[max(0, i - roll + 1):i + 1] if x is not None]
-        dc = [x for x in c.d[max(0, i - roll + 1):i + 1] if x is not None]
+        db = [x for x in b.d[max(0, i - roll + 1) : i + 1] if x is not None]
+        dc = [x for x in c.d[max(0, i - roll + 1) : i + 1] if x is not None]
         share.append(None if not dc or not sum(dc) or len(db) != len(dc) else max(0.0, 1 - sum(db) / sum(dc)))
     base: list[float | None] = []
     per = c.per
     for i in range(len(share)):
         j = i - per
-        vals = [x for x in share[max(0, j - 5):j + 6] if x is not None] if j >= 5 else []
+        vals = [x for x in share[max(0, j - 5) : j + 6] if x is not None] if j >= 5 else []
         base.append(sum(vals) / len(vals) if vals else None)
     return share, base
 
 
 def _latency_record(views, scope, obs, bundle, i0, end_i, per, rng, minutes, tuning, lat_rise):
-    b = next(v for v in views if v.s["name"] == "istio_request_duration_milliseconds_bucket"
-             and str((v.s.get("labels") or {}).get("le")) == "300")
+    b = next(
+        v
+        for v in views
+        if v.s["name"] == "istio_request_duration_milliseconds_bucket"
+        and str((v.s.get("labels") or {}).get("le")) == "300"
+    )
     c = next(v for v in views if v.s["name"] == "istio_request_duration_milliseconds_count")
     lbl = dict(c.s.get("labels") or {})
 
@@ -338,18 +441,34 @@ def _latency_record(views, scope, obs, bundle, i0, end_i, per, rng, minutes, tun
     w, base = share(i0, end_i), (share(i0 - per, end_i - per) if i0 - per >= 0 else None)
     route = lbl.get("route")
     first = b.t(lat_rise) if lat_rise is not None else None
-    q = (f"1 - increase(istio_request_duration_milliseconds_bucket{_labels({**lbl, 'le': '300'})}[{minutes}m]) / "
-         f"increase(istio_request_duration_milliseconds_count{_labels(lbl)}[{minutes}m])")
-    rec = scope.evidence.add(EvidenceRecord(
-        id=scoped_id(scope.run_id, bundle.adapter, f"latency_slow_share#{fingerprint(lbl)[:8]}"),
-        source_id=f"latency_slow_share#{fingerprint(lbl)[:8]}", signal="metric", adapter=bundle.adapter,
-        query=bundle.query_templates.get("metric", "{q}").format(q=q), range=rng,
-        summary=(f"share of {route or 'requests'} slower than {tuning.latency_threshold_ms} ms: "
-                 f"{_pct(w)} in window vs {_pct(base)} same window yesterday"),
-        normalized={"route": route, "threshold_ms": tuning.latency_threshold_ms, "slow_share": w,
-                    "baseline_share": base, "first_rise": first.isoformat() if first else None,
-                    "rerun": {"backend": "prometheus", "kind": "instant", "query": q, "time": rng[1], "expect": w}},
-        raw={"bucket_labels": dict(b.s.get("labels") or {}), "count_labels": lbl}, provenance=bundle.provenance))
+    q = (
+        f"1 - increase(istio_request_duration_milliseconds_bucket{_labels({**lbl, 'le': '300'})}[{minutes}m]) / "
+        f"increase(istio_request_duration_milliseconds_count{_labels(lbl)}[{minutes}m])"
+    )
+    rec = scope.evidence.add(
+        EvidenceRecord(
+            id=scoped_id(scope.run_id, bundle.adapter, f"latency_slow_share#{fingerprint(lbl)[:8]}"),
+            source_id=f"latency_slow_share#{fingerprint(lbl)[:8]}",
+            signal="metric",
+            adapter=bundle.adapter,
+            query=bundle.query_templates.get("metric", "{q}").format(q=q),
+            range=rng,
+            summary=(
+                f"share of {route or 'requests'} slower than {tuning.latency_threshold_ms} ms: "
+                f"{_pct(w)} in window vs {_pct(base)} same window yesterday"
+            ),
+            normalized={
+                "route": route,
+                "threshold_ms": tuning.latency_threshold_ms,
+                "slow_share": w,
+                "baseline_share": base,
+                "first_rise": first.isoformat() if first else None,
+                "rerun": {"backend": "prometheus", "kind": "instant", "query": q, "time": rng[1], "expect": w},
+            },
+            raw={"bucket_labels": dict(b.s.get("labels") or {}), "count_labels": lbl},
+            provenance=bundle.provenance,
+        )
+    )
     obs.latency.append(LatencyObs(route, tuning.latency_threshold_ms, w, base, rec.alias, first))
 
 
@@ -364,34 +483,61 @@ def _pct(x: float | None) -> str:
     return "unknown" if x is None else f"{x * 100:.1f}%"
 
 
-def _window_metrics(bundle: TelemetryBundle, scope: RunScope, obs: Observations,
-                    destination_series: dict[str, tuple[str, bool]]) -> None:
+def _window_metrics(
+    bundle: TelemetryBundle, scope: RunScope, obs: Observations, destination_series: dict[str, tuple[str, bool]]
+) -> None:
     for m in bundle.window_metrics:
         lbl = dict(m.get("labels") or {})
         name = m["name"]
-        rec = scope.evidence.add(EvidenceRecord(
-            id=scoped_id(scope.run_id, bundle.adapter, m["id"]), source_id=m["id"], signal="metric",
-            adapter=bundle.adapter,
-            query=f"{name}{_labels(lbl)} over [{m.get('window_start')}, {m.get('window_end')}]",
-            range=(str(m.get("window_start")), str(m.get("window_end"))),
-            summary=f"{name}{_labels(lbl)} = {m.get('value')} in the window",
-            normalized={"name": name, "labels": lbl, "value": m.get("value"), "kind": "window_total"},
-            raw=m, provenance=bundle.provenance))
+        rec = scope.evidence.add(
+            EvidenceRecord(
+                id=scoped_id(scope.run_id, bundle.adapter, m["id"]),
+                source_id=m["id"],
+                signal="metric",
+                adapter=bundle.adapter,
+                query=f"{name}{_labels(lbl)} over [{m.get('window_start')}, {m.get('window_end')}]",
+                range=(str(m.get("window_start")), str(m.get("window_end"))),
+                summary=f"{name}{_labels(lbl)} = {m.get('value')} in the window",
+                normalized={"name": name, "labels": lbl, "value": m.get("value"), "kind": "window_total"},
+                raw=m,
+                provenance=bundle.provenance,
+            )
+        )
         if name == "istio_requests_total":
             code = str(lbl.get("response_code", ""))
             if code.startswith("5") or code == "429":
-                e = EdgeErrors(str(lbl.get("reporter")), lbl.get("source_workload"),
-                               str(lbl.get("destination_service")), code, str(lbl.get("response_flags", "-")),
-                               float(m.get("value") or 0), None, rec.alias)
+                e = EdgeErrors(
+                    str(lbl.get("reporter")),
+                    lbl.get("source_workload"),
+                    str(lbl.get("destination_service")),
+                    code,
+                    str(lbl.get("response_flags", "-")),
+                    float(m.get("value") or 0),
+                    None,
+                    rec.alias,
+                )
                 obs.edge_errors.append(e)
                 if e.reporter == "destination" and e.flags in ("-", ""):
                     destination_series[e.destination] = (rec.alias, e.significant(obs.floor, obs.ratio))
         elif name in ENVOY_COUNTERS:
-            obs.envoy[name] = CounterObs(name, lbl.get("workload"), _cluster_service(lbl.get("cluster")),
-                                         float(m.get("value") or 0), None, rec.alias)
+            obs.envoy[name] = CounterObs(
+                name,
+                lbl.get("workload"),
+                _cluster_service(lbl.get("cluster")),
+                float(m.get("value") or 0),
+                None,
+                rec.alias,
+            )
         elif name == EJECTIONS:
-            obs.ejections = CounterObs(name, lbl.get("workload"), _cluster_service(lbl.get("cluster")),
-                                       float(m.get("value") or 0), None, rec.alias, kind="gauge")
+            obs.ejections = CounterObs(
+                name,
+                lbl.get("workload"),
+                _cluster_service(lbl.get("cluster")),
+                float(m.get("value") or 0),
+                None,
+                rec.alias,
+                kind="gauge",
+            )
 
 
 def _q(value: Any) -> str:
@@ -411,9 +557,16 @@ def _log_rerun(lg: Mapping[str, Any]) -> dict[str, Any]:
     t = lg.get("time")
     if not isinstance(t, datetime):
         return {"backend": None, "reason": "log line has no timestamp"}
-    return {"backend": "loki", "kind": "logql", "query": _log_query(lg), "start": (t - timedelta(minutes=1)).isoformat(),
-            "end": (t + timedelta(minutes=1)).isoformat(), "limit": 50, "expect_text": str(lg.get("text") or "")[:300],
-            "trace_id": lg.get("trace_id")}
+    return {
+        "backend": "loki",
+        "kind": "logql",
+        "query": _log_query(lg),
+        "start": (t - timedelta(minutes=1)).isoformat(),
+        "end": (t + timedelta(minutes=1)).isoformat(),
+        "limit": 50,
+        "expect_text": str(lg.get("text") or "")[:300],
+        "trace_id": lg.get("trace_id"),
+    }
 
 
 def _traceql(sp: Mapping[str, Any]) -> str:
@@ -434,27 +587,51 @@ def _span_rerun(sp: Mapping[str, Any]) -> dict[str, Any]:
     start = sp.get("start")
     if not isinstance(start, datetime) or not sp.get("trace_id"):
         return {"backend": None, "reason": "span has no start time or trace ID"}
-    return {"backend": "tempo", "kind": "traceql", "query": _traceql(sp),
-            "start": (start - timedelta(minutes=1)).isoformat(), "end": (start + timedelta(minutes=1)).isoformat(),
-            "trace_id": sp["trace_id"], "span_id": sp.get("span_id")}
+    return {
+        "backend": "tempo",
+        "kind": "traceql",
+        "query": _traceql(sp),
+        "start": (start - timedelta(minutes=1)).isoformat(),
+        "end": (start + timedelta(minutes=1)).isoformat(),
+        "trace_id": sp["trace_id"],
+        "span_id": sp.get("span_id"),
+    }
 
 
 def _logs(bundle: TelemetryBundle, scope: RunScope, obs: Observations) -> None:
     for lg in bundle.logs:
         sid = lg.get("id") or f"log:{fingerprint([lg.get('service'), lg.get('time'), lg.get('text')])[:12]}"
         t = lg.get("time")
-        rec = scope.evidence.add(EvidenceRecord(
-            id=scoped_id(scope.run_id, bundle.adapter, sid), source_id=sid, signal="log", adapter=bundle.adapter,
-            query=bundle.query_templates.get("log", "{q}").format(q=_log_query(lg)),
-            range=(t.isoformat(), t.isoformat()) if isinstance(t, datetime) else None,
-            summary=(f"{lg.get('service')} {lg.get('level')}"
-                     + (f" flags={lg['flags']}" if lg.get("flags") not in (None, "-") else "")
-                     + f": {str(lg.get('text'))[:140]}"),
-            normalized={k: (v.isoformat() if isinstance(v, datetime) else v) for k, v in lg.items() if k != "raw"}
-            | {"rerun": _log_rerun(lg)},
-            raw=lg.get("raw", lg), provenance=bundle.provenance, untrusted_text=str(lg.get("text") or "")))
-        obs.logs.append(LogObs(lg.get("service"), str(lg.get("level") or ""), str(lg.get("text") or ""),
-                               dict(lg.get("attrs") or {}), rec.alias, lg.get("flags")))
+        rec = scope.evidence.add(
+            EvidenceRecord(
+                id=scoped_id(scope.run_id, bundle.adapter, sid),
+                source_id=sid,
+                signal="log",
+                adapter=bundle.adapter,
+                query=bundle.query_templates.get("log", "{q}").format(q=_log_query(lg)),
+                range=(t.isoformat(), t.isoformat()) if isinstance(t, datetime) else None,
+                summary=(
+                    f"{lg.get('service')} {lg.get('level')}"
+                    + (f" flags={lg['flags']}" if lg.get("flags") not in (None, "-") else "")
+                    + f": {str(lg.get('text'))[:140]}"
+                ),
+                normalized={k: (v.isoformat() if isinstance(v, datetime) else v) for k, v in lg.items() if k != "raw"}
+                | {"rerun": _log_rerun(lg)},
+                raw=lg.get("raw", lg),
+                provenance=bundle.provenance,
+                untrusted_text=str(lg.get("text") or ""),
+            )
+        )
+        obs.logs.append(
+            LogObs(
+                lg.get("service"),
+                str(lg.get("level") or ""),
+                str(lg.get("text") or ""),
+                dict(lg.get("attrs") or {}),
+                rec.alias,
+                lg.get("flags"),
+            )
+        )
 
 
 def _spans(bundle: TelemetryBundle, scope: RunScope, obs: Observations) -> list[str]:
@@ -467,23 +644,48 @@ def _spans(bundle: TelemetryBundle, scope: RunScope, obs: Observations) -> list[
         peer = f" -> {sp['peer']}" if sp.get("peer") else ""
         flags = f" flags={sp['flags']}" if sp.get("flags") not in (None, "-") else ""
         attrs = sp.get("attrs") or {}
-        rec = scope.evidence.add(EvidenceRecord(
-            id=scoped_id(scope.run_id, bundle.adapter, sid), source_id=sid, signal="trace", adapter=bundle.adapter,
-            query=bundle.query_templates.get("trace", "{q}").format(q=_traceql(sp)),
-            range=None,
-            summary=(f"{sp.get('kind')} span {sp.get('service')}{peer} status={sp.get('status')}{flags}"
-                     + (f" {sp['duration_ms']:.0f} ms" if sp.get("duration_ms") is not None else "")
-                     + (" ORPHAN (no parent)" if sp.get("orphan") else "")),
-            normalized={k: (v.isoformat() if isinstance(v, datetime) else v) for k, v in sp.items()
-                        if k not in ("raw", "attrs", "resource")} | {"attrs": attrs, "rerun": _span_rerun(sp)},
-            raw=sp.get("raw", sp), provenance=bundle.provenance,
-            untrusted_text=" ".join(str(v) for v in attrs.values() if isinstance(v, str)) or None))
-        obs.spans.append(SpanObs(sp.get("service"), str(sp.get("kind")), sp.get("peer"), sp.get("status"),
-                                 sp.get("flags"), sp.get("duration_ms"), bool(sp.get("orphan")),
-                                 sp.get("trace_id"), rec.alias))
+        rec = scope.evidence.add(
+            EvidenceRecord(
+                id=scoped_id(scope.run_id, bundle.adapter, sid),
+                source_id=sid,
+                signal="trace",
+                adapter=bundle.adapter,
+                query=bundle.query_templates.get("trace", "{q}").format(q=_traceql(sp)),
+                range=None,
+                summary=(
+                    f"{sp.get('kind')} span {sp.get('service')}{peer} status={sp.get('status')}{flags}"
+                    + (f" {sp['duration_ms']:.0f} ms" if sp.get("duration_ms") is not None else "")
+                    + (" ORPHAN (no parent)" if sp.get("orphan") else "")
+                ),
+                normalized={
+                    k: (v.isoformat() if isinstance(v, datetime) else v)
+                    for k, v in sp.items()
+                    if k not in ("raw", "attrs", "resource")
+                }
+                | {"attrs": attrs, "rerun": _span_rerun(sp)},
+                raw=sp.get("raw", sp),
+                provenance=bundle.provenance,
+                untrusted_text=" ".join(str(v) for v in attrs.values() if isinstance(v, str)) or None,
+            )
+        )
+        obs.spans.append(
+            SpanObs(
+                sp.get("service"),
+                str(sp.get("kind")),
+                sp.get("peer"),
+                sp.get("status"),
+                sp.get("flags"),
+                sp.get("duration_ms"),
+                bool(sp.get("orphan")),
+                sp.get("trace_id"),
+                rec.alias,
+            )
+        )
         if sp.get("orphan"):
-            join_gaps.append(f"orphan CLIENT span {rec.alias} ({sp.get('service')}{peer}): parent missing (broken "
-                             "traceparent); joined by trace_id and time only")
+            join_gaps.append(
+                f"orphan CLIENT span {rec.alias} ({sp.get('service')}{peer}): parent missing (broken "
+                "traceparent); joined by trace_id and time only"
+            )
     # every failing CLIENT span without a SERVER span of its callee in the same trace, grouped per callee and sorted
     # by span ID, so the note does not depend on the order a backend returns spans in
     lonely: dict[str, list[tuple[str, str]]] = {}
@@ -496,16 +698,25 @@ def _spans(bundle: TelemetryBundle, scope: RunScope, obs: Observations) -> list[
             lonely.setdefault(str(s.peer), []).append((sid, s.evidence))
     for peer, items in sorted(lonely.items()):
         items.sort()
-        join_gaps.append(f"{len(items)} failing CLIENT span(s) to {peer} have no {peer} SERVER span "
-                         f"({', '.join(a for _, a in items[:6])}{' ...' if len(items) > 6 else ''}): consistent with "
-                         "a proxy-side rejection; sampling may also explain it")
+        join_gaps.append(
+            f"{len(items)} failing CLIENT span(s) to {peer} have no {peer} SERVER span "
+            f"({', '.join(a for _, a in items[:6])}{' ...' if len(items) > 6 else ''}): consistent with "
+            "a proxy-side rejection; sampling may also explain it"
+        )
     return join_gaps
 
 
 def _change_record(c: Mapping[str, Any], scope: RunScope, bundle: TelemetryBundle) -> EvidenceRecord:
     sid = c.get("id") or f"chg:{c.get('source')}:{fingerprint(c)[:10]}"
-    what = (c.get("object") or c.get("path") or c.get("resource") or c.get("flag") or c.get("image")
-            or c.get("app") or c.get("name"))
+    what = (
+        c.get("object")
+        or c.get("path")
+        or c.get("resource")
+        or c.get("flag")
+        or c.get("image")
+        or c.get("app")
+        or c.get("name")
+    )
     field_ = c.get("field")
     val = ""
     if field_ or c.get("flag"):
@@ -513,13 +724,27 @@ def _change_record(c: Mapping[str, Any], scope: RunScope, bundle: TelemetryBundl
     who = c.get("author") or c.get("user") or c.get("actor") or c.get("initiated_by")
     ref = c.get("sha") or c.get("revision") or c.get("verb") or c.get("event") or ""
     summary = f"{c.get('source')} {ref} {what}{val} by {who} at {c.get('at')}".replace("  ", " ")
-    return scope.evidence.add(EvidenceRecord(
-        id=scoped_id(scope.run_id, bundle.adapter, sid), source_id=sid, signal="change", adapter=bundle.adapter,
-        query=bundle.query_templates.get("change", "{q}").format(q=f"{c.get('source')} {ref or what}"), range=None,
-        summary=summary[:240], normalized={**dict(c), "rerun": {"backend": None, "reason": (
-            "change events come from the change-source adapter, not a telemetry backend")}},
-        raw=c, provenance=bundle.provenance,
-        untrusted_text=c.get("message") or c.get("note") or None))
+    return scope.evidence.add(
+        EvidenceRecord(
+            id=scoped_id(scope.run_id, bundle.adapter, sid),
+            source_id=sid,
+            signal="change",
+            adapter=bundle.adapter,
+            query=bundle.query_templates.get("change", "{q}").format(q=f"{c.get('source')} {ref or what}"),
+            range=None,
+            summary=summary[:240],
+            normalized={
+                **dict(c),
+                "rerun": {
+                    "backend": None,
+                    "reason": ("change events come from the change-source adapter, not a telemetry backend"),
+                },
+            },
+            raw=c,
+            provenance=bundle.provenance,
+            untrusted_text=c.get("message") or c.get("note") or None,
+        )
+    )
 
 
 def log_hint_summary(case: Case) -> dict[str, list[str]]:

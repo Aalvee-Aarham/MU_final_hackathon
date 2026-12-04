@@ -66,3 +66,20 @@ def verify(store: TransactionalStore) -> dict[str, Any]:
         "missing_projection": sorted(rebuilt_ids - stored_ids),
         "orphan_projection": sorted(stored_ids - rebuilt_ids),
     }
+
+
+def refresh(store: TransactionalStore) -> list[str]:
+    """Rewrite the projections that differ from fold(events), e.g. stored before a change to the fold added a field.
+    Events are never touched. Each incident is re-folded from the events read in its own transaction; run it with the
+    APIs and worker idle (a command committing concurrently would be overwritten by the older fold)."""
+    stored = {r["incident_id"]: r for r in store.projection_rows()}
+    fixed = []
+    for row in rebuild_rows(store.all_events()):
+        iid = row["incident_id"]
+        if iid in stored and checksum([stored[iid]]) == checksum([row]):
+            continue
+        with store.transaction() as tx:
+            doc = fold(iid, sorted(tx.load(INCIDENT_PREFIX + iid), key=lambda e: e["version"]))
+            tx.save_projection(iid, doc["status"], doc["severity"], doc, doc["version"])
+        fixed.append(iid)
+    return fixed

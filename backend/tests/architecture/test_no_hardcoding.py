@@ -4,6 +4,7 @@
 2. No string literal in domain/ or application/ (docstrings excluded) names a dataset, scenario, fixture record ID or
    a fixture commit/flag/image reference. A re-seeded fixture set with new IDs must produce the same verdicts.
 """
+
 from __future__ import annotations
 
 import ast
@@ -40,8 +41,11 @@ def _literals(path: Path) -> list[tuple[int, str]]:
             first = node.body[0]
             if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant):
                 docstrings.add(id(first.value))
-    return [(n.lineno, n.value) for n in ast.walk(tree)
-            if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in docstrings]
+    return [
+        (n.lineno, n.value)
+        for n in ast.walk(tree)
+        if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in docstrings
+    ]
 
 
 def hardcoded(roots, refs: set[str]) -> list[str]:
@@ -64,10 +68,18 @@ def test_application_imports_only_domain_and_stdlib():
     bad = set()
     for path in (SRC / "application").rglob("*.py"):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            names = ([a.name for a in node.names] if isinstance(node, ast.Import) else
-                     [node.module or ""] if isinstance(node, ast.ImportFrom) and node.level == 0 else [])
-            bad |= {f"{path.name}: {n}" for n in names
-                    if n.split(".")[0] not in sys.stdlib_module_names and not n.startswith("ops.domain")}
+            names = (
+                [a.name for a in node.names]
+                if isinstance(node, ast.Import)
+                else [node.module or ""]
+                if isinstance(node, ast.ImportFrom) and node.level == 0
+                else []
+            )
+            bad |= {
+                f"{path.name}: {n}"
+                for n in names
+                if n.split(".")[0] not in sys.stdlib_module_names and not n.startswith("ops.domain")
+            }
     assert bad - KNOWN_APPLICATION_IMPORT_DEBT == set(), "new application -> adapter import"
     assert KNOWN_APPLICATION_IMPORT_DEBT <= bad, "debt entry is stale: remove it from KNOWN_APPLICATION_IMPORT_DEBT"
 
@@ -81,6 +93,7 @@ def test_core_has_no_dataset_or_fixture_identifiers():
 def test_identifier_check_catches_a_planted_shortcut(tmp_path):
     (tmp_path / "cheat.py").write_text(
         '"""docstring may mention MET-A4 and a41f9c2"""\nif sha == "a41f9c2":\n    pass\nX = "LOG-A1"\n',
-        encoding="utf-8")
+        encoding="utf-8",
+    )
     found = hardcoded([tmp_path], {"a41f9c2"})
     assert len(found) == 2 and all("cheat.py" in f for f in found)

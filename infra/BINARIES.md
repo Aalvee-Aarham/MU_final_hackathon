@@ -65,14 +65,36 @@ All present. `bash scripts/demo-up.sh` starts PostgreSQL (`scripts/pg-local.sh`,
 55432, no admin rights), the five binaries, api-1/api-2, the worker and the UI. `CHAOS_STACK=1 uv run pytest
 tests/chaos` passes (9 drills) and `tests/contract` passes with scenario I loaded.
 
-### Status on the Linux build host (2026-12-04, Stream 3B)
+### Status on the Linux build host (2026-12-04, issue #6; supersedes the Stream 3B "none present" table)
 
-| Component | Present | Consequence |
-|---|---|---|
-| git 2.53 | yes | the PR saga runs against a real repository in tests |
-| PostgreSQL | no | `tests/integration/test_postgres_store.py` is skipped (BLOCKED) |
-| Docker daemon | no | Path A (`infra/compose.override.yml`, HAProxy) was not written, because it can't be tested here |
-| Traefik, otelcol-contrib, Prometheus, Tempo, Loki | no | `tests/chaos/test_stack.py` is skipped (BLOCKED); `/platform/status` reports the telemetry exporter as degraded |
+All present and running natively; no Docker daemon, no root. Linux archives, verified against each release's own checksum
+file (`sha256sum -c`, all OK) and kept in `tools/dl/`:
+
+| Component | Version | Archive | SHA256 (archive) |
+|---|---|---|---|
+| otelcol-contrib | 0.111.0 | `otelcol-contrib_0.111.0_linux_amd64.tar.gz` | `bce8ab7431d25529fb8820f0729c8b60b090d0d7e36b9b668aec88698b64439a` |
+| Prometheus + promtool | 2.54.1 | `prometheus-2.54.1.linux-amd64.tar.gz` | `31715ef65e8a898d0f97c8c08c03b6b9afe485ac84e1698bcfec90fc6e62924f` |
+| Tempo | 2.6.0 | `tempo_2.6.0_linux_amd64.tar.gz` | `6b819914a3f0581b2f8100bdbd008795c9465762748a12348d02f2f7a2ddbebc` |
+| Traefik | 3.1.6 | `traefik_v3.1.6_linux_amd64.tar.gz` | `b1f405ab5985121fa54ece00a951781e368bbb8c7e8d3211f66fe4f347a506b7` |
+| Loki | 3.2.0 | `loki-linux-amd64.zip` (renamed `loki`) | `cefbb59a6f45a26aa32529af63facd07c85d7bc5bb2eaa0b04a476b5aa0f2305` |
+| PostgreSQL | 18.6 (Ubuntu debs) | see below | from the distribution archive (apt verifies signatures) |
+
+PostgreSQL without root: download the distribution packages and unpack them under `tools/bin/pg18` (nothing is installed
+system-wide), then add one wrapper per binary that sets `LD_LIBRARY_PATH`:
+
+```bash
+mkdir -p tools/dl/pg tools/bin/pg18/root && cd tools/dl/pg
+apt-get download postgresql-18 postgresql-client-18 libpq5 postgresql-common postgresql-client-common
+for d in *.deb; do dpkg-deb -x "$d" ../../bin/pg18/root; done && cd ../../bin
+for n in initdb pg_ctl psql postgres pg_dump createdb; do
+  printf '#!/usr/bin/env bash\nR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/pg18/root"\nLD_LIBRARY_PATH="$R/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" exec "$R/usr/lib/postgresql/18/bin/%s" "$@"\n' "$n" > "$n"
+  chmod +x "$n"
+done
+export PATH="$PWD:$PATH"       # from the repo root: export PATH=$PWD/tools/bin:$PATH
+```
+
+`scripts/pg-local.sh` puts the server's Unix socket in `runtime/pgsock` on Linux/macOS (the default `/var/run/postgresql`
+is not writable by a user cluster); clients always use TCP `127.0.0.1:55432`.
 
 ### Recovery (run once the binaries and PostgreSQL exist)
 

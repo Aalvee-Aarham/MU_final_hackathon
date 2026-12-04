@@ -4,6 +4,7 @@ A null sample is a scrape gap: unknown, never zero, never interpolated. A negati
 value is the delta. A metric that the proxy does not export (proxyStatsMatcher) is *unavailable* and is listed, not
 read as zero.
 """
+
 from __future__ import annotations
 
 import itertools
@@ -48,10 +49,20 @@ def increase(values: Sequence[float | None], i0: int, i1: int) -> Increase:
     return Increase(total if known else None, gaps, resets)
 
 
-def first_sustained_rise(per_min: Sequence[float | None], start: int, end: int, *, baseline: Sequence[float | None],
-                         ratio: float, floor: float, persist: int = 3, within: int = 5) -> int | None:
+def first_sustained_rise(
+    per_min: Sequence[float | None],
+    start: int,
+    end: int,
+    *,
+    baseline: Sequence[float | None],
+    ratio: float,
+    floor: float,
+    persist: int = 3,
+    within: int = 5,
+) -> int | None:
     """First index in [start, end) where the value beats max(floor, ratio x baseline) and stays above it for at
     least `persist` of the next `within` points (a single blip is not an onset)."""
+
     def above(i: int) -> bool:
         v = per_min[i]
         if v is None:
@@ -67,9 +78,11 @@ def first_sustained_rise(per_min: Sequence[float | None], start: int, end: int, 
 
 # ---- observation set (what the classifier reads) ----------------------------------------------------------------
 
+
 @dataclass(frozen=True)
 class EdgeErrors:
     """One error series between two services, e.g. 503 UO reported by the caller's sidecar."""
+
     reporter: str  # source | destination | waypoint
     source: str | None  # caller workload, if labelled
     destination: str  # callee service (exact identity)

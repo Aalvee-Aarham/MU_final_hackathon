@@ -511,9 +511,22 @@ class CommandService:
                 raise _bad("a correction needs a rationale")
             chosen = _need(cmd, "candidate", dict)
             try:
-                facts.Candidate.from_mapping(chosen)
+                corrected = facts.Candidate.from_mapping(chosen)
             except (ValueError, KeyError, TypeError) as exc:
                 raise _bad("invalid corrected candidate", str(exc)) from exc
+            # A human-built cause (e.g. on a declined proposal with no candidates) must name a mechanism the ladder
+            # knows, and may only cite evidence this incident actually collected.
+            if corrected.mechanism not in self.policy.mechanisms:
+                raise _bad(
+                    f"unknown mechanism {corrected.mechanism!r}",
+                    f"Known mechanisms (config/policy.yaml): {', '.join(sorted(self.policy.mechanisms))}.",
+                )
+            known = {r["alias"] for r in (state.get("evidence") or {}).get("records") or []}
+            if known and (unknown_refs := sorted(set(corrected.evidence_refs) - known)):
+                raise _bad(
+                    f"evidence {', '.join(unknown_refs)} was not collected for this incident",
+                    f"Collected evidence: {', '.join(sorted(known))}.",
+                )
         gate()  # step 3: idempotency, after identifier resolution
         cap.require(actor, "review_attribution", service=state["service"])
         out = _Outcome(body={"incident_id": state["incident_id"]})
@@ -1022,8 +1035,8 @@ class CommandService:
     ) -> _Outcome:
         action_id = _need(cmd, "action_id")
         outcome = _need(cmd, "outcome")
-        if outcome not in ("applied", "failed", "uncertain", "refused"):
-            raise _bad("outcome must be applied, failed, uncertain or refused")
+        if outcome not in ("applied", "failed", "uncertain", "refused", "escalated"):
+            raise _bad("outcome must be applied, failed, uncertain, refused or escalated")
         ex = state["executions"].get(action_id)
         if ex is None:
             raise DomainError("NOT_FOUND", f"no accepted execution for action {action_id!r}")

@@ -4,6 +4,7 @@ The shift is a whole number of minutes so the 1-minute grid survives, and it is 
 `runtime/telemetry/loaded.json`; the live adapters subtract it again, so replay-clock times never leak into decisions.
 Counters are backfilled with their original timestamps (offset 0) by `infra/otel/load-dataset.sh`.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -57,16 +58,19 @@ def _tag(payload: dict[str, Any], key: str, replay_id: str) -> dict[str, Any]:
 
 def _shift(obj: Any, delta_ns: int) -> Any:
     if isinstance(obj, dict):
-        return {k: (str(int(v) + delta_ns) if k.endswith("UnixNano") and isinstance(v, str) and v else
-                    _shift(v, delta_ns)) for k, v in obj.items()}
+        return {
+            k: (str(int(v) + delta_ns) if k.endswith("UnixNano") and isinstance(v, str) and v else _shift(v, delta_ns))
+            for k, v in obj.items()
+        }
     if isinstance(obj, list):
         return [_shift(x, delta_ns) for x in obj]
     return obj
 
 
 def _post(url: str, body: dict[str, Any]) -> int:
-    req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST",
-                                 headers={"Content-Type": "application/json"})
+    req = urllib.request.Request(
+        url, data=json.dumps(body).encode(), method="POST", headers={"Content-Type": "application/json"}
+    )
     with urllib.request.urlopen(req, timeout=15) as r:  # local Collector endpoint from config
         return int(r.status)
 
@@ -80,21 +84,41 @@ def replay(dataset: str, otlp_endpoint: str, *, now_ns: int | None = None) -> di
     minute = 60 * 10**9
     offset_ns = ((now - end_ns) // minute) * minute  # whole minutes; data ends within the last minute
     replay_id = f"{dataset.replace('/', '-')}-{now // 10**9}"
-    traces = _remap(_tag(_shift(doc["otlp"].get("traces") or {}, offset_ns), "resourceSpans", replay_id),
-                    "resourceSpans", "spans", replay_id)
-    logs = _remap(_tag(_shift(doc["otlp"].get("logs") or {}, offset_ns), "resourceLogs", replay_id),
-                  "resourceLogs", "logRecords", replay_id)
+    traces = _remap(
+        _tag(_shift(doc["otlp"].get("traces") or {}, offset_ns), "resourceSpans", replay_id),
+        "resourceSpans",
+        "spans",
+        replay_id,
+    )
+    logs = _remap(
+        _tag(_shift(doc["otlp"].get("logs") or {}, offset_ns), "resourceLogs", replay_id),
+        "resourceLogs",
+        "logRecords",
+        replay_id,
+    )
     status = {}
     if traces.get("resourceSpans"):
         status["traces"] = _post(otlp_endpoint.rstrip("/") + "/v1/traces", traces)
     if logs.get("resourceLogs"):
         status["logs"] = _post(otlp_endpoint.rstrip("/") + "/v1/logs", logs)
     spans = sum(len(ss.get("spans", [])) for rs in traces.get("resourceSpans", []) for ss in rs.get("scopeSpans", []))
-    records = sum(len(sl.get("logRecords", [])) for rl in logs.get("resourceLogs", []) for sl in rl.get("scopeLogs", []))
-    state = {"dataset": dataset, "replay_id": replay_id, "replay_attribute": REPLAY_ATTR, "id_remap": "xor-sha256",
-             "offset_ns": offset_ns, "offset_minutes": offset_ns // minute,
-             "replayed_at": datetime.now(UTC).isoformat(), "otlp_endpoint": otlp_endpoint, "http_status": status,
-             "spans_sent": spans, "log_records_sent": records, "counters_offset_ns": 0}
+    records = sum(
+        len(sl.get("logRecords", [])) for rl in logs.get("resourceLogs", []) for sl in rl.get("scopeLogs", [])
+    )
+    state = {
+        "dataset": dataset,
+        "replay_id": replay_id,
+        "replay_attribute": REPLAY_ATTR,
+        "id_remap": "xor-sha256",
+        "offset_ns": offset_ns,
+        "offset_minutes": offset_ns // minute,
+        "replayed_at": datetime.now(UTC).isoformat(),
+        "otlp_endpoint": otlp_endpoint,
+        "http_status": status,
+        "spans_sent": spans,
+        "log_records_sent": records,
+        "counters_offset_ns": 0,
+    }
     STATE.parent.mkdir(parents=True, exist_ok=True)
     STATE.write_text(json.dumps(state, indent=2), encoding="utf-8")
     return state

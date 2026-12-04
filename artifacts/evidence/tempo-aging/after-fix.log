@@ -1,0 +1,8 @@
+14:04:42 T+0m contract=[2 failed, 4 passed in 0.26s] traces_4h_window=57 traces_default_window=57 tempo_ingester_blocks_flushed_total 1 tempo_ingester_traces_created_total{tenant="single-tenant"} 7 
+14:09:42 T+5m contract=[6 passed in 0.31s] traces_4h_window=85 traces_default_window=85 tempo_ingester_blocks_flushed_total 2 tempo_ingester_traces_created_total{tenant="single-tenant"} 35 
+14:14:43 T+10m contract=[6 passed in 0.39s] traces_4h_window=113 traces_default_window=113 tempo_ingester_blocks_flushed_total 3 tempo_ingester_traces_created_total{tenant="single-tenant"} 63 
+14:19:44 T+15m contract=[6 passed in 0.39s] traces_4h_window=144 traces_default_window=94 tempo_ingester_blocks_flushed_total 4 tempo_ingester_traces_created_total{tenant="single-tenant"} 94 
+14:24:45 T+20m contract=[6 passed in 0.45s] traces_4h_window=174 traces_default_window=93 tempo_ingester_blocks_flushed_total 5 tempo_ingester_traces_created_total{tenant="single-tenant"} 124 
+14:29:46 T+25m contract=[6 passed in 0.41s] traces_4h_window=218 traces_default_window=110 tempo_ingester_blocks_flushed_total 6 tempo_ingester_traces_created_total{tenant="single-tenant"} 168 
+14:34:46 T+30m contract=[6 passed in 0.32s] traces_4h_window=238 traces_default_window=99 tempo_ingester_blocks_flushed_total 7 tempo_ingester_traces_created_total{tenant="single-tenant"} 188 
+14:39:47 T+35m contract=[6 passed in 0.34s] traces_4h_window=269 traces_default_window=97 tempo_ingester_blocks_flushed_total 7 tempo_ingester_traces_created_total{tenant="single-tenant"} 219 

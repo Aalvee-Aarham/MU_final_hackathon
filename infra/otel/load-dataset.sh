@@ -36,10 +36,32 @@ else  # native Path B: promtool from tools/bin into the stack-up storage dir, th
 fi
 for _ in $(seq 1 30); do curl -sf "$PROM/-/ready" >/dev/null && break; sleep 1; done
 
+# Tempo's ingester joins its ring some time after start; spans replayed before that are not searchable reliably.
+for url in "${TEMPO_URL:-http://127.0.0.1:3200}/ready" "${LOKI_URL:-http://127.0.0.1:3100}/ready"; do
+  for _ in $(seq 1 120); do [ "$(curl -s "$url")" = "ready" ] && break; sleep 1; done
+  [ "$(curl -s "$url")" = "ready" ] || { echo "not ready after 120 s: $url" >&2; exit 1; }
+done
 echo "[3/4] replay OTLP traces and logs through the Collector (shift to now, offset recorded)"
 cd "$ROOT/backend"
 uv run python -m ops.entrypoints.cli replay "$NAME"
 
-echo "[4/4] wait for the tail sampler (decision_wait 10 s) and ingestion"
-sleep 15
-echo "loaded $NAME"
+# A span is searchable only after the tail sampler decides (decision_wait 10 s) and Tempo cuts the idle trace into its
+# head block (trace_idle_period + flush_check_period, 10 s each); a fixed 15 s sleep lost that race (2026-12-04: the
+# contract test failed 2/6 right after a load, 6/6 five minutes later). Wait until this replay's error traces are
+# searchable and their count holds across two polls.
+echo "[4/4] wait until Tempo serves this replay's error traces"
+RID="$("${PY[@]}" -c 'import json,sys; print(json.load(open(sys.argv[1]))["replay_id"])' "$ROOT/runtime/telemetry/loaded.json")"
+count_errors() {
+  curl -sG "${TEMPO_URL:-http://127.0.0.1:3200}/api/search" --data-urlencode "limit=500" \
+    --data-urlencode "q={resource.cha_bagan.replay_id=\"$RID\" && status=error}" \
+    --data-urlencode "start=$(( $(date +%s) - 7200 ))" --data-urlencode "end=$(( $(date +%s) + 60 ))" |
+    "${PY[@]}" -c 'import json,sys; print(len(json.load(sys.stdin).get("traces") or []))' 2>/dev/null || echo 0
+}
+prev=-1 n=0
+for _ in $(seq 1 12); do
+  sleep 10; n="$(count_errors)"
+  [ "$n" -gt 0 ] && [ "$n" = "$prev" ] && break
+  prev="$n"
+done
+[ "$n" -gt 0 ] && [ "$n" = "$prev" ] || { echo "Tempo did not settle on replay $RID error traces in 120 s (last count $n)" >&2; exit 1; }
+echo "loaded $NAME (replay $RID, $n error traces searchable)"

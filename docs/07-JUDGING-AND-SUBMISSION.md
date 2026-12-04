@@ -13,3 +13,19 @@ Q&A prepare: why edge not caller? why 0.7× vs 7×? why both windows? reset/gap 
 - Verify separate official rulebook (not in repo) and official clarifications. Email phitron.contest.support@gmail.com with subject `[AI Builders Hackathon 2026] Query - [Your Team Name]` only if unresolved after reading. Do not assert approval of all AI-agent use without checking rulebook. No credentials committed; `.env.example` placeholders.
 
 Final checklist: clean setup tested; all requirements/scenarios evidence or limitations; real LLM demonstrated; real Collector and all three backends; active LB test; restart persistence; five ADRs and C4 diagrams; tests and results; README; source attribution; team can explain; final commit hash; form submitted before deadline; no post-freeze changes.
+
+### Final checklist status (issue #6, gate commit `3010483`, 2026-12-04 UTC; details in `PROGRESS.md`)
+- [x] Clean setup tested: Linux fresh clone (`artifacts/evidence/clean-setup/`). **Limitation:** Windows Git Bash run pending a teammate.
+- [x] Requirement/scenario evidence or limitations: `PROGRESS.md` (16/17 VERIFIED; R14 IMPLEMENTED, not tested; scenarios TESTED with gaps listed).
+- [x] Real LLM demonstrated: `cli llm-smoke --adapter llm`, provider chain in README. Re-run it at the demo station.
+- [x] Real Collector and all three backends: `tests/contract` 6/6 live; `artifacts/evidence/tempo-aging/` (6/6 at T+30/T+35 min).
+- [x] Active LB test: `scripts/kill-api.sh 2` removal_s=1.4; chaos 9 passed (`artifacts/evidence/issue6-gates/gates.txt`).
+- [x] Restart persistence: `artifacts/evidence/restart-persistence/manifest.json` 7/7.
+- [x] Five ADRs (`docs/adr/001`–`005`) and C4 context/container (`docs/c4/`).
+- [x] Tests and results: `artifacts/evidence/issue6-gates/gates.txt`.
+- [x] README (setup, config, startup, roles, reset, AI, dependencies, attribution, limitations).
+- [x] Source attribution: README and `reference/official/SOURCE_COMMIT`.
+- [ ] Team can explain: rehearsal is the team's.
+- [ ] Final commit hash and freeze time: leader decision; not declared.
+- [ ] Form submitted before deadline: leader only.
+- [ ] No post-freeze changes: applies after the leader declares freeze.

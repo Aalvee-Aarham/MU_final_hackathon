@@ -14,8 +14,9 @@ ACTIVE = ("EXECUTING", "VERIFYING")
 
 
 class PlatformStatus:
-    def __init__(self, store: TransactionalStore, clock: Clock, plant: Plant | None, telemetry: Any = None,
-                 llm: Any = None) -> None:
+    def __init__(
+        self, store: TransactionalStore, clock: Clock, plant: Plant | None, telemetry: Any = None, llm: Any = None
+    ) -> None:
         self.store, self.clock, self.plant, self.telemetry = store, clock, plant, telemetry
         self.llm = llm  # callable -> reasoning chain description (composition root); None = not configured
 
@@ -29,8 +30,12 @@ class PlatformStatus:
             if out["telemetry"]["degraded"]:
                 out["degraded"].append(out["telemetry"]["label"])
         chain = self.llm() if self.llm else []
-        out["llm"] = {"chain": chain, "label": "LLM provider chain with rotating key pools; rules adapter as the "
-                      "labelled fallback" if chain else "no LLM configured: rules adapter only (labelled)"}
+        out["llm"] = {
+            "chain": chain,
+            "label": "LLM provider chain with rotating key pools; rules adapter as the labelled fallback"
+            if chain
+            else "no LLM configured: rules adapter only (labelled)",
+        }
         if not chain:
             out["degraded"].append("no LLM configured: attribution uses the rules adapter (not an AI demonstration)")
         try:

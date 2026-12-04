@@ -33,10 +33,13 @@ def _cause_summary(doc: Mapping[str, Any]) -> dict[str, Any] | None:
         certainty = "declined (candidate for review)" if last.get("declined") else "proposed"
     if not c:
         return {"certainty": "declined"} if att.get("declined") else None
-    return {"certainty": certainty, "change_ref": c.get("change_ref") or (c.get("changes") or [{}])[0].get("commit"),
-            "target": c.get("target_label") or "/".join(x for x in ((c.get("target") or {}).get("kind"),
-                                                                     (c.get("target") or {}).get("name")) if x),
-            "mechanism": c.get("mechanism")}
+    return {
+        "certainty": certainty,
+        "change_ref": c.get("change_ref") or (c.get("changes") or [{}])[0].get("commit"),
+        "target": c.get("target_label")
+        or "/".join(x for x in ((c.get("target") or {}).get("kind"), (c.get("target") or {}).get("name")) if x),
+        "mechanism": c.get("mechanism"),
+    }
 
 
 class Queries:

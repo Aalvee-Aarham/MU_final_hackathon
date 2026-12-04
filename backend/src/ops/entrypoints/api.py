@@ -155,8 +155,7 @@ def datasets(fixtures: str = Query("official")) -> dict:
     found += [p.name[9] for p in sorted(root.glob("scenario-?.compact.json"))]
     found += [f"advanced/{p.name[9]}" for p in sorted((root / "advanced").glob("scenario-?.json"))]
     found += [f"advanced/variants/{p.stem}" for p in sorted((root / "advanced" / "variants").glob("*.json"))]
-    return {"fixtures": fixtures, "fixture_sets": paths.fixture_sets(), "datasets": found,
-            "titles": _titles(str(root))}
+    return {"fixtures": fixtures, "fixture_sets": paths.fixture_sets(), "datasets": found, "titles": _titles(str(root))}
 
 
 @functools.lru_cache(maxsize=8)
