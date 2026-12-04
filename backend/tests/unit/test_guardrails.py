@@ -300,6 +300,63 @@ def test_read_tool_with_unbounded_range_is_rejected_by_tool_layer():
     assert isinstance(out, Rejection) and out.layer == "tool" and "range" in out.reason
 
 
+MCP_TOOL = "mcp:catalog:get_service"
+POLICY_MCP = GuardrailPolicy(
+    POLICY.read_tools | {MCP_TOOL},
+    POLICY.propose_tools,
+    POLICY.write_tools,
+    POLICY.plan_actions,
+    POLICY.ladder_levels,
+    POLICY.max_query_range_minutes,
+    POLICY.max_results,
+    POLICY.budgets,
+)
+
+
+def _mcp(params, **over):
+    return step(step="tool_call", tool=over.pop("tool", MCP_TOOL), args=_tool_args(params=params, **over))
+
+
+def test_allowlisted_mcp_tool_with_bounded_params_passes():
+    out = validate_step(_mcp([{"name": "name", "value": "payments-api"}]), scope(), POLICY_MCP, budget(), now=1.0)
+    assert isinstance(out, ValidStep)
+
+
+def test_mcp_tool_not_in_the_allowlist_is_rejected_by_tool_layer():
+    raw = _mcp([{"name": "pod", "value": "x"}], tool="mcp:catalog:restart_pod")
+    out = validate_step(raw, scope(), POLICY_MCP, budget(), now=1.0)
+    assert isinstance(out, Rejection) and out.layer == "tool" and "allowlist" in out.reason
+
+
+@pytest.mark.parametrize(
+    ("params", "why"),
+    [
+        ([{"name": "query", "value": "x" * 501}], "500"),
+        ([{"name": f"p{i}", "value": "v"} for i in range(11)], "10"),
+        ([{"name": "a b", "value": "v"}, {"name": "a b", "value": "w"}], "name"),
+        ([{"name": "q", "value": "1"}, {"name": "q", "value": "2"}], "twice"),
+    ],
+)
+def test_mcp_params_are_bounded(params, why):
+    out = validate_step(_mcp(params), scope(), POLICY_MCP, budget(), now=1.0)
+    assert isinstance(out, Rejection) and out.layer == "tool" and why in out.reason
+
+
+def test_mcp_tool_takes_params_only():
+    out = validate_step(_mcp([], selector="up"), scope(), POLICY_MCP, budget(), now=1.0)
+    assert isinstance(out, Rejection) and out.layer == "tool" and "params" in out.reason
+
+
+def test_params_are_only_for_mcp_tools():
+    raw = step(
+        step="tool_call",
+        tool="get_trace",
+        args=_tool_args(trace_id="tr-1", params=[{"name": "x", "value": "y"}]),
+    )
+    out = validate_step(raw, scope(), POLICY_MCP, budget(), now=1.0)
+    assert isinstance(out, Rejection) and out.layer == "tool" and "params" in out.reason
+
+
 def test_shell_tool_is_rejected_by_tool_layer():
     out = validate_step(
         step(step="tool_call", tool="shell", args=_tool_args(selector="rm -rf /")), scope(), POLICY, budget(), now=1.0

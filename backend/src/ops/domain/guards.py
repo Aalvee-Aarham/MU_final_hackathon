@@ -68,6 +68,7 @@ class GuardContext:
     executed_digests: Mapping[str, str]  # action digest -> idempotency key already used for it
     approvals: Sequence[Approval]
     policy: Policy
+    shadow: bool = False  # shadow mode (roadmap #4): shared control flag, read from the store like the kill switch
 
 
 def _mmss(td: timedelta) -> str:
@@ -364,6 +365,21 @@ def autonomy(ctx: GuardContext) -> GuardResult:
     )
 
 
+def shadow_mode(ctx: GuardContext) -> GuardResult:
+    """Shadow mode: everything runs (investigation, proposals, plans, human decisions) except the effect. Teams use it
+    to compare the agent with what humans did before letting it touch anything."""
+    a = ctx.action
+    detail = {"would_run": a.rung, "target": f"{a.target.kind}/{a.target.name}", "plan_digest": ctx.plan_digest}
+    if ctx.shadow:
+        return GuardResult(
+            "shadow_mode",
+            REFUSE,
+            "shadow mode is on: the platform records what it would do and applies nothing",
+            detail=detail,
+        )
+    return GuardResult("shadow_mode", PASS, "shadow mode is off", detail=detail)
+
+
 def approval(ctx: GuardContext, prior: Sequence[GuardResult]) -> GuardResult:
     needed = [r for r in prior if r.outcome == NEEDS_APPROVAL]
     if not needed:
@@ -411,6 +427,7 @@ GUARDS: Mapping[str, Callable[[GuardContext], GuardResult]] = {
     "idempotency": idempotency,
     "blast_radius": blast_radius,
     "autonomy": autonomy,
+    "shadow_mode": shadow_mode,
 }
 
 

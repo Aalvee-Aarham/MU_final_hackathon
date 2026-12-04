@@ -1,0 +1,5 @@
+{"case_id": "syn-1", "abstain": false, "answer": {"component": "ledger-service", "reason": "pool_limit", "time": "2026-12-03T02:00:20+06:00"}}
+{"case_id": "syn-2", "abstain": false, "answer": {"component": "kyc-service", "reason": "oom", "time": "2026-12-03T03:00:00+06:00"}}
+{"case_id": "syn-3", "abstain": true, "answer": {"component": null, "reason": null, "time": null}}
+{"case_id": "syn-4", "abstain": true, "answer": {"component": null, "reason": null, "time": null}}
+{"case_id": "syn-5", "abstain": false, "answer": {"component": "payments-api", "reason": "bad_flag", "time": "2026-12-03T05:10:00+06:00"}}

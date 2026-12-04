@@ -208,6 +208,7 @@ def _attribution_run(dataset: str, adapter_name: str, run_id: str, source: str |
             budget=composition.budget_ledger(),
             fallback=fallback,
             max_attempts=composition.max_attempts(),
+            external=composition.mcp_tools(),
         )
     else:
         run = attribute(
@@ -426,9 +427,69 @@ def cmd_expire_approvals(args: argparse.Namespace) -> int:
     return _durable(run)
 
 
+def cmd_mcp(args: argparse.Namespace) -> int:
+    """List the MCP tools the agent may use (allowlist x server x annotations); optionally call one."""
+    box = composition.mcp_tools()
+    if box is None:
+        print("MCP: no server configured (config/adapters.yaml mcp.servers) or CHABAGAN_MCP=off")
+        return 1
+    specs = box.discover()
+    for name, spec in sorted(specs.items()):
+        print(f"  OFFERED  {name}  params={spec['params']} required={spec['required']}")
+    for why in box.problems:
+        print(f"  NOT OFFERED  {why}")
+    if args.call:
+        params = dict(kv.split("=", 1) for kv in args.param or [])
+        try:
+            print(f"--- {args.call} {params} (untrusted text; the agent sees it only in an <untrusted> block)")
+            print(box.call(args.call, params))
+        except Exception as exc:  # noqa: BLE001 - shown, not raised
+            print(f"REFUSED/FAILED: {exc}")
+            return 2
+    return 0 if specs else 1
+
+
+def cmd_topology(args: argparse.Namespace) -> int:
+    """Derive service call edges from a dataset's trace spans and compare with config/topology.yaml (read-only)."""
+    from ops.adapters import config_yaml
+    from ops.adapters.fixture import datasets
+    from ops.domain import topology_import as ti
+
+    topo = config_yaml.load("topology")
+    known = {s["id"] for s in topo.get("services") or []}
+    spans = [
+        {k: s.get(k) for k in ("id", "span_id", "parent_span_id", "service", "kind", "peer")}
+        for s in datasets.load(args.dataset).spans
+    ]
+    found = ti.derive(spans, known)
+    d = ti.diff(topo.get("edges") or [], found)
+    print(f"{args.dataset}: {found['spans']} spans, status={found['status']}")
+    for key, label in (("confirmed", "CONFIRMED"), ("new", "NEW")):
+        for e in d[key]:
+            print(
+                f"  {label:<13} {e['caller']} -> {e['callee']}  x{e['observations']} via {'+'.join(e['via'])}"
+                f"  evidence {', '.join(e['evidence'])}"
+            )
+    for caller, callee in d["not_observed"]:
+        print(f"  NOT OBSERVED  {caller} -> {callee}  (no span supports it in this sample)")
+    for u in d["unknown_peers"]:
+        print(f"  UNKNOWN PEER  {u['caller']} -> {u['peer']}  x{u['observations']} (matches no known service)")
+    if d["new"]:
+        print("\n" + ti.proposed_yaml(d))
+    print(d["note"])
+    return 0 if found["status"] == "ok" else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="ops.entrypoints.cli")
     sub = ap.add_subparsers(dest="cmd", required=True)
+    tp = sub.add_parser("topology", help="derive service call edges from a dataset's traces; diff vs topology.yaml")
+    tp.add_argument("dataset")
+    tp.set_defaults(fn=cmd_topology)
+    m = sub.add_parser("mcp", help="MCP read tools: what the agent may use; --call to try one")
+    m.add_argument("--call", help="mcp:<server>:<tool>")
+    m.add_argument("--param", action="append", help="name=value (repeatable)")
+    m.set_defaults(fn=cmd_mcp)
     s = sub.add_parser("llm-smoke", help="one schema-locked step against the configured LLM")
     s.add_argument("--adapter", choices=["llm", "rules", "fault"], default=None)
     s.set_defaults(fn=cmd_llm_smoke)

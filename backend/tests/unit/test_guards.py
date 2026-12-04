@@ -223,6 +223,19 @@ def test_unknown_reversibility_or_missing_evidence_blocks_automatic_execution():
     assert "no evidence" in by_guard(ctx_for(cand, autonomy="L3"))["autonomy"].reason
 
 
+def test_shadow_mode_refuses_every_effect_even_when_approved():
+    ctx = approve(ctx_for(ff.candidate([change(10)])))
+    assert guards.combine(guards.evaluate(ctx)) == "ALLOWED"
+    shadow = replace(ctx, shadow=True)
+    r = by_guard(shadow)["shadow_mode"]
+    assert r.outcome == "REFUSE" and "shadow" in r.reason and r.detail["would_run"] == ctx.action.rung
+    assert guards.combine(guards.evaluate(shadow)) == "REFUSED"  # no approval can override it
+
+
+def test_shadow_mode_off_passes():
+    assert by_guard(ctx_for(ff.candidate([change(120)])))["shadow_mode"].outcome == "PASS"
+
+
 # ---- approval and combination -------------------------------------------------------------------------------------
 
 

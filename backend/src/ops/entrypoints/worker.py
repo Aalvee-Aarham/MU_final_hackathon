@@ -54,7 +54,10 @@ def main(argv: list[str] | None = None) -> int:
     except DomainError as exc:
         log.error("worker cannot start: %s", exc.message, extra={"fields": {"detail": exc.detail}})
         return 3
-    executor = bootstrap.build_worker(services, owner, telemetry)
+    from ops.entrypoints import composition
+
+    git, controller = composition.gitops()
+    executor = bootstrap.build_worker(services, owner, telemetry, git=git, controller=controller)
     if args.drain:
         executor.beat()
         handled = executor.drain()

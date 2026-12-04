@@ -36,7 +36,7 @@ CAPABILITIES: Mapping[str, frozenset[str]] = {
     "close": frozenset({"sre"}),
     "reopen": frozenset({"sre", "platform"}),
     "observe_change": frozenset({"system", "agent"}),
-    "start_run": frozenset({"sre", "platform"}),
+    "start_run": frozenset({"sre", "platform", "system"}),  # system: an authenticated alert webhook (roadmap #1)
 }
 
 

@@ -30,7 +30,7 @@ from ops.domain.ports import Clock, Transaction, TransactionalStore
 
 SEVERITIES = ("SEV-1", "SEV-2", "SEV-3", "UNATTRIBUTED")
 CONTROL_STREAM = "control:global"
-CONTROL_FLAGS = ("agent_runaway", "llm_slow_ms")
+CONTROL_FLAGS = ("agent_runaway", "llm_slow_ms", "shadow_mode")
 _NOT_RECORDED = frozenset({"VALIDATION_ERROR", "NOT_FOUND", "DEGRADED_DEPENDENCY"})
 
 
@@ -340,6 +340,10 @@ class CommandService:
             return False
         return bool((row.get("value") or {}).get("on"))
 
+    def _shadow(self, tx: Transaction) -> bool:
+        row = tx.read_control("shadow_mode")
+        return bool(row and (row.get("value") or {}).get("value") is True)
+
     def _guard_context(
         self, tx: Transaction, state: Mapping[str, Any], plan: Plan, action_id: str, quota_remaining: int | None = None
     ) -> guards.GuardContext:
@@ -367,6 +371,7 @@ class CommandService:
             controllers=facts.controllers(ctx),
             sync_windows=facts.sync_windows(ctx),
             kill_switch=self._kill_switch(tx),
+            shadow=self._shadow(tx),
             autonomy=state["autonomy"],
             quota_remaining=quota_remaining,
             executed_digests=executed,
@@ -1463,6 +1468,8 @@ class CommandService:
                 raise _bad(f"flag must be one of {CONTROL_FLAGS}")
             if "value" not in cmd:
                 raise _bad("field 'value' is required")
+            if flag == "shadow_mode" and not isinstance(cmd["value"], bool):
+                raise _bad("shadow_mode takes true or false")
             cap.require(actor, "control_flags")
             key, value, ev_type = flag, {"value": cmd["value"], "by": actor.id}, "control_flag_changed"
         for _attempt in range(3):

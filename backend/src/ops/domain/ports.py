@@ -62,6 +62,12 @@ class GitOps(Protocol):
     def seed(self, history: Sequence[Record]) -> None: ...  # build the repository from stored history, once
 
 
+class ControllerStatus(Protocol):
+    """A GitOps controller's view of the desired-state repo (Argo CD): {"sync", "revision", "health"}. Read-only."""
+
+    def status(self) -> Record: ...
+
+
 class Telemetry(Protocol):
     """Self-observability (R13): spans and metrics for every stage, tool, action and saga step."""
 
@@ -71,6 +77,14 @@ class Telemetry(Protocol):
 
 class Reasoning(Protocol):
     def step(self, context: Record) -> str: ...  # raw model text; the application validates it (plan.md §10.3)
+
+
+class ExternalReadTools(Protocol):
+    """Read tools on outside servers (MCP). `discover` returns name -> {"params": {arg: type}, "required": [...]}
+    for tools the adapter will run; `call` returns raw text, which the core treats as untrusted data."""
+
+    def discover(self) -> Mapping[str, Record]: ...
+    def call(self, name: str, args: Mapping[str, Any]) -> str: ...
 
 
 class Notification(Protocol):

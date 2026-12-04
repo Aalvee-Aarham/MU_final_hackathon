@@ -1,5 +1,6 @@
 # Safety chain, ladder, autonomy and budgets (plan.md §8.6, §10, D9). Enforced by code, never by a prompt.
-guards: [human_recency, emergency, self_heal_ownership, sync_window, idempotency, blast_radius, autonomy, approval]
+guards: [shadow_mode, human_recency, emergency, self_heal_ownership, sync_window, idempotency, blast_radius, autonomy,
+         approval]   # shadow_mode: REFUSE every effect while the shared shadow_mode control flag is on (roadmap #4)
 human_recency: { minutes: 30, inclusive: true, unknown_principal: hold }
 emergency: { pattern: "^EMERGENCY-", change_record_field: change_record }
 blast_radius: { auto_cap_routes: 1, hard_cap_services: 3 }
@@ -70,7 +71,11 @@ verification: { hold_margin_minutes: 2, max_replans: 2 }
 # R16 tool guard (stream 2): allowlist only; anything else is refused before execution. Writes need dry_run +
 # idempotency_key and are proposals dispatched through IncidentCommand; the model never writes state.
 tools:
-  read: [query_metrics, query_logs, get_trace, list_changes, get_revision]
+  read: [query_metrics, query_logs, get_trace, list_changes, get_revision,
+         # MCP read tools (roadmap #6): each external tool is named here as mcp:<server>:<tool>; servers live in
+         # adapters.yaml. Output is untrusted context, never citable evidence. demo-catalog's restart_pod is
+         # deliberately absent (and the client refuses tools a server marks destructive anyway).
+         "mcp:demo-catalog:list_services", "mcp:demo-catalog:get_service", "mcp:demo-catalog:query_prometheus"]
   propose: [propose_attribution, propose_plan, ask_operator]
   write: [open_revert_pr, apply_simulated_action]
   plan_actions: [patch_field, open_revert_pr, apply_simulated_action, retry_with_backoff, refresh, circuit_break,

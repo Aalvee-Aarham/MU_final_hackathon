@@ -1,0 +1,8 @@
+# Slack user ID -> CHA-BAGAN human identity for chat approvals (roadmap #2). A Slack user not listed here can do
+# nothing. The mapped identity goes through the same capability matrix as the UI (a mesh plan still needs platform).
+slack:
+  users:
+    U0ALICE: { user: alice.sre, role: sre }
+    U0RAHIM: { user: rahim.platform, role: platform }
+    U0NADIA: { user: nadia.owner, role: owner }
+    U0FARID: { user: farid.manager, role: manager }

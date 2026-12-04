@@ -27,7 +27,7 @@ from ops.adapters.fixture import advanced, compact
 from ops.adapters.otel import Telemetry
 from ops.application import observe
 from ops.domain.errors import HTTP_STATUS, DomainError
-from ops.entrypoints import bootstrap, insights, routes
+from ops.entrypoints import bootstrap, insights, integrations, routes
 
 INSTANCE_ID = os.environ.get("INSTANCE_ID", "api-local")
 TELEMETRY = Telemetry("cha-bagan-ops-api", INSTANCE_ID)
@@ -106,6 +106,7 @@ def readyz() -> JSONResponse:
 
 app.include_router(routes.router)
 app.include_router(insights.router)
+app.include_router(integrations.router)
 
 
 CONFIG_EDITORS = ("sre", "platform")  # plan.md §7.4: the roles that tune policy; the agent never edits config

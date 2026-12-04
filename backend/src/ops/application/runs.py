@@ -31,7 +31,16 @@ class RunService:
     def __init__(self, store: TransactionalStore, clock: Clock, load: DatasetLoader) -> None:
         self.store, self.clock, self.load = store, clock, load
 
-    def start(self, body: Mapping[str, Any], actor: Actor) -> dict[str, Any]:
+    def start(
+        self,
+        body: Mapping[str, Any],
+        actor: Actor,
+        *,
+        trigger: Mapping[str, Any] | None = None,
+        claim: str | None = None,
+    ) -> dict[str, Any]:
+        """`claim` (e.g. an alert's fingerprint and start) is appended as stream `claim` in the same transaction as
+        the run, so a redelivery raises ConcurrencyConflict and starts nothing; `trigger` is stored on the run."""
         source, dataset = body.get("source"), body.get("dataset")
         if source not in ("fixture", "live"):
             raise DomainError("VALIDATION_ERROR", "source must be fixture or live")
@@ -71,9 +80,17 @@ class RunService:
             "actor": actor.id,
             "role": actor.role,
             "occurred_at": now,
-            "payload": {"dataset": dataset, **run, "request_rows": len(rows)},
+            "payload": {
+                "dataset": dataset,
+                **run,
+                "request_rows": len(rows),
+                **({"trigger": dict(trigger)} if trigger else {}),
+            },
         }
         with self.store.transaction() as tx:
+            if claim:
+                received = {**event, "event_id": str(uuid.uuid4()), "type": "alert_received"}
+                tx.append(claim, 0, [{**received, "payload": {"run_id": run_id, **dict(trigger or {})}}])
             tx.store_run(run, rows)
             tx.append(
                 f"run:{run_id}",

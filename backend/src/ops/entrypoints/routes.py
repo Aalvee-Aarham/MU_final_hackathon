@@ -127,7 +127,7 @@ class KillSwitchBody(_Body):
 
 
 class FlagBody(_Body):
-    flag: Literal["agent_runaway", "llm_slow_ms"]
+    flag: Literal["agent_runaway", "llm_slow_ms", "shadow_mode"]
     value: bool | int
 
 
@@ -185,7 +185,7 @@ def get_control(actor: DemoActor) -> dict:
     cap.require(actor, "read")
     svc = bootstrap.get()
     with svc.store.transaction() as tx:
-        rows = {k: tx.read_control(k) for k in ("kill_switch", "agent_runaway", "llm_slow_ms")}
+        rows = {k: tx.read_control(k) for k in ("kill_switch", "agent_runaway", "llm_slow_ms", "shadow_mode")}
     return {
         "control": rows,
         "policy": {

@@ -1,0 +1,9 @@
+# Alert -> run routing for POST /integrations/alertmanager (roadmap #1). Labelled DEMO: live runs are not wired yet,
+# so a firing alert replays the recorded dataset its labels route to. Each route matches labels exactly; first match
+# wins; an alert matching nothing is answered "unrouted" and starts nothing. Only the webhook entrypoint reads this
+# file; the domain never sees dataset names.
+routes:
+  - match: { alertname: PaymentsApiErrorBudgetBurn, service: payments-api }
+    dataset: corrected/A
+  - match: { alertname: LedgerUpstreamOverflow }
+    dataset: advanced/I

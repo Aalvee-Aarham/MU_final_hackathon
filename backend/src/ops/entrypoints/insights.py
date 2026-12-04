@@ -1,5 +1,5 @@
-"""Read-side views built from the event log (plan.md §13): run list, Decision Diff, calibration (R14), PIR and the
-evidence-drawer re-run (R9). Nothing here writes state or decides anything; every number has its denominator."""
+"""Read-side views built from the event log (plan.md §13): run list, Decision Diff, calibration (R14), PIR, the
+blameless postmortem draft (Markdown) and the evidence-drawer re-run (R9). Nothing here writes state or decides anything; every number has its denominator."""
 
 from __future__ import annotations
 
@@ -8,8 +8,10 @@ from collections import Counter
 from typing import Any
 
 from fastapi import APIRouter, Query
+from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel
 
+from ops.application import postmortem
 from ops.domain import capabilities as cap
 from ops.domain.errors import DomainError
 from ops.entrypoints import bootstrap, composition
@@ -221,6 +223,50 @@ def calibration(actor: DemoActor) -> dict:
     }
 
 
+@router.get("/shadow/report")
+def shadow_report(actor: DemoActor) -> dict:
+    """Shadow mode scorecard (roadmap #4): the agent's proposals against the recorded human verdicts (the calibration
+    numbers, with denominators), plus every action the platform would have run but did not."""
+    cap.require(actor, "read")
+    svc = bootstrap.get()
+    with svc.store.transaction() as tx:
+        row = tx.read_control("shadow_mode")
+    cal = calibration(actor)
+    would = []
+    for r in svc.store.incidents({"limit": 500, "offset": 0}):
+        for e in svc.store.events(f"incident:{r['incident_id']}"):
+            p = e["payload"]
+            blocks = [
+                g
+                for g in ((p.get("guard_results") or [{}])[0].get("results") or [])
+                + list((p.get("receipt") or {}).get("blocking") or [])
+                if g.get("guard") == "shadow_mode" and g.get("outcome") == "REFUSE"
+            ]
+            if blocks:
+                d = blocks[0].get("detail") or {}
+                would.append(
+                    {
+                        "incident_id": r["incident_id"],
+                        "at": e["occurred_at"],
+                        "stage": e["type"],
+                        "rung": d.get("would_run"),
+                        "target": d.get("target"),
+                        "plan_digest": d.get("plan_digest"),
+                        "applied": False,
+                    }
+                )
+    value = (row or {}).get("value") or {}
+    return {
+        "shadow_mode": {"on": value.get("value") is True, "by": value.get("by"), "at": value.get("at")},
+        "label": "local shadow evaluation from recorded events; not an official accuracy figure",
+        "agreement": cal["attribution_precision"],
+        "correction_rate": cal["correction_rate"],
+        "abstention_upheld": cal["abstention_upheld"],
+        "evidence_path_validity": cal["evidence_path_validity"],
+        "would_have_run": would,
+    }
+
+
 @router.get("/incidents/{incident_id}/pir")
 def pir(incident_id: str, actor: DemoActor) -> dict:
     """Post-incident review assembled from the event log only (R14)."""
@@ -259,6 +305,18 @@ def pir(incident_id: str, actor: DemoActor) -> dict:
         "lessons": [p for p in [_payload(events, "human_corrected")] if p],
         "label": "generated from recorded events; no free text invented",
     }
+
+
+@router.get("/incidents/{incident_id}/postmortem", response_class=PlainTextResponse)
+def postmortem_draft(incident_id: str, actor: DemoActor) -> PlainTextResponse:
+    """Blameless postmortem draft (Markdown) from the event log only; unknowns are [TBD] and listed as open questions."""
+    cap.require(actor, "read")
+    events = _events(incident_id)
+    doc = bootstrap.get().queries.incident(incident_id)
+    svc = composition.directory().services.get(doc.get("service") or "")
+    return PlainTextResponse(
+        postmortem.render(doc, events, owner=svc.owner if svc else None), media_type="text/markdown; charset=utf-8"
+    )
 
 
 class RerunBody(BaseModel):

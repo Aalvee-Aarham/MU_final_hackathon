@@ -173,7 +173,10 @@ def attribute(
     ctx = build_context(case, flagged=pattern_hits, corrections=corrections, budget=budget.remaining(clock()))
     ctx["question_hint"] = propose(case, None, adapter="analyzer", ai=False).question
     ctx["task"] = ATTRIBUTOR_TASK
-    ctx.update(extra_context or {})
+    extra = dict(extra_context or {})
+    # extra untrusted blocks (external tool output) are appended; they must never replace the case's own evidence text
+    ctx["untrusted"] = list(ctx.get("untrusted") or []) + list(extra.pop("untrusted", None) or [])
+    ctx.update(extra)
     ctx_digest = _digest(ctx)
     killed = False
     adapter = getattr(reasoning, "name", type(reasoning).__name__)

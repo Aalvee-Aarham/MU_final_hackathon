@@ -10,3 +10,23 @@ endpoints:
   loki: http://127.0.0.1:3100
   tempo: http://127.0.0.1:3200
   otlp: http://127.0.0.1:4318
+# Git-native remediation target (roadmap #3). local = one bare repo per incident under runtime/gitops (default, no
+# network). github = PRs on a real repository whose main already holds the desired-state files (never seeded or
+# rewritten; merge through the PR API, pinned to the reviewed head, never forced). argocd.url set = "synced" only
+# when Argo CD reports the merge SHA Synced (else the simulated controller). Tokens: the env vars named here.
+gitops:
+  provider: local       # local | github
+  github: { repo: your-org/infra-mesh, base: main, token_env: GITHUB_TOKEN }
+  argocd: { url: "", app: infra-mesh, token_env: ARGOCD_TOKEN }
+# External read tools over the Model Context Protocol (roadmap #6). The allowlist is policy.yaml tools.read
+# (mcp:<server>:<tool>); a server listed here but not allowlisted exposes nothing. "{python}" = this interpreter.
+mcp:
+  timeout_seconds: 15
+  servers:
+    demo-catalog:       # local stdio demo server (labelled); stands in for a Grafana / Kubernetes MCP server
+      transport: stdio
+      command: ["{python}", "-m", "ops.adapters.mcp.demo_server"]
+    # grafana:          # e.g. mcp-grafana in streamable-HTTP mode; then allowlist mcp:grafana:query_prometheus
+    #   transport: http
+    #   url: http://127.0.0.1:8000/mcp
+    #   headers_env: { Authorization: GRAFANA_MCP_AUTHORIZATION }   # header -> env var holding its value

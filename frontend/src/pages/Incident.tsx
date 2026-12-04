@@ -678,7 +678,24 @@ function PirTab({ id }: { id: string }) {
           </tbody></table>
           <h3>{t("Timeline")}</h3>
           <ol className="timeline">{(p.timeline ?? []).map((e: Rec, i: number) => <li key={i}><Time iso={e.at} /> <code>{e.type}</code> <small>{e.actor}</small>{e.to && <> → <Badge kind={e.to}>{e.to}</Badge></>}</li>)}</ol>
+          <PostmortemDraft id={id} />
         </section>)}
     </Pending>
+  );
+}
+
+/** Blameless postmortem draft (Markdown) from GET /incidents/{id}/postmortem; [TBD] marks what the log cannot support. */
+function PostmortemDraft({ id }: { id: string }) {
+  const { t } = useSession();
+  const [copied, setCopied] = useState(false);
+  return (
+    <details><summary><strong>{t("Postmortem draft (Markdown)")}</strong> <small className="muted">· {t("blameless, from the event log; [TBD] = for the review meeting")}</small></summary>
+      <Pending<string> path={`/incidents/${encodeURIComponent(id)}/postmortem`} what={t("Postmortem draft")}>
+        {(md) => (<>
+          <button onClick={() => navigator.clipboard.writeText(md).then(() => setCopied(true))}>{copied ? t("Copied") : t("Copy Markdown")}</button>
+          <pre style={{ whiteSpace: "pre-wrap", overflowX: "auto" }}>{md}</pre>
+        </>)}
+      </Pending>
+    </details>
   );
 }

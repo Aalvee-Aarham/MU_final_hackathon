@@ -290,6 +290,7 @@ class Pipeline:
             corrections=corrections,
             max_attempts=composition.max_attempts(),
             kill_switch=self._kill_switch,
+            external=composition.mcp_tools(),
         )
         p = run.proposal
         stream = f"incident:{incident_id}"

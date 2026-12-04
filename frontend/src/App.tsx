@@ -7,6 +7,7 @@ import { Command } from "./pages/Command";
 import { Overview } from "./pages/Overview";
 import { IncidentDetail, Inbox } from "./pages/Incident";
 import { AgentPage } from "./pages/AgentPage";
+import { ChatPage } from "./pages/Chat";
 import { Learn, Platform, SloConfig } from "./pages/Other";
 import { makeSession, PAGE_ICON, PAGE_LABEL, PAGES, ROLES, SessionCtx, store, useSession, type Lang, type Page, type Role } from "./session";
 import { Badge, useSend } from "./ui";
@@ -81,6 +82,7 @@ export function App() {
           {page === "slo" && <SloConfig dataset={dataset} fixtures={fixtures} />}
           {page === "platform" && <Platform />}
           {page === "learn" && <Learn />}
+          {page === "chat" && <ChatPage />}
           {!known && <p>{t("Unknown page.")} <a href="#home">{t("Go to Command center")}</a></p>}
         </main>
       </div>
@@ -130,6 +132,23 @@ function StatusStrip() {
               <button className="danger" onClick={flipNow}>{killOn ? t("Yes, turn off") : t("Yes, stop all")}</button>
               <button onClick={() => setArm(false)}>{t("Cancel")}</button></span>}
       </span>
+      <ShadowPill />
     </div>
+  );
+}
+
+/** Shadow mode (roadmap #4): the agent proposes and humans decide as usual, but no effect is applied anywhere. */
+function ShadowPill() {
+  const { t, can, why } = useSession();
+  const ctl = useQuery({ queryKey: ["/control"], queryFn: () => getJson<Rec>("/control"), retry: false, refetchInterval: 4000 });
+  const flip = useSend("/control/flags", ["/control", "/platform/status"]);
+  const on = ctl.data?.data?.control?.shadow_mode?.value?.value === true;
+  return (
+    <span className={`pill ${on ? "warn" : ""}`} title={t("Shadow mode: investigate and propose, never apply. See GET /shadow/report.")}>
+      {t("Shadow")} {on ? <Badge kind="ON">{t("ON")}</Badge> : t("off")}
+      {!can("control") ? <small title={why("control")}>🔒</small>
+        : <button onClick={() => flip.mutate({ body: { flag: "shadow_mode", value: !on } })} disabled={flip.isPending || ctl.isError}>
+            {on ? t("turn off") : t("turn on")}</button>}
+    </span>
   );
 }

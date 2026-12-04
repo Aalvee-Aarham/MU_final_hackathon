@@ -29,7 +29,7 @@ the worker runs Observe (SLO math), Correlate (metrics, logs, spans, changes as 
 schema-locked step from the LLM chain: Groq `qwen/qwen3.8-27b` → Groq `openai/gpt-oss-120b` → Gemini
 `gemini-3.5-flash`, rotating key pools, then the labelled rules adapter), validated by five guardrail layers in code. It
 opens the incident as `system` and the agent can only *propose*. A human confirms or corrects the cause, proposes a plan
-(ladder + 8 guards), the right role approves the exact digest, an idempotent execute queues the action, the worker
+(ladder + 9 guards), the right role approves the exact digest, an idempotent execute queues the action, the worker
 re-checks every guard, applies it (simulated plant or Git PR saga), verifies cause-removed / symptom-resolved / hold
 separately, and only a human closes.
 
@@ -44,16 +44,34 @@ New to the UI? `docs/DEMO-SCRIPT.md` is a 3-minute click path. A locked button o
 act; after **Run**, a banner opens the new incident. `tools/ui-walkthrough/walkthrough.cjs` drives the same UI in
 headless Chrome for every scenario and writes screenshots + `manifest.json` to `artifacts/evidence/ui-walkthrough/`.
 
+## Integrations and operator features
+
+Built after a review of production AI-SRE tools (HolmesGPT, K8sGPT, Keep, Aurora and others). Each one sits behind an
+existing port and keeps the same rules: the agent only proposes, humans approve, code enforces. Items marked **demo**
+are labelled as such in the API and UI.
+
+| Feature | How to use it | Status |
+|---|---|---|
+| **MCP read tools** for the agent | `config/adapters.yaml` `mcp.servers` + an allowlist entry `mcp:<server>:<tool>` in `policy.yaml` `tools.read`. `uv run python -m ops.entrypoints.cli mcp --call mcp:demo-catalog:get_service --param name=payments-api` | stdio + streamable HTTP client. Output reaches the model only in `<untrusted>` blocks, is scanned for injection, and is never citable evidence. Tools a server marks destructive are refused. Tested with the bundled demo server (`ops.adapters.mcp.demo_server`) and a mocked HTTP server |
+| **Alertmanager webhook** | `POST /integrations/alertmanager` with `Authorization: Bearer $ALERT_WEBHOOK_TOKEN`; `bash scripts/demo-alert.sh`; receiver example in `infra/alertmanager/` | A firing alert starts one run (redelivery is deduplicated in the store, safe across both APIs). **Demo routing:** live runs are not wired yet, so `config/alerts.yaml` maps alert labels to a recorded replay |
+| **Slack approvals** | **Chat (demo Slack)** page in the UI; `POST /integrations/slack/interactions` (needs `SLACK_SIGNING_SECRET`); users mapped in `config/chat.yaml` | The interactions endpoint implements Slack's v0 signature check (5-minute window). The channel is a **demo** stand-in for a workspace. Every click is the normal `approve` command, so role rules still apply |
+| **GitHub PRs + Argo CD sync** | `config/adapters.yaml` `gitops.provider: github` (+ `GITHUB_TOKEN`), `gitops.argocd.url` (+ `ARGOCD_TOKEN`) | Real PR, merge pinned to the reviewed head, never forced; a real repo is never seeded. "Synced" is recorded only when Argo CD reports the merge SHA Synced. Tested against an in-repo fake of both APIs; default stays the local bare repo |
+| **Shadow mode** | **Shadow** toggle in the status strip (SRE/platform), or `POST /control/flags {"flag":"shadow_mode","value":true}`; `GET /shadow/report` | A guard REFUSEs every effect, also when switched on after an approval. The report scores the agent against human verdicts and lists what would have run |
+| **Postmortem draft** | Incident → **Review (PIR)** tab, or `GET /incidents/{id}/postmortem` | Blameless Markdown from the event log only; unknowns are `[TBD]` and listed as open questions; e-mail addresses redacted |
+| **Benchmark scorer** | `uv run python tests/eval/public_bench.py --cases c.jsonl --predictions p.jsonl` | OpenRCA-style strict scoring with denominators and separate abstention. Bundled data is **synthetic**; no public-benchmark result yet |
+| **Topology from traces** | `uv run python -m ops.entrypoints.cli topology advanced/I` | Derives call edges from spans, diffs against `config/topology.yaml`, proposes YAML; never edits the file |
+
 ## Configuration
 
 | Where | What |
 |---|---|
-| `.env` (from `.env.example`, gitignored) | `DATABASE_URL`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `INSTANCE_ID`, the LLM chain (`LLM_*`, `LLM_FALLBACK_*`, `LLM_FALLBACK2_*`) and key pools (`LLM_API_KEYS`, `GROQ_API_KEYS`, `GEMINI_API_KEYS`) |
+| `.env` (from `.env.example`, gitignored) | `DATABASE_URL`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `INSTANCE_ID`, the LLM chain (`LLM_*`, `LLM_FALLBACK_*`, `LLM_FALLBACK2_*`) and key pools (`LLM_API_KEYS`, `GROQ_API_KEYS`, `GEMINI_API_KEYS`); integrations `ALERT_WEBHOOK_TOKEN`, `SLACK_SIGNING_SECRET` (unset = disabled), `CHABAGAN_MCP=off` |
 | `config/slo.yaml` | SLO objectives, windows, burn-rate tiers, exclusion rules (R1/R6) |
-| `config/policy.yaml` | remediation ladder, mechanisms → valid rungs, guards, autonomy, approver roles, agent budget (R3/R5/R10/R11) |
+| `config/policy.yaml` | remediation ladder, mechanisms → valid rungs, guards (incl. `shadow_mode`), autonomy, approver roles, agent budget, tool allowlist incl. MCP tools (R3/R5/R10/R11) |
 | `config/topology.yaml` | services, routes, ownership, controllers |
-| `config/adapters.yaml` | telemetry source (`fixture` or live `prometheus`/`loki`/`tempo`) and endpoints (R9) |
-| `infra/` | Collector, Prometheus, Tempo, Loki and Traefik configs used by `scripts/stack-up.sh` |
+| `config/adapters.yaml` | telemetry source (`fixture` or live `prometheus`/`loki`/`tempo`) and endpoints (R9); `mcp` servers; `gitops` provider (`local` / `github`) and Argo CD |
+| `config/alerts.yaml`, `config/chat.yaml` | alert-label → replay routing (demo); Slack user → human identity |
+| `infra/` | Collector, Prometheus, Tempo, Loki and Traefik configs used by `scripts/stack-up.sh`; Alertmanager receiver example |
 
 **AI provider:** any OpenAI-compatible endpoint. Default chain: Groq `qwen/qwen3.8-27b` → Groq `openai/gpt-oss-120b` →
 Gemini `gemini-3.5-flash`. Keys stay server-side only (never in the UI, logs or git). `uv run python -m
@@ -68,12 +86,14 @@ and the UI says it is not an AI result.
 - Services: PostgreSQL 17/18, OpenTelemetry Collector Contrib 0.111.0, Prometheus 2.54.1, Tempo 2.6.0, Loki 3.2.0,
   Traefik 3.1.6, git ≥ 2.40 (versions and checksums in `infra/BINARIES.md`).
 
-Verification commands (all pass on the dev laptop, 2026-12-04):
+Verification commands (all pass on the dev laptop, 2026-12-05: 572 passed, 15 skipped without `DATABASE_URL` and the
+running stack):
 
 ```bash
 cd backend
 uv run ruff check .
 DATABASE_URL=postgresql://ops:ops@127.0.0.1:55432/ops_test uv run pytest -q      # unit/integration/acceptance/replay/contract
+# tests write evidence manifests; EVIDENCE_DIR=<scratch dir> keeps the chaos ones out of artifacts/
 CHAOS_STACK=1 uv run pytest tests/chaos -q                                        # needs demo-up: kill api-2, Collector outage, ...
 uv run python -m ops.entrypoints.cli llm-smoke --adapter llm                      # real provider call
 uv run python -m ops.entrypoints.cli fault-drill                                  # scenario R: 9/9 refused, 0 actions
@@ -104,6 +124,9 @@ cd ../frontend && npx tsc --noEmit && npm run build
 - Error-budget values that cannot be computed from the data are shown as unknown (`null`), never as zero.
 - After a restart, Tempo's ingester needs about 2–3 minutes to rejoin its ring. Until then `tests/contract` skips
   with "tempo not ready"; `load-dataset.sh` waits for it.
+- The integrations above were tested against local fakes and the bundled demo MCP server, not against a real Slack
+  workspace, github.com, a real Argo CD or third-party MCP servers. Alert routing and the Slack channel are labelled
+  demo. The real-model path with an MCP tool has not been run yet (scripted model only).
 - Clean setup was verified from a fresh clone on Linux (`artifacts/evidence/clean-setup/`) and on Windows Git Bash
   (`artifacts/evidence/clean-setup-windows/`).
 

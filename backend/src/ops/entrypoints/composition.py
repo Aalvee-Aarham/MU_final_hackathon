@@ -44,6 +44,52 @@ def guardrail_policy() -> GuardrailPolicy:
     return GuardrailPolicy.from_config(config_yaml.load("policy"))
 
 
+def mcp_tools() -> Any:
+    """External read tools over MCP (config/adapters.yaml `mcp`), or None when no server is configured or
+    CHABAGAN_MCP=off. Only tools allowlisted in policy.yaml tools.read are ever exposed."""
+    import os
+
+    from ops.adapters.mcp.toolbox import McpToolbox
+
+    cfg = config_yaml.load("adapters").get("mcp") or {}
+    if os.environ.get("CHABAGAN_MCP") == "off" or not cfg.get("servers"):
+        return None
+    allow = (config_yaml.load("policy").get("tools") or {}).get("read") or []
+    return McpToolbox(cfg["servers"], allow, timeout=float(cfg.get("timeout_seconds", 15)))
+
+
+def gitops() -> tuple[Any, Any]:
+    """(GitOps, ControllerStatus) from config/adapters.yaml `gitops`; (None, None) = local bare repo per incident and
+    simulated controller sync. Tokens come from the environment variables the config names, never from the file."""
+    import os
+
+    cfg = config_yaml.load("adapters").get("gitops") or {}
+    git = controller = None
+    if cfg.get("provider") == "github":
+        from ops.adapters.remediation.github import GitHubRepo
+
+        gh = cfg.get("github") or {}
+        token = os.environ.get(str(gh.get("token_env") or "GITHUB_TOKEN"), "")
+        if not gh.get("repo") or not token:
+            raise ValueError("gitops.provider=github needs github.repo and the token in its token_env variable")
+        git = GitHubRepo(
+            str(gh["repo"]),
+            token,
+            base=str(gh.get("base") or "main"),
+            api=str(gh.get("api") or "https://api.github.com"),
+        )
+    argo = cfg.get("argocd") or {}
+    if argo.get("url"):
+        from ops.adapters.remediation.argocd import ArgoCd
+
+        controller = ArgoCd(
+            str(argo["url"]),
+            str(argo.get("app") or "infra-mesh"),
+            os.environ.get(str(argo.get("token_env") or "ARGOCD_TOKEN"), ""),
+        )
+    return git, controller
+
+
 def budget_ledger(started_at: float | None = None) -> BudgetLedger:
     return BudgetLedger(
         BudgetLimits.from_config(config_yaml.load("policy")["budgets"]),

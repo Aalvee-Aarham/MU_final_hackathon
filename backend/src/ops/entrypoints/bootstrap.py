@@ -106,9 +106,16 @@ def runtime_dir() -> Path:
 
 
 def build_worker(
-    services: Services, owner: str, telemetry: Any = None, git_root: Path | None = None, **config: Any
+    services: Services,
+    owner: str,
+    telemetry: Any = None,
+    git_root: Path | None = None,
+    git: Any = None,
+    controller: Any = None,
+    **config: Any,
 ) -> Executor:
-    """The worker's executor: plant (out_of_band channel), Git saga (git channel), alerts, stage runner shell."""
+    """The worker's executor: plant (out_of_band channel), Git saga (git channel), alerts, stage runner shell.
+    `git` / `controller` replace the local bare repo and the simulated controller sync (GitHub + Argo CD)."""
     from ops.adapters.remediation.gitpr import GitRepo
     from ops.entrypoints.pipeline import Pipeline
 
@@ -127,10 +134,12 @@ def build_worker(
     root = git_root or runtime_dir() / "gitops"
     executor.saga = Saga(
         executor,
-        GitRepo(root),
+        git or GitRepo(root),
         review_timeout_minutes=services.policy.approval_timeout_minutes,
-        # production worker: one local bare repo per incident (tests inject one shared repo via git_root)
-        git_for=None if git_root else (lambda iid: GitRepo(root / iid)),
+        # production worker: one local bare repo per incident (tests inject one shared repo via git_root);
+        # a hosted repository (git=...) is one shared desired-state repo
+        git_for=None if (git_root or git) else (lambda iid: GitRepo(root / iid)),
+        controller=controller,
     )
     return executor
 

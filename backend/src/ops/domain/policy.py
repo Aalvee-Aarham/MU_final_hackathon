@@ -9,6 +9,7 @@ from typing import Any
 
 LEVELS = ("L0", "L1", "L2", "L3")
 GUARD_NAMES = (
+    "shadow_mode",
     "human_recency",
     "emergency",
     "self_heal_ownership",

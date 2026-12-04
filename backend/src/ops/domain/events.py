@@ -56,5 +56,7 @@ EXTENDED = (
     "pr_reviewed",  # a platform human approved or rejected the exact diff digest of a remediation PR (R11)
     # stream 2 additions (issue #5, announced in CHANGELOG-issue5.md)
     "provider_fallback",  # the primary model failed (e.g. json_validate_failed) and a later provider in the chain answered
+    # roadmap #1 / #2 additions (announced in PROGRESS.md integration log)
+    "alert_received",  # a firing alert claimed (fingerprint + startsAt) in the same transaction as the run it started
 )
 ALL = frozenset(OFFICIAL + EXTENDED)

@@ -22,11 +22,12 @@ from collections.abc import Callable, Mapping
 from datetime import datetime, timedelta
 from typing import Any
 
-from ops.domain.ports import GitOps
+from ops.domain.ports import ControllerStatus, GitOps
 
 from .execution import WORKER, Executor, Outcome
 
 SYNC_HORIZON_MINUTES = 6 * 60  # simulated minutes to wait for the controller, covering a 3 h deny window
+POLL = timedelta(seconds=30)  # real-time re-check of a pending CI status or controller sync
 
 
 class Saga:
@@ -36,9 +37,13 @@ class Saga:
         git: GitOps,
         review_timeout_minutes: int = 60,
         git_for: Callable[[str], GitOps] | None = None,
+        controller: ControllerStatus | None = None,
+        controller_timeout_minutes: int = 15,
     ) -> None:
         self.x, self.git, self.git_for = executor, git, git_for
         self.review_timeout = timedelta(minutes=review_timeout_minutes)
+        # A real controller (Argo CD): "synced" is recorded only when it reports the merge SHA Synced.
+        self.controller, self.controller_timeout = controller, timedelta(minutes=controller_timeout_minutes)
 
     def _git(self, incident_id: str) -> GitOps:
         """One desired-state repository per incident, seeded from that incident's own change history."""
@@ -192,14 +197,15 @@ class Saga:
         if not self._done(saga, "branch"):
             self._step(iid, action_id, "branch", "ok", pushed)
         pr = {
-            "pr_id": f"PR-{action['digest'][:8]}",
+            "pr_id": f"#{pushed['pr_number']}" if pushed.get("pr_number") else f"PR-{action['digest'][:8]}",
             "branch": branch,
             "diff_digest": patch["diff_digest"],
             "title": message.splitlines()[0],
             "diff": patch["diff"],
             "preserved": patch["preserved"],
             "evidence_refs": action.get("evidence_refs"),
-            "provenance": "simulated PR record (local bare repo)",
+            "provenance": pushed.get("provenance") or "simulated PR record (local bare repo)",
+            **({"url": pushed["pr_url"]} if pushed.get("pr_url") else {}),
         }
         opened_at = self.x.clock.now()
         self._step(
@@ -228,6 +234,50 @@ class Saga:
             return Outcome("dead", {"error": "VALIDATION_ERROR", "message": f"unknown saga op {op!r}"})
         return self._after_review(iid, action_id, state, saga, branch)
 
+    def _controller_gate(
+        self,
+        iid: str,
+        action_id: str,
+        saga: Mapping[str, Any],
+        merge_receipt: Mapping[str, Any],
+        merge_sha: str,
+    ) -> Outcome | dict[str, Any]:
+        """Step 7 against a real controller: the observed sync record, or an Outcome (wait / give up). A merge is not
+        an application; an unreadable or other-revision status is never taken as synced."""
+        now = self.x.clock.now()
+        try:
+            st = dict(self.controller.status()) if self.controller else {}
+        except Exception as exc:  # noqa: BLE001 - an unreachable controller is "not observed", never "synced"
+            st = {"sync": "unknown", "error": type(exc).__name__}
+        if st.get("sync") == "Synced" and st.get("revision") == merge_sha:
+            return {
+                "revision": merge_sha,
+                "synced_at": now.isoformat(),
+                "provenance": "argocd",
+                "health": st.get("health"),
+                "app": st.get("app"),
+            }
+        started = datetime.fromisoformat(str(merge_receipt.get("merged_at") or now.isoformat()))
+        if now >= started + self.controller_timeout:
+            why = (
+                f"merged {merge_sha[:8]} but Argo CD did not report it Synced within "
+                f"{int(self.controller_timeout.total_seconds() // 60)} min (last: {st.get('sync')} at "
+                f"{str(st.get('revision'))[:8]})"
+            )
+            self._step(iid, action_id, "sync", "failed", {"revision": merge_sha, "observed": st, "why": why})
+            self.x._record(iid, action_id, "uncertain", {"channel": "git", "merge_sha": merge_sha}, reason=why)
+            return Outcome("done", {"saga": "sync_not_observed", "merge_sha": merge_sha})
+        waiting = [s for s in saga.get("steps") or [] if s["step"] == "sync" and s["status"] == "held"]
+        if not waiting:  # recorded once; the outbox row re-checks every POLL
+            receipt = {
+                "revision": merge_sha,
+                "observed": st,
+                "provenance": "argocd",
+                "label": "awaiting Argo CD to report the merge Synced",
+            }
+            self._step(iid, action_id, "sync", "held", receipt)
+        return Outcome("pending", {"saga": "awaiting_controller_sync"}, now + POLL)
+
     def _after_review(
         self, iid: str, action_id: str, state: Mapping[str, Any], saga: Mapping[str, Any], branch: str
     ) -> Outcome:
@@ -242,6 +292,8 @@ class Saga:
         ci = self._done(saga, "ci")
         if ci is None:
             result = self._git(iid).ci(branch, target, intended)
+            if result.get("pending"):  # a hosted CI still running: wait, never treat as pass or fail
+                return Outcome("pending", {"saga": "awaiting_ci"}, self.x.clock.now() + POLL)
             self._step(iid, action_id, "ci", "ok" if result["passed"] else "failed", result)
             if not result["passed"]:
                 return self._fail(iid, action_id, branch, "CI rejected the change", result)
@@ -251,9 +303,16 @@ class Saga:
             m = self._git(iid).merge(
                 branch, f"Merge {branch} (reviewed {saga['review']['diff_digest'][:12]} by {saga['review']['by']})"
             )
+            m = {**m, "merged_at": self.x.clock.now().isoformat()}  # worker clock: the controller deadline's start
             self._step(iid, action_id, "merge", "ok", m, saga_status="merged")
             merged = {"receipt": m}
         merge_sha = merged["receipt"]["merge_sha"]
+        observed = None
+        if self.controller is not None:
+            gate = self._controller_gate(iid, action_id, saga, merged["receipt"], merge_sha)
+            if isinstance(gate, Outcome):
+                return gate
+            observed = gate
         # step 7: controller sync (simulated controller, deny windows respected, accelerated replay clock)
         changed = (patch_step.get("receipt") or {}).get("changed") or {}
         desired = {p: v["to"] for p, v in changed.items()}
@@ -283,7 +342,7 @@ class Saga:
                     action_id,
                     "sync",
                     "ok",
-                    {"revision": merge_sha, "synced_at": adv["now"], "provenance": "simulated"},
+                    observed or {"revision": merge_sha, "synced_at": adv["now"], "provenance": "simulated"},
                     saga_status="synced",
                 )
                 preserved = (patch_step.get("receipt") or {}).get("preserved") or {}
@@ -293,7 +352,9 @@ class Saga:
                     "branch": branch,
                     "applied_at": adv["now"],
                     "pr_id": saga["pr"]["pr_id"],
-                    "provenance": "simulated controller sync",
+                    "provenance": "argocd sync observed; post-action data simulated (D16)"
+                    if observed
+                    else "simulated controller sync",
                     "preserved_values": {p: v["head"] for p, v in preserved.items()},
                 }
                 status = self.x._record(iid, action_id, "applied", receipt)

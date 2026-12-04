@@ -282,3 +282,24 @@ Add timestamp, owner, task, branch/commit, test command and status, evidence fil
 - **Verification no longer re-checks forever** when the plant cannot be calibrated: pending is recorded once, the job stops, and the incident waits for a human.
 - **UI after a failed verification:** the card says why and offers **Propose new plan** with the suggested rung (`open_revert_pr` when Git still holds the cause), instead of re-executing the old plan.
 - **`stack-up.sh` refuses a port held by a process it did not start** (`port_check`).
+
+### 2026-12-05 UTC — Roadmap build: MCP client, alert webhook, demo Slack, GitHub + Argo CD, shadow mode, benchmark scorer, topology import, postmortem
+- **Task:** the eight items from the "similar production tools" review, built as thin slices behind the existing ports. Not committed (repo rule). Written test-first; verification below.
+- **Contract changes (announced here):**
+  - `domain/ports.py`: new `ExternalReadTools` (MCP) and `ControllerStatus` (Argo CD) protocols.
+  - `domain/guardrails.py`: tool arg key `params` and MCP tool names `mcp:<server>:<tool>` (allowlist = `policy.yaml tools.read`); `_mcp_params` bounds them.
+  - `domain/guards.py` + `domain/policy.py`: new guard `shadow_mode` (REFUSE every effect while the shared `shadow_mode` control flag is on). `policy.guards` must now name it.
+  - `domain/capabilities.py`: `start_run` also held by `system` (authenticated alert webhook). `domain/errors.py`: new `UNAUTHENTICATED` (401). `domain/events.py`: new `alert_received`.
+  - `application/commands.py`: control flag `shadow_mode` (bool only). `application/runs.py`: `start(..., trigger, claim)`; the claim is an event-stream append in the run's transaction (dedupe, safe across two APIs).
+  - `application/saga.py`: optional controller gate (records `synced` only when Argo CD reports the merge SHA Synced; waits as an outbox `pending`, gives up after `controller_timeout_minutes`), hosted-CI `pending` wait, PR record carries the real URL.
+  - Config: `config/alerts.yaml`, `config/chat.yaml` (new), `config/adapters.yaml` keys `mcp` and `gitops`, `config/policy.yaml` (`shadow_mode` guard, three `mcp:demo-catalog:*` read tools). No migration.
+  - New routes: `POST /integrations/alertmanager`, `POST /integrations/slack/interactions`, `GET /integrations/slack/demo/channel`, `POST /integrations/slack/demo/click`, `GET /incidents/{id}/postmortem`, `GET /shadow/report`. New CLI: `mcp`, `topology`. UI: Chat page, Shadow pill, postmortem panel.
+- **Commands (run in `backend/`), all exit 0:** `uv run ruff check .` clean; `EVIDENCE_DIR=<scratch> uv run pytest -q` → 572 passed, 15 skipped (the skips are PostgreSQL and chaos-stack tests); `uv run python -m ops.entrypoints.cli fault-drill` → all refused, 0 actions; `npm run build` OK.
+- **Labelled limits (read before claiming anything):**
+  - Alert routing is DEMO: live runs are still not wired, so an alert replays the dataset `config/alerts.yaml` routes to.
+  - The Slack channel and click endpoint are a DEMO stand-in; the interactions endpoint implements Slack's real signing contract but has not been run against a real Slack workspace.
+  - GitHub and Argo CD adapters are tested against an in-repo fake of their REST APIs (`tests/support/fake_github.py`, httpx MockTransport), not against github.com or a real Argo CD. Post-action data after the sync is still the simulated plant (D16).
+  - MCP is tested against the bundled demo stdio server and a mocked streamable-HTTP server; not against Grafana's or Kubernetes' MCP servers. The real-model path through `investigate` with an MCP tool was not run (scripted model only).
+  - `tests/eval/public_bench.py` scores OpenRCA-style JSONL; the bundled data is SYNTHETIC. No public-benchmark result exists yet.
+  - Topology import reads trace spans only and proposes; it never edits `config/topology.yaml`.
+- **Recover / run:** restart the stack to pick up the new routes (`bash scripts/demo-down.sh && bash scripts/demo-up.sh`); set `ALERT_WEBHOOK_TOKEN` and `SLACK_SIGNING_SECRET` in `.env` (see `.env.example`); `bash scripts/demo-alert.sh` fires a sample alert.

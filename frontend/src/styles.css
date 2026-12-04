@@ -244,3 +244,9 @@ button.danger { background: var(--red); border-color: var(--red); color: #fff; }
 .refs { border: 0; padding: 0; margin: 0.4rem 0; }
 @media (prefers-reduced-motion: no-preference) { button, .side a { transition: background 0.12s, border-color 0.12s; } }
 button.primary code { background: transparent; color: inherit; border: 0; }
+
+/* demo Slack channel (roadmap #2) */
+.chat { list-style: none; padding: 0; margin: 0; }
+.chat li { padding: 0.55rem 0; border-bottom: 1px solid var(--line); }
+.chat-meta { margin-bottom: 0.15rem; }
+.chat-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.4rem; align-items: center; }

@@ -1,0 +1,16 @@
+# Example Alertmanager receiver for CHA-BAGAN (roadmap #1). Point the URL at the load balancer; the token file holds
+# the same value as ALERT_WEBHOOK_TOKEN on the APIs. Routing from alert labels to a run is config/alerts.yaml.
+route:
+  receiver: cha-bagan
+  group_by: [alertname, service]
+  group_wait: 10s
+  repeat_interval: 1h
+receivers:
+  - name: cha-bagan
+    webhook_configs:
+      - url: http://127.0.0.1:8080/integrations/alertmanager
+        send_resolved: true
+        http_config:
+          authorization:
+            type: Bearer
+            credentials_file: /etc/alertmanager/cha-bagan.token

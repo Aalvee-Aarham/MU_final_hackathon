@@ -5,6 +5,7 @@ from __future__ import annotations
 HTTP_STATUS = {
     "VALIDATION_ERROR": 422,
     "NOT_FOUND": 404,
+    "UNAUTHENTICATED": 401,  # an integration (webhook, chat callback) without a valid token or signature
     "FORBIDDEN_ROLE": 403,
     "APPROVAL_MISSING": 409,
     "INVALID_TRANSITION": 409,

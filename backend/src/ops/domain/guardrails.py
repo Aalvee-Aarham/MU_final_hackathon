@@ -42,7 +42,12 @@ TOOL_ARG_KEYS = (
     "desired",
     "dry_run",
     "idempotency_key",
+    "params",
 )
+# External read tools over MCP are named mcp:<server>:<tool> and must each be listed in policy.yaml tools.read.
+MCP_TOOL_PREFIX = "mcp:"
+MCP_MAX_PARAMS, MCP_MAX_VALUE = 10, 500
+_PARAM_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,39}$")
 CHANGE_SOURCES = ("git", "gitops", "k8s_audit", "feature_flag")
 
 _NSTR = {"type": ["string", "null"]}
@@ -80,6 +85,15 @@ STEP_SCHEMA: dict[str, Any] = {
                 "limit": {"type": ["integer", "null"]},
                 "sources": {"type": ["array", "null"], "items": {"type": "string"}},
                 "dry_run": {"type": ["boolean", "null"]},
+                "params": {
+                    "type": ["array", "null"],
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": False,
+                        "required": ["name", "value"],
+                        "properties": {"name": {"type": "string"}, "value": {"type": "string"}},
+                    },
+                },
             },
         },
         "ranking": {
@@ -642,8 +656,34 @@ def _tool_layer(step: dict[str, Any], scope: RunScope, policy: GuardrailPolicy) 
     return problems
 
 
+def _mcp_params(tool: str, args: Mapping[str, Any]) -> list[str]:
+    """MCP tools take only `params` (a name/value list the strict provider schema can express); bounded here, typed
+    against the server's own input schema by the adapter."""
+    p = [
+        f"tool {tool}: argument {k!r} is not allowed; an mcp tool takes only 'params'"
+        for k, v in args.items()
+        if k != "params" and v not in (None, "", [])
+    ]
+    params = args.get("params") or []
+    if not isinstance(params, list) or len(params) > MCP_MAX_PARAMS:
+        return p + [f"tool {tool}: params must be a list of at most {MCP_MAX_PARAMS} name/value pairs"]
+    names: set[str] = set()
+    for item in params:
+        name, value = (item.get("name"), item.get("value")) if isinstance(item, dict) else (None, None)
+        if not isinstance(name, str) or not _PARAM_NAME.match(name):
+            p.append(f"tool {tool}: param name {str(name)[:40]!r} is not a plain identifier")
+        elif name in names:
+            p.append(f"tool {tool}: param {name!r} given twice")
+        names.add(str(name))
+        if not isinstance(value, str) or len(value) > MCP_MAX_VALUE:
+            p.append(f"tool {tool}: param {str(name)[:40]!r} must be a string of at most {MCP_MAX_VALUE} characters")
+    return p
+
+
 def _tool_args(tool: str, args: Mapping[str, Any], scope: RunScope, policy: GuardrailPolicy) -> list[str]:
     p: list[str] = []
+    if args.get("params") not in (None, []) and not tool.startswith(MCP_TOOL_PREFIX):
+        p.append(f"tool {tool}: 'params' is only for mcp tools")
     anchor = datetime.fromisoformat(scope.window[1]) if scope.window else None
 
     def need(*keys: str) -> None:
@@ -684,6 +724,8 @@ def _tool_args(tool: str, args: Mapping[str, Any], scope: RunScope, policy: Guar
             p.append(f"tool {tool}: unknown change sources {bad}")
     elif tool == "get_revision":
         need("change_id")
+    elif tool.startswith(MCP_TOOL_PREFIX):
+        p.extend(_mcp_params(tool, args))
     elif tool in policy.write_tools:
         need("target", "idempotency_key")
         if args.get("dry_run") is None:
