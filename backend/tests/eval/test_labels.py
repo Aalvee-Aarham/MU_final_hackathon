@@ -3,6 +3,7 @@
 This checks the labels against the fixtures (no typos, no invented commits); it does not check the labels against
 the organizers' truth, which is not available. Local evaluation, not official.
 """
+
 from __future__ import annotations
 
 from pathlib import Path

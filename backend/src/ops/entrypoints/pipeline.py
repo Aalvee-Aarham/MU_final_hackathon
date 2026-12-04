@@ -334,7 +334,16 @@ def _corrections(store: Any) -> list[dict[str, Any]]:
             f"({r['key'].get('field_path')}): {r.get('rationale')}"
         )
         if r.get("active", True):  # one row per correction; matching is by its D17 key (domain), never by commit ID
-            out.append({"id": r["id"], "key": r["key"], "text": text, "actor": r.get("actor"),
-                        "rationale": r.get("rationale"), "after_ref": after.get("change_ref"),
-                        "after_target": after.get("target_label"), "before_ref": before.get("change_ref")})
+            out.append(
+                {
+                    "id": r["id"],
+                    "key": r["key"],
+                    "text": text,
+                    "actor": r.get("actor"),
+                    "rationale": r.get("rationale"),
+                    "after_ref": after.get("change_ref"),
+                    "after_target": after.get("target_label"),
+                    "before_ref": before.get("change_ref"),
+                }
+            )
     return out

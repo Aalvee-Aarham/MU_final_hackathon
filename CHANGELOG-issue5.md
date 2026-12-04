@@ -136,9 +136,11 @@ the verifier answered by `gpt-oss-120b` after Qwen failed).
 
 ## T6 — ADR 005: runtime model guardrails outside the model
 
-`docs/adr/005-model-guardrails.md`: decision (input guard, aliases, five-layer validator, code veto, grounded question,
-bounded loop and kill switch, labelled fallback and provider events, corrections never touch guards, audit),
-alternatives (provider schema only, prompt rules, LLM judge, model writes, embeddings), consequences and test proof.
+`docs/adr/005-runtime-model-guardrails.md` (one ADR 005: Stream 3 had written it during issue #6 from the merged code;
+this branch first added `005-model-guardrails.md`, then folded its content into the existing file at the merge and
+removed the duplicate). Updated for the bounded loop, the kill switch during a model call, `json_object` on Groq,
+provider events, the code veto and grounded question, corrections never touching guards, and links to every test.
+`PROGRESS.md` R14 and R15 rows and `docs/07` updated to VERIFIED with the tests and evidence.
 
 ## Evaluation and the fixes it found (R14; local labels, not official)
 

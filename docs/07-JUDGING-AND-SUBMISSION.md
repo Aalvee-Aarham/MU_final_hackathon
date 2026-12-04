@@ -16,7 +16,7 @@ Final checklist: clean setup tested; all requirements/scenarios evidence or limi
 
 ### Final checklist status (issue #6, gate commit `3010483`, 2026-12-04 UTC; details in `PROGRESS.md`)
 - [x] Clean setup tested: Linux fresh clone (`artifacts/evidence/clean-setup/`). **Limitation:** Windows Git Bash run pending a teammate.
-- [x] Requirement/scenario evidence or limitations: `PROGRESS.md` (16/17 VERIFIED; R14 IMPLEMENTED, not tested; scenarios TESTED with gaps listed).
+- [x] Requirement/scenario evidence or limitations: `PROGRESS.md` (17/17 VERIFIED after issue #5; scenarios TESTED with gaps listed).
 - [x] Real LLM demonstrated: `cli llm-smoke --adapter llm`, provider chain in README. Re-run it at the demo station.
 - [x] Real Collector and all three backends: `tests/contract` 6/6 live; `artifacts/evidence/tempo-aging/` (6/6 at T+30/T+35 min).
 - [x] Active LB test: `scripts/kill-api.sh 2` removal_s=1.4; chaos 9 passed (`artifacts/evidence/issue6-gates/gates.txt`).

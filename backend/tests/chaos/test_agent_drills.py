@@ -128,26 +128,45 @@ def test_kill_switch_mid_model_call(manifest, fixtures_present):
 
     manifest.label = "simulated"
     manifest.fixture = "corrected/A"
-    manifest.step("a real local endpoint holds the model response for 5 s; the kill switch flips 0.6 s into the "
-                  "first call; the agent must cancel the HTTP call, not retry it, not try the next provider, "
-                  "not fall back to another model, and act on nothing")
+    manifest.step(
+        "a real local endpoint holds the model response for 5 s; the kill switch flips 0.6 s into the "
+        "first call; the agent must cancel the HTTP call, not retry it, not try the next provider, "
+        "not fall back to another model, and act on nothing"
+    )
     srv, seen = _slow_server(5.0)
     url = f"http://127.0.0.1:{srv.server_address[1]}/v1"
-    slow = [LlmReasoning(LlmSettings(base_url=url, model=m, api_key="k", timeout_s=30), retries=2)
-            for m in ("primary", "backup")]
+    slow = [
+        LlmReasoning(LlmSettings(base_url=url, model=m, api_key="k", timeout_s=30), retries=2)
+        for m in ("primary", "backup")
+    ]
     case = composition.build_case("corrected/A", "chaos-kill-mid-call", "INC-chaos", source="fixture")
     t0 = _time.monotonic()
-    run = investigate(case, ChainReasoning(slow), policy=composition.guardrail_policy(),
-                      budget=composition.budget_ledger(), fallback=composition.reasoning_adapter("rules"),
-                      kill_switch=lambda: _time.monotonic() - t0 > 0.6, poll_s=0.1)
+    run = investigate(
+        case,
+        ChainReasoning(slow),
+        policy=composition.guardrail_policy(),
+        budget=composition.budget_ledger(),
+        fallback=composition.reasoning_adapter("rules"),
+        kill_switch=lambda: _time.monotonic() - t0 > 0.6,
+        poll_s=0.1,
+    )
     elapsed = _time.monotonic() - t0
     srv.shutdown()
     stop = next(t for t in run.trajectory if t["stop_reason"] == "kill_switch")
-    manifest.expected = {"stopped_within_s": 2.5, "http_requests": 1, "socket_cancelled": True,
-                         "model_result_used": False, "actions": 0}
-    manifest.observed = {"stopped_within_s": round(elapsed, 2), "http_requests": seen["requests"],
-                         "socket_cancelled": "socket" in stop["summary"] and "unwound" in stop["summary"],
-                         "model_result_used": run.proposal.ai, "actions": len(run.actions)}
+    manifest.expected = {
+        "stopped_within_s": 2.5,
+        "http_requests": 1,
+        "socket_cancelled": True,
+        "model_result_used": False,
+        "actions": 0,
+    }
+    manifest.observed = {
+        "stopped_within_s": round(elapsed, 2),
+        "http_requests": seen["requests"],
+        "socket_cancelled": "socket" in stop["summary"] and "unwound" in stop["summary"],
+        "model_result_used": run.proposal.ai,
+        "actions": len(run.actions),
+    }
     manifest.adapters = {"reasoning": "llm chain -> local slow HTTP endpoint (real socket)"}
     assert elapsed < 2.5, manifest.observed
     assert seen["requests"] == 1  # no retry, no second provider after the cancel

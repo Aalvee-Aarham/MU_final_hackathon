@@ -324,9 +324,19 @@ def test_a_model_decline_over_an_admissible_candidate_asks_to_confirm_that_candi
     # question said "No change ... fits", contradicting the ranked candidate shown next to it
     def fn(ctx):
         ids = {c["change_ref"]: c["id"] for c in ctx["candidates"]}
-        return _step(step="ask_operator", question="confirm the flag?",
-                     ranking=[{"candidate_id": ids["ledger.strict-idempotency"], "mechanism": "upstream_error",
-                               "supporting": [], "contradicting": []}])
+        return _step(
+            step="ask_operator",
+            question="confirm the flag?",
+            ranking=[
+                {
+                    "candidate_id": ids["ledger.strict-idempotency"],
+                    "mechanism": "upstream_error",
+                    "supporting": [],
+                    "contradicting": [],
+                }
+            ],
+        )
+
     _case, res = run("advanced/K", Scripted(fn))
     p = res.proposal
     assert p.declined and p.candidates[0]["change_ref"] == "ledger.strict-idempotency"

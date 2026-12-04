@@ -26,8 +26,8 @@ Re-marked 2026-12-04 (issue #6) from real runs at commit `3010483`; earlier tabl
 | R11 | C | VERIFIED (local git) | 3010483 | tests/integration/test_saga.py (real local bare repo), tests/api/test_platform_api.py | No hosted forge; CI and controller sync simulated (ADR 004) |
 | R12 | C/A | VERIFIED (simulated plant, labelled) | 3010483 | tests/unit/test_verification.py, tests/integration/test_worker.py (M: cause removed, symptom persists → held load shed) | Post-action data comes from the simulated plant (D16) |
 | R13 | C/B | VERIFIED | 3010483 | tests/integration/test_alerts.py, tests/api/test_platform_api.py, chaos collector_outage (`artifacts/evidence/chaos-collector_outage/`) | — |
-| R14 | B | IMPLEMENTED (not tested) | — | GET /calibration, /incidents/{id}/pir, correction reuse in the next prompt: no automated test | Needs a test on a recorded pair of incidents |
-| R15 | B/C | VERIFIED (attribution step) | 3010483 | tests/chaos/test_agent_drills.py (LLM down, agent runaway), tests/unit/test_capabilities.py, test_corrected_cause_eh.py (agent cannot correct) | Model drives attribution only; no multi-step autonomous tool loop; kill switch does not cancel an in-flight model call |
+| R14 | B | VERIFIED | c62aec0 | tests/integration/test_correction_reuse.py (correction on J reused by D17 key on another incident: in the prompt, ranking changed, `correction_reused`; guard still declines on J recurrence; other context untouched; `artifacts/evidence/r14-correction-reuse/`), tests/unit/test_calibration.py, `tests/eval/run_eval.py` reports with denominators (`artifacts/evidence/eval-*`) | Local labels, not official; the model in the reuse test is a labelled scripted stand-in |
+| R15 | B/C | VERIFIED | 936af7f, 3010483 | tests/acceptance/test_agent_loop.py (triage read tools → attributor → verifier, write = human checkpoint, budgets, repeated call), tests/chaos/test_agent_drills.py (LLM down, agent runaway, kill switch during a model call), tests/unit/test_capabilities.py, test_corrected_cause_eh.py (agent cannot correct); real-model loop over 35 datasets (`artifacts/evidence/investigate-llm-*`) | Planning stays the deterministic ladder |
 | R16 | B | VERIFIED | 9205146, 3010483 | tests/unit/test_guardrails.py, tests/acceptance/test_scenario_r_faults.py, test_attribution.py (Q); `artifacts/evidence/fault-drill-20261204T141633Z/`; ADR 005 | — |
 | R17 | C | VERIFIED | e7c99e2, 3010483 | CHAOS_STACK=1 tests/chaos 9 passed; `scripts/kill-api.sh 2` removal_s=1.4 (`artifacts/evidence/lb-kill-api2/`); restart-persistence 7/7 | — |
 
@@ -73,7 +73,7 @@ Scenario status: TESTED = a named test asserting the scenario's main expected be
 - [x] Shared store + worker + active LB failover (chaos 9 passed, kill-api removal_s=1.4)
 - [x] Architecture/port/guard/replay/chaos tests (`issue6-gates/gates.txt`)
 - [x] Fresh seed and renamed IDs (tests/acceptance/test_reseed_verdict.py)
-- [ ] All 17 requirements, 18 scenarios and 10 variants checked: 16/17 VERIFIED, R14 IMPLEMENTED (not tested); scenarios TESTED (see table)
+- [x] All 17 requirements, 18 scenarios and 10 variants checked: 17/17 VERIFIED (R14 and R15 closed in issue #5, see `CHANGELOG-issue5.md`); scenarios TESTED (see table)
 - [x] Five ADRs and C4 context/container diagrams (`docs/adr/001`–`005`, `docs/c4/`)
 - [ ] README, evidence, demo rehearsal, final hash and repository access: README and evidence done; rehearsal, final hash and access are the leader's
 - [ ] Team leader submission before deadline; freeze respected
@@ -185,11 +185,11 @@ Add timestamp, owner, task, branch/commit, test command and status, evidence fil
   - `cli rerun-evidence advanced/I` → 6/6 PromQL/LogQL/TraceQL match live (`artifacts/evidence/rerun-evidence-advanced-I-*`).
   - All 35 datasets through `POST /runs` with the real model: every LLM step accepted. A → `a41f9c2` both fields, then confirm → plan (recency NEEDS_APPROVAL, platform) → approve → execute (duplicate key replayed, one effect) → verify (SIMULATED) → human close = RESOLVED. G → self-heal REFUSE + `open_revert_pr` offered → field-level PR diff in a local bare repo → platform PR review → CI → merge → sync → verified. I `d41c9e0`, K flag, L declined + DB named, M `aa31b77`, O one incident, P declined, Q `e7c0a11` with 2 injections flagged, http2 `7f0d2c4` stream limit, outlier-full ejection config, authorship-ambiguity the audit-log `kubectl edit`.
 - **Known gaps / limitations (not claimed as done):**
-  - R15: the model is used for the attributor step; planning is the deterministic ladder and execution is human/worker; there is no multi-step autonomous tool loop. The kill switch stops worker effects, not an in-flight model call.
-  - R14: calibration is computed from human review verdicts in the event log; correction reuse is wired into the next prompt but not yet shown on a recorded pair of incidents.
-  - Part I B, C, D, E, H decline or give a weak candidate (the analyzer finds no span/log for the edge or no config cause); a human can still confirm a listed candidate. E's pod quarantine and H's escalation are not reachable from a declined proposal without a manual correction.
+  - R15: planning is the deterministic ladder and execution is human/worker; the model drives triage reads, attribution and critique (issue #5 added the bounded loop and the kill switch cancelling an in-flight model call).
+  - R14: calibration and the local evaluation use local labels, not the organisers' withheld ground truth. Correction reuse is shown on a recorded pair of incidents (issue #5).
+  - Part I (issue #5): B (canary subset), C (local rate limit) and A/F/G are attributed; D (retries amplify, not cause) and H (rejected config, rollback hazard) decline with a specific question by design; E names the crashed pod. E's pod quarantine and H's escalation are still reached through a human decision on the declined proposal.
   - Live trace search (Tempo) returned a subset about 15 min after a replay once; reloading the dataset restored it (contract tests then 6/6).
-  - Qwen on Groq fails Groq's own strict-JSON check on some contexts (G, L); the chain retries once, then `gpt-oss-120b` answers. The model's `intent` reading is labelled and never overrides a guard.
+  - Groq strict-JSON failures on Qwen are fixed by `json_object` plus the schema in the prompt (issue #5); the remaining Qwen misses are HTTP 429 rate limits, after which `gpt-oss-120b` answers and a `provider_fallback` event is recorded. The model's `intent` reading is labelled and never overrides a guard.
   - Not committed (repo rule: leave changes uncommitted). 39 pre-existing files still fail `ruff format --check`.
 
 ### 2026-12-04 UTC — Issue #6: Stream 3 finish (owner C, branch `issue-6-stream3-finish`, gate commit `3010483`)
@@ -237,7 +237,7 @@ Add timestamp, owner, task, branch/commit, test command and status, evidence fil
   - `lb-kill-api2/`, `chaos-*/`.
   - `fault-drill-20261204T141633Z/`.
 - **Known gaps:**
-  - R14 has no automated test.
+  - R14 is covered by `tests/integration/test_correction_reuse.py` (issue #5); the evaluation labels are local, not official.
   - A Windows Git Bash fresh-clone run is pending a teammate.
   - The UI form for a zero-candidate correction is a Stream 1 handoff.
   - B's attribution is weak (SLO side tested).

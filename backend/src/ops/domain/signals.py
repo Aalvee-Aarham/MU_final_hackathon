@@ -193,7 +193,9 @@ class Observations:
     symptoms: dict[str, tuple[float | None, float | None, tuple[str, ...]]] = field(default_factory=dict)  # service ->
     # (errors, requests, evidence) of its user-visible request series (Part I window totals, no subset/status label)
     pods: dict[str, PodObs] = field(default_factory=dict)
-    deployments: dict[str, tuple[float | None, float | None, tuple[str, ...]]] = field(default_factory=dict)  # ready, spec
+    deployments: dict[str, tuple[float | None, float | None, tuple[str, ...]]] = field(
+        default_factory=dict
+    )  # ready, spec
     floor: float = 20.0
     ratio: float = 3.0
     latency_ratio: float = 2.0

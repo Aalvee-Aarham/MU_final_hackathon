@@ -1,5 +1,6 @@
 """Per-provider hit rate for the LLM chain (issue #5 task 5): every attempt is recorded with its outcome, the chain
 keeps cumulative counts, and the agent writes the attempts into the trajectory so a fallback is never silent."""
+
 from __future__ import annotations
 
 import json
@@ -16,8 +17,11 @@ def _ok(content: str = '{"step":"stop"}') -> dict:
 
 
 def _llm(model: str, handler) -> LlmReasoning:
-    return LlmReasoning(LlmSettings(base_url=f"http://{model}.test/v1", model=model, api_key="k"),
-                        transport=httpx.MockTransport(handler), retries=1)
+    return LlmReasoning(
+        LlmSettings(base_url=f"http://{model}.test/v1", model=model, api_key="k"),
+        transport=httpx.MockTransport(handler),
+        retries=1,
+    )
 
 
 def test_chain_records_every_provider_attempt_and_counts_hits():
@@ -26,14 +30,14 @@ def test_chain_records_every_provider_attempt_and_counts_hits():
     chain = ChainReasoning([primary, backup])
     chain.step({"role": "attributor"})
     attempts = chain.last_meta["provider_attempts"]
-    assert [(a["model"], a["outcome"]) for a in attempts] == [("primary", "json_validate_failed"),
-                                                              ("backup", "answered")]
+    assert [(a["model"], a["outcome"]) for a in attempts] == [
+        ("primary", "json_validate_failed"),
+        ("backup", "answered"),
+    ]
     assert attempts[0]["calls"] == 2  # one retry on the same provider (sampling varies), then the next provider
     stats = chain.stats()
-    assert stats["primary"] == {"steps": 1, "answered": 0, "json_validate_failed": 1, "unavailable": 0,
-                                "hit_rate": 0.0}
-    assert stats["backup"] == {"steps": 1, "answered": 1, "json_validate_failed": 0, "unavailable": 0,
-                               "hit_rate": 1.0}
+    assert stats["primary"] == {"steps": 1, "answered": 0, "json_validate_failed": 1, "unavailable": 0, "hit_rate": 0.0}
+    assert stats["backup"] == {"steps": 1, "answered": 1, "json_validate_failed": 0, "unavailable": 0, "hit_rate": 1.0}
     assert chain.status()["hit_rate"] == stats
 
 
@@ -57,15 +61,20 @@ def test_agent_writes_provider_attempts_into_the_trajectory(fixtures_present):
 
     def ranking(r: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json=_ok('{"step":"ask_operator","question":"which change?","summary":"s"}'))
+
     chain = ChainReasoning([_llm("primary", lambda r: httpx.Response(400, text=JVF)), _llm("backup", ranking)])
     case = composition.build_case("corrected/A", "R-hit", "INC-hit", source="fixture")
-    run = attribute(case, chain, policy=composition.guardrail_policy(), budget=composition.budget_ledger(),
-                    fallback=composition.reasoning_adapter("rules"))
+    run = attribute(
+        case,
+        chain,
+        policy=composition.guardrail_policy(),
+        budget=composition.budget_ledger(),
+        fallback=composition.reasoning_adapter("rules"),
+    )
     step = run.trajectory[0]
     assert [a["outcome"] for a in step["provider_attempts"]] == ["json_validate_failed", "answered"]
     assert step["model"] == "backup"
-    assert any(e["type"] == "provider_fallback" and e["from"] == "primary" and e["to"] == "backup"
-               for e in run.events)
+    assert any(e["type"] == "provider_fallback" and e["from"] == "primary" and e["to"] == "backup" for e in run.events)
 
 
 def test_the_role_schema_is_stated_in_the_system_prompt_for_json_mode():
@@ -74,8 +83,11 @@ def test_the_role_schema_is_stated_in_the_system_prompt_for_json_mode():
     def handler(r: httpx.Request) -> httpx.Response:
         seen["body"] = json.loads(r.content)
         return httpx.Response(200, json=_ok())
-    llm = LlmReasoning(LlmSettings(base_url="http://p.test/v1", model="m", api_key="k", response_format="json_object"),
-                       transport=httpx.MockTransport(handler))
+
+    llm = LlmReasoning(
+        LlmSettings(base_url="http://p.test/v1", model="m", api_key="k", response_format="json_object"),
+        transport=httpx.MockTransport(handler),
+    )
     llm.step({"role": "attributor"})
     system = seen["body"]["messages"][0]["content"]
     assert seen["body"]["response_format"] == {"type": "json_object"}

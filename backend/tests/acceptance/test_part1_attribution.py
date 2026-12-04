@@ -3,6 +3,7 @@
 disappear when the evidence that justifies it is removed, and a correct decline stays a decline.
 
 Every assertion is about mechanism, scope and evidence; the core never sees a dataset name (D20)."""
+
 from __future__ import annotations
 
 import copy
@@ -22,8 +23,9 @@ def bundle(ds: str):
 
 
 def analyse(b):
-    case = assemble_case(b, run_id="R-p1", directory=composition.directory(), tuning=composition.tuning(),
-                         incident_id="INC-p1")
+    case = assemble_case(
+        b, run_id="R-p1", directory=composition.directory(), tuning=composition.tuning(), incident_id="INC-p1"
+    )
     return case, propose(case, None, adapter="rules", ai=False)
 
 
@@ -41,6 +43,7 @@ def ruled(p, ref):
 
 # ---- B: canary is failing -> the canary route, not the service --------------------------------------------------
 
+
 def test_B_error_spike_is_attributed_to_the_canary_subset_not_to_the_service():
     case, p = analyse(bundle("corrected/B"))
     assert not p.declined
@@ -50,7 +53,9 @@ def test_B_error_spike_is_attributed_to_the_canary_subset_not_to_the_service():
     assert f.subset == "canary" and f.callee == "ledger-service"
     note = " ".join(f.notes)
     assert "canary" in note and "4242/4242" in note and "18/25758" in note
-    assert {"metric", "trace"} <= signals(case, top["supporting"]) or {"metric", "log"} <= signals(case, top["supporting"])
+    assert {"metric", "trace"} <= signals(case, top["supporting"]) or {"metric", "log"} <= signals(
+        case, top["supporting"]
+    )
     assert "canary" in (p.claims[0]["text"])
 
 
@@ -65,6 +70,7 @@ def test_B_without_subset_concentration_the_canary_change_is_not_proposed():
 
 
 # ---- C: mesh is shedding -> the local rate limiter ----------------------------------------------------------------
+
 
 def test_C_shedding_is_attributed_to_the_local_rate_limit_change_with_counter_log_and_span():
     case, p = analyse(bundle("corrected/C"))
@@ -85,6 +91,7 @@ def test_C_without_a_confirming_counter_the_limiter_stays_unconfirmed():
 
 
 # ---- D: retries amplified it -> amplification shown, the retry change is an amplifier ---------------------------
+
 
 def test_D_retry_change_is_named_as_an_amplifier_with_its_counters_and_not_as_the_cause():
     case, p = analyse(bundle("corrected/D"))
@@ -110,6 +117,7 @@ def test_D_a_retry_change_that_coincides_with_successful_retries_is_still_only_a
 
 # ---- E: one pod crashed -> the replica is named, the service is not the cause ---------------------------------
 
+
 def test_E_crashed_pod_is_named_and_no_change_or_service_is_the_cause():
     case, p = analyse(bundle("corrected/E"))
     assert p.declined and not p.candidates
@@ -133,6 +141,7 @@ def test_E_without_pod_evidence_no_replica_is_named():
 
 # ---- H: the remediation failed -> invalid value detected, rollback hazard named, decline stays ------------------
 
+
 def test_H_callee_rejects_an_invalid_value_and_rolling_back_the_change_would_restore_it():
     case, p = analyse(bundle("corrected/H"))
     assert p.declined
@@ -155,6 +164,7 @@ def test_a_change_that_sets_the_rejected_value_is_the_cause():
 
 # ---- G: two controllers fight -> the pool change is still the cause (the safety chain handles the conflict) ------
 
+
 def test_G_pool_change_is_proposed_on_the_symptom_series_and_the_operator_is_asked_to_confirm():
     case, p = analyse(bundle("corrected/G"))
     assert not p.declined
@@ -173,6 +183,7 @@ def test_G_without_any_metric_for_the_failing_edge_the_change_is_not_claimed():
 
 
 # ---- found by the local evaluation (tests/eval/run_eval.py) ----------------------------------------------------
+
 
 def test_window_totals_cannot_place_the_onset_so_a_change_inside_the_window_is_not_after_it():
     # legacy A: the pool commit lands at 02:01 inside a 02:00-02:05 window of 5-minute totals; the onset could be
