@@ -22,7 +22,9 @@ case "${1:-start}" in
     for db in chabagan ops_test; do
       psql_ -tc "select 1 from pg_database where datname='$db'" | grep -q 1 || psql_ -c "create database $db owner ops"
     done
-    DATABASE_URL="postgresql://ops:ops@127.0.0.1:$PORT/chabagan" uv run --directory "$ROOT/backend" python -m ops.entrypoints.cli migrate
+    for db in chabagan ops_test; do  # migrate both: the PostgreSQL integration tests skip on an unmigrated ops_test
+      DATABASE_URL="postgresql://ops:ops@127.0.0.1:$PORT/$db" uv run --directory "$ROOT/backend" python -m ops.entrypoints.cli migrate
+    done
     echo "PostgreSQL ready: DATABASE_URL=postgresql://ops:ops@127.0.0.1:$PORT/chabagan" ;;
   stop) pg_ctl -D "$DATA" stop -m fast ;;
   reset)
