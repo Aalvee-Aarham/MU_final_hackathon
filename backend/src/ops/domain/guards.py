@@ -281,6 +281,8 @@ def blast_radius(ctx: GuardContext) -> GuardResult:
         "auto_cap_routes": p.auto_cap_routes,
         "hard_cap_services": p.hard_cap_services,
     }
+    if ctx.action.channel == "none":
+        return GuardResult("blast_radius", PASS, "the action has no target effect (escalation)", detail=detail)
     if services is not None and services > p.hard_cap_services:
         return GuardResult(
             "blast_radius",

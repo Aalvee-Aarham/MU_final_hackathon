@@ -18,5 +18,24 @@ GET `/services`, `/slo`, `/observations`, `/incidents`, `/incidents/{id}`, `/rev
 
 Validation order official §12: field/type → resolve IDs → idempotency → authorization/approval → state preconditions. Do not return another actor's sensitive result before scope authentication; authenticate requester first then apply specified business validation order. Error `{error,message,detail}`; 400/422 invalid fields, 404 unknown exact ID, 403 role denied, 409 separate missing approval/invalid transition/recent human/verification missing/conflicting key, 503 degraded adapter; same replay 200 original + audit. Persist refusals. For long jobs return accepted run/job ID and poll; state remains readable. Maintain API OpenAPI contract and generated/manual TS types in sync.
 
+### Human correction of a cause (R4; issue #6 task 1; Stream 1 to acknowledge for the UI form)
+`POST /incidents/{id}/attribution` (command `review_attribution`), roles sre/platform only (agent → 403):
+```json
+{"decision": "correct", "rationale": "why the human disagrees",
+ "candidate": {"candidate_id": "H1", "mechanism": "pod_crash",
+               "target": {"kind": "Pod", "name": "payments-api-7d9f8c6b5-x4k2p"},
+               "evidence_refs": ["E1"], "ruled_out": ["no config or deploy change explains the signature"]}}
+```
+- Allowed on a proposal or on a decline with zero candidates (scenarios E, H). `mechanism` must be a key of
+  `config/policy.yaml mechanisms`, else 422 `VALIDATION_ERROR` listing the known ones; every `evidence_refs` alias must be
+  one this incident collected (`incident.evidence.records[].alias`), else 422. `evidence_refs` and `ruled_out` non-empty (R2).
+- Effect: `human_corrected` event, status `ATTRIBUTED`, `attribution.confirmed` = the candidate. The analyzer's decline is
+  kept as `attribution.overridden_decline` (never deleted).
+- Plan consequences: `pod_crash` with `target.kind = Pod` and a name → `quarantine` that replica only (one change
+  `endpoints.serving: "true" → "false"`, non-idempotent → named human approval). Without a named Pod the action has no
+  changes and `reversible: null`, so it can never run automatically. `dependency_failure`/`unknown` → `escalate` (channel
+  `none`): the worker records outcome `escalated` (no target effect, no retry) and the incident goes `ESCALATED` with
+  `escalation.evidence_bundle = {cause, declined, evidence, plan, executions, verifications, refusals}`.
+
 ## Events
 Official history event types: incident_detected, indicator_computed, cause_attributed, cause_declined, severity_changed, plan_proposed, approval_requested, action_executed, action_replayed, action_refused, recovery_verified, incident_resolved, incident_escalated. Add stage_started/completed/stopped, evidence_gap, guard_rejected, injection_flagged, human_corrected, approval_granted/rejected/expired, autonomy_changed, kill_switch_changed, takeover, saga_step/compensated, verification_failed, incident_reopened, adapter_degraded/recovered, agent_budget_exceeded, correction_reused. Each includes entity, actor, UTC timestamp, before/after or note, evidence/causation; events never overwritten. Projections and UI subscribe/poll. IDs and payload version stable.

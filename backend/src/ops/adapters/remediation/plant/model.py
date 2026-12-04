@@ -21,6 +21,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from ops.domain.facts import SyncWindow
+from ops.domain.ladder import POD_SERVING
 from ops.domain.verification import parse_duration
 
 MAX_CONNECTIONS = "trafficPolicy.connectionPool.tcp.maxConnections"
@@ -53,7 +54,10 @@ def _amplification(p: float, retries: int) -> float:
 
 
 def calibrate(
-    current: Mapping[str, Any], previous: Mapping[str, Any], stats: Mapping[str, Any] | None
+    current: Mapping[str, Any],
+    previous: Mapping[str, Any],
+    stats: Mapping[str, Any] | None,
+    target: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Solve demand from stored request statistics {total, errors, max_attempt, seconds}. Returns the calibration
     with `demand` None when the data cannot identify it (no overload observed, or no data): the plant then emits
@@ -78,6 +82,11 @@ def calibrate(
     cal.update(
         rps=total / max(float(stats.get("seconds") or 1.0), 1.0), retries=retries, observed_error_fraction=round(e, 6)
     )
+    if (target or {}).get("kind") == "Pod":
+        # Replica-failure model: the errors come from one crashing replica while it is in the Service's endpoints,
+        # not from pool overload, so no demand is solved; quarantining the pod removes exactly that error fraction.
+        cal.update(model="replica-failure v1", demand=0.0, replica_error_fraction=round(e, 6))
+        return cal
     c = cal["capacity_current"]
     if c is None:
         cal["reason"] = "current pool fields cannot be parsed"
@@ -129,7 +138,7 @@ def new_state(
     return {
         "incident_id": incident_id,
         "seed": seed,
-        "model": "pool-capacity/retry-feedback v1",
+        "model": calibration.get("model") or "pool-capacity/retry-feedback v1",
         "provenance": "simulated",
         "start": start.isoformat(),
         "now": start.isoformat(),
@@ -264,6 +273,8 @@ def tick(state: dict[str, Any], minutes: int = 1) -> list[dict[str, Any]]:
         client_error = reject ** (retries + 1)
         extra = float(state["flags"].get("payout_failure") or 0.0)  # X3 drill flag; drives the plant only
         error = min(1.0, client_error + (1 - client_error) * extra)
+        replica = float(cal.get("replica_error_fraction") or 0.0) if state["live"].get(POD_SERVING) == "true" else 0.0
+        error += (1 - error) * replica
         total = round(float(cal["rps"]) * 60)
         rng = random.Random(f"{state['seed']}:{state['incident_id']}:{state['tick']}")
         noise = rng.gauss(0, math.sqrt(max(total * error * (1 - error), 0.0)))
@@ -274,7 +285,7 @@ def tick(state: dict[str, Any], minutes: int = 1) -> list[dict[str, Any]]:
             "total": total,
             "good": total - errors,
             "reject_fraction": round(reject, 6),
-            "response_flags": "UH" if cap == 0 else ("UO" if reject > 0 else "-"),
+            "response_flags": "UH" if cap == 0 else ("UO" if reject > 0 else ("UC" if replica > 0 else "-")),
             "retries": retries,
             "live": dict(state["live"]),
             "desired": dict(state["desired"]) if state["desired"] is not None else None,

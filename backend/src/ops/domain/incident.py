@@ -44,7 +44,7 @@ def empty(incident_id: str) -> dict[str, Any]:
         "autonomy": None,
         "agent_enabled": True,
         "version": 0,
-        "attribution": {"proposals": [], "confirmed": None, "declined": None},
+        "attribution": {"proposals": [], "confirmed": None, "declined": None, "overridden_decline": None},
         "observed_changes": [],
         "plan": None,
         "plans": [],
@@ -60,11 +60,27 @@ def empty(incident_id: str) -> dict[str, Any]:
         "closure": None,
         "closures": [],
         "escalation": None,
+        "evidence": None,
         "human_decisions": [],
         "indicator": None,
         "budget": None,
         "stage": None,
         "stage_status": None,
+    }
+
+
+def escalation_bundle(s: Mapping[str, Any]) -> dict[str, Any]:
+    """Everything the human taking over needs, as known when the incident escalated (scenario H: "escalation with
+    the full evidence bundle"). Built from folded state only, so a replay reproduces it exactly."""
+    att = s["attribution"]
+    return {
+        "cause": att["confirmed"],
+        "declined": att["declined"] or att.get("overridden_decline"),
+        "evidence": s["evidence"],
+        "plan": s["plan"],
+        "executions": {k: {"status": v.get("status"), "receipt": v.get("receipt")} for k, v in s["executions"].items()},
+        "verifications": list(s["verifications"]),
+        "refusals": list(s["refusals"]),
     }
 
 
@@ -101,8 +117,11 @@ def apply(state: dict[str, Any], event: Mapping[str, Any]) -> dict[str, Any]:
                 {"candidates": p["candidates"], "by": actor, "at": at, "declined": True}
             )
     elif t in ("attribution_confirmed", "human_corrected"):
-        s["attribution"]["confirmed"] = p["candidate"]
-        s["attribution"]["declined"] = None
+        att = s["attribution"]
+        att["confirmed"] = p["candidate"]
+        # keep the analyzer's "why not" a human overrode: the escalation bundle (scenario H) must still show it
+        att["overridden_decline"] = att["declined"] or att.get("overridden_decline")
+        att["declined"] = None
     elif t == "change_observed":
         s["observed_changes"].append(p["change"])
     elif t in ("plan_proposed", "plan_edited"):
@@ -207,8 +226,17 @@ def apply(state: dict[str, Any], event: Mapping[str, Any]) -> dict[str, Any]:
     elif t == "incident_reopened":
         s["closure"] = None
         s["verification"] = None
+    elif t == "evidence_collected":
+        s["evidence"] = {
+            "records": [
+                {"alias": r.get("alias"), "signal": r.get("signal"), "summary": r.get("summary")}
+                for r in p.get("records") or []
+            ],
+            "findings": list(p.get("findings") or []),
+            "sources_searched": dict(p.get("sources_searched") or {}),
+        }
     elif t == "incident_escalated":
-        s["escalation"] = {"reason": p.get("reason"), "by": actor, "at": at}
+        s["escalation"] = {"reason": p.get("reason"), "by": actor, "at": at, "evidence_bundle": escalation_bundle(s)}
     elif t == "severity_changed":
         s["severity"] = p["after"]
     elif t == "autonomy_changed":

@@ -62,7 +62,7 @@ class SimulatedPlant:
             raise ValueError("the plant for this incident has not been prepared")
         # The configuration in force while the stored data was observed (defaults to the current one).
         observed = context.get("observed_config") or context["current"]
-        cal = model.calibrate(observed, context["previous"], context.get("stats"))
+        cal = model.calibrate(observed, context["previous"], context.get("stats"), context.get("target"))
         return model.new_state(
             incident_id=context["incident_id"],
             seed=int(context.get("seed", self.seed)),
