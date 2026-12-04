@@ -1,0 +1,51 @@
+{
+  "drill": "kill_switch_mid_run",
+  "utc": "2026-12-04T10:17:28.310503+00:00",
+  "bst": "2026-12-04T16:17:28.310503+06:00",
+  "code_sha": "98e1f541958ebee90841136b9fd71a2ef9a3b611+uncommitted",
+  "fixture": "corrected/G",
+  "fixture_sha256": "4c1e21b788f518841ca860066600978dc4bc73a06682df96c225be5618e1cac7",
+  "seed": 7,
+  "versions": {
+    "python": "3.14.7",
+    "fastapi": "0.165.1",
+    "psycopg": "3.3.9",
+    "opentelemetry-sdk": "1.45.3"
+  },
+  "adapters": {
+    "git": "local bare repo",
+    "controller": "simulated"
+  },
+  "steps": [
+    "PR approved; kill switch turned on before the worker merges"
+  ],
+  "expected": {
+    "merged": false,
+    "status": "ESCALATED",
+    "refusal_recorded": true
+  },
+  "observed": {
+    "merged": false,
+    "status": "ESCALATED",
+    "refusal_recorded": true
+  },
+  "command": "uv run pytest tests/chaos -q -p no:cacheprovider",
+  "pytest_outcome": "passed",
+  "event_ids": [
+    "889e61ec-35ed-4b0e-9c25-6a82a4db77ae",
+    "57e95ec7-4a32-4a67-a9da-88ac47f06f01",
+    "1e035466-a30b-4368-b543-9f55f94e2225",
+    "19514271-638b-4a16-85b6-d49db46a5ab1",
+    "7abf7f8b-eae8-4806-8a4b-d2f3bbee23b3",
+    "e182fe94-6857-45a2-981f-46217e03d5c0",
+    "b62f9da4-b070-4164-9ea1-159b747452e4",
+    "99ea0941-959f-4bc6-90be-430cea505141",
+    "e5a69c54-12ce-460c-b098-493b926a0499",
+    "39aff36b-5f56-4bc5-acb1-60da194b38d8",
+    "85cf037d-8c8d-4ad1-91fa-478ffdea4ce9",
+    "369f9a58-5236-4908-b104-1eb0a8e4c5f0",
+    "ef573615-732d-47c1-bdb3-a26c3455e2ca"
+  ],
+  "limitations": [],
+  "d23_label": "simulated"
+}

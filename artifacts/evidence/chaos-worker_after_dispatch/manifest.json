@@ -1,0 +1,47 @@
+{
+  "drill": "worker_after_dispatch",
+  "utc": "2026-12-04T10:17:28.038476+00:00",
+  "bst": "2026-12-04T16:17:28.038476+06:00",
+  "code_sha": "98e1f541958ebee90841136b9fd71a2ef9a3b611+uncommitted",
+  "fixture": "corrected/A",
+  "fixture_sha256": "6360e131aa3c28e6dbe564c0268c7a2acd0f1c099e0be56a6f0a3a836f0f0ea7",
+  "seed": 7,
+  "versions": {
+    "python": "3.14.7",
+    "fastapi": "0.165.1",
+    "psycopg": "3.3.9",
+    "opentelemetry-sdk": "1.45.3"
+  },
+  "adapters": {
+    "remediation": "simulated plant",
+    "store": "memory port"
+  },
+  "steps": [
+    "worker-1 applies the effect and dies before recording the receipt",
+    "worker-2 reclaims; inspect finds the receipt by idempotency key; finalises without re-applying"
+  ],
+  "expected": {
+    "effects": 1,
+    "finalized_by_inspection": true,
+    "action_executed_events": 1
+  },
+  "observed": {
+    "effects": 1,
+    "finalized_by_inspection": true,
+    "action_executed_events": 1
+  },
+  "command": "uv run pytest tests/chaos -q -p no:cacheprovider",
+  "pytest_outcome": "passed",
+  "event_ids": [
+    "d5766298-3372-4522-a66b-9e37fe8b31d6",
+    "b2b9efa7-b715-4eac-a10c-ccd8e513264f",
+    "78cb80eb-6eba-4674-acee-345ae0758c6a",
+    "ff5d98b3-124a-4f3b-a119-a005236cf4aa",
+    "1cde5028-0d69-4f27-9b8e-29688a27a8b3",
+    "295f73b7-c38c-4342-a902-a6df986a178f",
+    "25863812-139d-4c72-bef1-27d6dc7511e8",
+    "6e15c6d7-81fe-4cbf-9458-68459c4a8ddf"
+  ],
+  "limitations": [],
+  "d23_label": "simulated"
+}
