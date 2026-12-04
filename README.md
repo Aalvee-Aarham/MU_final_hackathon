@@ -4,9 +4,10 @@
 
 ## Run the app (one command)
 
-Prerequisites: Git Bash (Windows) or bash (Linux), `uv`, Node 20+, PostgreSQL 17 client binaries on `PATH`
+Prerequisites: Git Bash (Windows) or bash (Linux), `uv`, Node 20+, PostgreSQL 17 or 18 server binaries on `PATH`
 (`initdb`, `pg_ctl`, `psql`), the binaries in `tools/bin/` (see `infra/BINARIES.md`), organizer fixtures in
-`reference/official/`.
+`reference/official/`. No admin rights or Docker needed. On Linux without root, `infra/BINARIES.md` shows how to unpack
+PostgreSQL 18 and the five telemetry/LB binaries into `tools/bin/`, then `export PATH=$PWD/tools/bin:$PATH`.
 
 ```bash
 cp .env.example .env            # then put real LLM key pools in LLM_API_KEYS / GROQ_API_KEYS / GEMINI_API_KEYS
@@ -15,6 +16,7 @@ LOAD_DATASET=I bash scripts/demo-up.sh     # PostgreSQL + Tempo/Loki/Prometheus/
 # UI: http://localhost:5173 (UI_PORT=...)   API via the load balancer: http://127.0.0.1:8080
 bash scripts/demo-down.sh                  # stop everything; data stays in runtime/
 bash scripts/pg-local.sh reset             # fresh demo database (scoped reset)
+(cd backend && uv run python -m ops.entrypoints.cli rebuild --write --verify)   # after an upgrade: refresh stored projections
 ```
 
 Ports can be moved if taken: `API1_PORT`, `API2_PORT`, `LB_PORT`, `UI_PORT`, `PGPORT`.
@@ -30,6 +32,34 @@ separately, and only a human closes.
 
 Demo roles (header selector): SRE, Platform engineer, Service owner, Manager. The API enforces the capability matrix.
 
+**Scenarios E and H** (no config/deploy cause): the analyzer declines on purpose. An SRE corrects the cause with
+`POST /incidents/{id}/attribution` (`decision: "correct"`, payload in `docs/03-DATA-API-CONTRACTS.md`). E then plans a
+one-replica quarantine (approval, apply, verify, human close); H escalates with the full evidence bundle.
+
+## Configuration
+
+| Where | What |
+|---|---|
+| `.env` (from `.env.example`, gitignored) | `DATABASE_URL`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `INSTANCE_ID`, the LLM chain (`LLM_*`, `LLM_FALLBACK_*`, `LLM_FALLBACK2_*`) and key pools (`LLM_API_KEYS`, `GROQ_API_KEYS`, `GEMINI_API_KEYS`) |
+| `config/slo.yaml` | SLO objectives, windows, burn-rate tiers, exclusion rules (R1/R6) |
+| `config/policy.yaml` | remediation ladder, mechanisms → valid rungs, guards, autonomy, approver roles, agent budget (R3/R5/R10/R11) |
+| `config/topology.yaml` | services, routes, ownership, controllers |
+| `config/adapters.yaml` | telemetry source (`fixture` or live `prometheus`/`loki`/`tempo`) and endpoints (R9) |
+| `infra/` | Collector, Prometheus, Tempo, Loki and Traefik configs used by `scripts/stack-up.sh` |
+
+**AI provider:** any OpenAI-compatible endpoint. Default chain: Groq `qwen/qwen3.8-27b` → Groq `openai/gpt-oss-120b` →
+Gemini `gemini-3.5-flash`. Keys stay server-side only (never in the UI, logs or git). `uv run python -m
+ops.entrypoints.cli llm-smoke --adapter llm` makes one real call. Without a working key the labelled rules adapter runs,
+and the UI says it is not an AI result.
+
+## Dependencies
+
+- Backend (Python ≥ 3.12, `uv`): FastAPI, uvicorn, pydantic 2, psycopg 3, httpx, PyYAML, OpenTelemetry SDK + OTLP/HTTP
+  exporter; dev: pytest, ruff (`backend/pyproject.toml`, locked in `backend/uv.lock`).
+- Frontend (Node 20+): React 18, TanStack Query 5, Vite 5, TypeScript 5 (`frontend/package.json`).
+- Services: PostgreSQL 17/18, OpenTelemetry Collector Contrib 0.111.0, Prometheus 2.54.1, Tempo 2.6.0, Loki 3.2.0,
+  Traefik 3.1.6, git ≥ 2.40 (versions and checksums in `infra/BINARIES.md`).
+
 Verification commands (all pass on the dev laptop, 2026-12-04):
 
 ```bash
@@ -41,6 +71,28 @@ uv run python -m ops.entrypoints.cli llm-smoke --adapter llm                    
 uv run python -m ops.entrypoints.cli fault-drill                                  # scenario R: 9/9 refused, 0 actions
 cd ../frontend && npx tsc --noEmit && npm run build
 ```
+
+## Source attribution
+
+- Problem statement, fixtures, acceptance cases and the `counters_to_openmetrics.py` / `check_*.py` tools: organizer
+  repository https://github.com/LotifurShabbir/pset_final, commit `c8f9c46805394ed1278f87fee2586e53a6a3b2ad`
+  (`reference/official/SOURCE_COMMIT`), copied unmodified into `reference/official/`.
+- Third-party services above are used as released binaries under their own licenses; nothing is vendored into git.
+- Application code was written by the team with AI coding assistants (see the rulebook confirmation in the quick start).
+
+## Known limitations
+
+- The remediation target is a simulated plant (capacity and replica-failure models) or a local git repository for the
+  PR saga. There are no writes to a real cluster, by design.
+- Telemetry is the organizer's data replayed into a real local stack (R7). Error traces are always kept; about 10% of
+  the other traces are tail-sampled, so live spans are a subset of the fixture (asserted in `tests/contract`).
+- The UI correction form needs a candidate to start from. For a decline with zero candidates (E, H), the correction is
+  made through the API until Stream 1 adds a free-form candidate editor.
+- Error-budget values that cannot be computed from the data are shown as unknown (`null`), never as zero.
+- After a restart, Tempo's ingester needs about 2–3 minutes to rejoin its ring. Until then `tests/contract` skips
+  with "tempo not ready"; `load-dataset.sh` waits for it.
+- Clean setup was verified from a fresh clone on Linux (`artifacts/evidence/clean-setup/`). A fresh-clone run on
+  Windows Git Bash is still pending a teammate.
 
 ## Quick start for the team leader
 
@@ -80,6 +132,6 @@ These organizer scripts validate **their fixtures**, not your implementation. Co
 - **`backend/`, `frontend/`, `config/`, `infra/`**: the base app (see "Base app" in `plan.md` §15).
 - **`docs/AUDIT.md`: audit of every file in this pack.** Findings, fact-checks with sources, and what was fixed.
 - `STRATEGY.md`, `arkoSolution.md`, `docs/Cha-Bagan Ops AI Solution.md`: earlier strategy drafts, partly superseded (see their banners).
-- `PROGRESS.md`: initial unimplemented checklist.
+- `PROGRESS.md`: requirement status (R1–R17) with commands, evidence paths and commits.
 
 All implementation choices in this pack are proposed defaults unless explicitly identified as official requirements. Implementation status, with commands and evidence, is in `PROGRESS.md`. The source documents must be reread by the agents before the build; this pack is not a replacement for them.

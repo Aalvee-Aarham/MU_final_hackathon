@@ -1,0 +1,38 @@
+{"applied": ["001_init", "002_stream3a_core", "003_stream3b_worker"]}
+{"applied": ["001_init", "002_stream3a_core", "003_stream3b_worker"]}
+PostgreSQL ready: DATABASE_URL=postgresql://ops:ops@127.0.0.1:55432/chabagan
+started tempo pid 148401 (log runtime/logs/tempo.log)
+started loki pid 148423 (log runtime/logs/loki.log)
+started prometheus pid 148444 (log runtime/logs/prometheus.log)
+started collector pid 148465 (log runtime/logs/collector.log)
+started api-1 pid 148490 (log runtime/logs/api-1.log)
+started api-2 pid 148499 (log runtime/logs/api-2.log)
+started worker pid 148508 (log runtime/logs/worker.log)
+started traefik pid 148523 (log runtime/logs/traefik.log)
+LB http://127.0.0.1:8080  (smoke: curl -si http://127.0.0.1:8080/readyz | grep X-Instance-Id)
+[1/4] delete previously backfilled fixture series (every series without a scrape job label)
+[2/4] counters -> OpenMetrics -> promtool blocks (offset 0)
+stopped prometheus
+started prometheus pid 148753 (log runtime/logs/prometheus.log)
+[3/4] replay OTLP traces and logs through the Collector (shift to now, offset recorded)
+{
+  "dataset": "advanced/I",
+  "replay_id": "advanced-I-1796395605",
+  "replay_attribute": "cha_bagan.replay_id",
+  "id_remap": "xor-sha256",
+  "offset_ns": 153660000000000,
+  "offset_minutes": 2561,
+  "replayed_at": "2026-12-04T14:46:45.101533+00:00",
+  "otlp_endpoint": "http://127.0.0.1:4318",
+  "http_status": {
+    "traces": 200,
+    "logs": 200
+  },
+  "spans_sent": 44,
+  "log_records_sent": 4,
+  "counters_offset_ns": 0
+}
+[4/4] wait until Tempo serves this replay's error traces
+loaded advanced/I (replay advanced-I-1796395605, 4 error traces searchable)
+started ui pid 149202 (log runtime/logs/ui.log)
+UI http://localhost:5173  ·  API via LB http://127.0.0.1:8080  ·  stop: bash scripts/demo-down.sh
