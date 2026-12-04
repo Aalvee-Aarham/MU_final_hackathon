@@ -1,0 +1,751 @@
+{
+  "command": "attribute",
+  "dataset": "advanced/L",
+  "adapter_requested": "laya_smol",
+  "proposal": {
+    "candidates": [],
+    "claims": [
+      {
+        "text": "upstream_error on payments-api -> ledger-service (reporter=both): 5xx with flag '-' at BOTH reporters for ledger-service: the callee itself failed; mesh configuration is exonerated; dependency named in evidence E22: postgresql (db pool exhausted: 100/100 in use, wait 2.1s)",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E4",
+          "E5",
+          "E22",
+          "E23",
+          "E24",
+          "E63",
+          "E66",
+          "E69"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      }
+    ],
+    "ruled_out": [
+      {
+        "id": "C4",
+        "target": "FeatureFlag/merchant-portal.dark-mode",
+        "change_ref": "merchant-portal.dark-mode",
+        "reason": "no mechanism fit: FeatureFlag/merchant-portal.dark-mode acts on merchant-portal, which is not the failing callee ledger-service",
+        "model_reason": null,
+        "evidence": [
+          "E78"
+        ]
+      },
+      {
+        "id": "C3",
+        "target": "ConfigMap/payments-feature-config",
+        "change_ref": "configmap/payments-feature-config@2026-12-02T16:05:00+06:00",
+        "reason": "no effective change: no effective change (read-only verb, skipped sync or same value)",
+        "model_reason": null,
+        "evidence": [
+          "E77"
+        ]
+      },
+      {
+        "id": "C2",
+        "target": "Application/notification",
+        "change_ref": "5be0a19",
+        "reason": "no mechanism fit: Application/notification has no known owner on the failing edge",
+        "model_reason": null,
+        "evidence": [
+          "E76"
+        ]
+      },
+      {
+        "id": "C1",
+        "target": "DestinationRule/fx-rates-cache",
+        "change_ref": "11aa0c3",
+        "reason": "no mechanism fit: DestinationRule/fx-rates-cache is not the callee of any failing edge (ledger-service)",
+        "model_reason": null,
+        "evidence": [
+          "E75"
+        ]
+      }
+    ],
+    "missing": [],
+    "question": "No change in git, gitops, k8s_audit, feature_flag fits a failure of ledger-service itself (dependency named in evidence E22: postgresql (db pool exhausted: 100/100 in use, wait 2.1s)). Was there a change to that dependency outside these sources?",
+    "declined": true,
+    "intent": null,
+    "vetoes": [],
+    "findings": [
+      {
+        "mechanism": "upstream_error",
+        "caller": "payments-api",
+        "callers": [
+          "payments-api"
+        ],
+        "callee": "ledger-service",
+        "reporter": "both",
+        "strength": "strong",
+        "supporting": [
+          "E4",
+          "E5",
+          "E22",
+          "E23",
+          "E24",
+          "E63",
+          "E66",
+          "E69"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "5xx with flag '-' at BOTH reporters for ledger-service: the callee itself failed; mesh configuration is exonerated",
+          "dependency named in evidence E22: postgresql (db pool exhausted: 100/100 in use, wait 2.1s)"
+        ],
+        "onset": "2026-12-03T01:35:00+06:00",
+        "subset": null,
+        "pod": null,
+        "invalid": []
+      }
+    ],
+    "sources_searched": {
+      "git": "found (1)",
+      "gitops": "found (1)",
+      "k8s_audit": "found (1)",
+      "feature_flag": "found (1)"
+    },
+    "injection_flagged": [],
+    "corrections_applied": [],
+    "adapter": "laya_smol",
+    "ai": true,
+    "model_disagreed": false,
+    "model_question": "request_review: the runs disagree (propose/C4, request_review)",
+    "critic": null,
+    "status": "proposed"
+  },
+  "trajectory": [
+    {
+      "n": 1,
+      "role": "triage",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:ab5e036b6a94eb696ec9b8b187f76a21b54effefc906071d6c1783376619cd43",
+      "summary": "Laya chose ready (p=0.26) from ['changes', 'logs', 'metrics', 'ready', 'review', 'revision', 'trace']",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 729,
+      "tokens": "unknown",
+      "model": "convaiinnovations/laya@ed6524f5ce89",
+      "prompt_version": "laya_triage_v1",
+      "stop_reason": "triage_done",
+      "provider_attempts": []
+    },
+    {
+      "n": 2,
+      "role": "predictor",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:04fc9d6e22d2fcd73fb9665a94f4500e22f3f2b833606aa4ffb8c8f06df04545",
+      "summary": "",
+      "step": "predictor",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 7942,
+      "tokens": 1116,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "n": 3,
+      "role": "proposer",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:bc4241cca946905a2e9ed1f6b7bab1efafc64037cdb30861ebb1477b2d86905b",
+      "summary": "C4's change cannot produce it: no mechanism fit: FeatureFlag/merchant-portal.dark-mode acts on merchant-portal, which is not the failing callee ledger-service, not the failing callee, or not the calle",
+      "step": "proposer",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 15391,
+      "tokens": 2318,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "n": 4,
+      "role": "proposer",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:3b1f08cc981093236325e81a8e5f029ddb7c746a8b6c557c6cbcc71f2c80ce60",
+      "summary": "C4's change cannot produce it: no mechanism fit: Application/notification acts on merchant-portal, which is not the failing callee ledger-service, which is not the failing edge.",
+      "step": "proposer",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 13009,
+      "tokens": 2324,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "n": 5,
+      "role": "proposer",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:228300a80c3e0bb042bfe1287ce6c36072b0e93fef2c435ffda1d9d49f59d0a8",
+      "summary": "The reason, under 20 words.",
+      "step": "proposer",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 12603,
+      "tokens": 2321,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "n": 6,
+      "role": "explainer",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:a4bd4cc0132e6c75f90441c78b8c60d6faeb13c3221c280310f635029735d24b",
+      "summary": "",
+      "step": "explainer",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 7870,
+      "tokens": 1149,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    }
+  ],
+  "events": [
+    {
+      "type": "agent_step",
+      "n": 1,
+      "role": "triage",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:ab5e036b6a94eb696ec9b8b187f76a21b54effefc906071d6c1783376619cd43",
+      "summary": "Laya chose ready (p=0.26) from ['changes', 'logs', 'metrics', 'ready', 'review', 'revision', 'trace']",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 729,
+      "tokens": "unknown",
+      "model": "convaiinnovations/laya@ed6524f5ce89",
+      "prompt_version": "laya_triage_v1",
+      "stop_reason": "triage_done",
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 2,
+      "role": "predictor",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:04fc9d6e22d2fcd73fb9665a94f4500e22f3f2b833606aa4ffb8c8f06df04545",
+      "summary": "",
+      "step": "predictor",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 7942,
+      "tokens": 1116,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 3,
+      "role": "proposer",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:bc4241cca946905a2e9ed1f6b7bab1efafc64037cdb30861ebb1477b2d86905b",
+      "summary": "C4's change cannot produce it: no mechanism fit: FeatureFlag/merchant-portal.dark-mode acts on merchant-portal, which is not the failing callee ledger-service, not the failing callee, or not the calle",
+      "step": "proposer",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 15391,
+      "tokens": 2318,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 4,
+      "role": "proposer",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:3b1f08cc981093236325e81a8e5f029ddb7c746a8b6c557c6cbcc71f2c80ce60",
+      "summary": "C4's change cannot produce it: no mechanism fit: Application/notification acts on merchant-portal, which is not the failing callee ledger-service, which is not the failing edge.",
+      "step": "proposer",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 13009,
+      "tokens": 2324,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 5,
+      "role": "proposer",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:228300a80c3e0bb042bfe1287ce6c36072b0e93fef2c435ffda1d9d49f59d0a8",
+      "summary": "The reason, under 20 words.",
+      "step": "proposer",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 12603,
+      "tokens": 2321,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 6,
+      "role": "explainer",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:a4bd4cc0132e6c75f90441c78b8c60d6faeb13c3221c280310f635029735d24b",
+      "summary": "",
+      "step": "explainer",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 7870,
+      "tokens": 1149,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "type": "cause_declined",
+      "question": "No change in git, gitops, k8s_audit, feature_flag fits a failure of ledger-service itself (dependency named in evidence E22: postgresql (db pool exhausted: 100/100 in use, wait 2.1s)). Was there a change to that dependency outside these sources?",
+      "missing": [],
+      "adapter": "laya_smol",
+      "ai": true
+    }
+  ],
+  "accepted": true,
+  "rejection": null,
+  "fallback_used": false,
+  "actions": [],
+  "context_digest": "sha256:fed86f680009cf908520069d27f35b365905a73fc3cfae564745076061579a92",
+  "raw_outputs": [
+    {
+      "attempt": 1,
+      "adapter": "laya_smol",
+      "sha256": "27bafff99c4c816dc58751e56cebe01e78a768d5e9af716374d9bcacf1a47b9a",
+      "chars": 415,
+      "truncated": false,
+      "text": "{\"step\": \"stop\", \"tool\": null, \"args\": {\"selector\": null, \"start\": null, \"end\": null, \"step_s\": null, \"limit\": null, \"trace_id\": null, \"sources\": null, \"change_id\": null, \"candidate_id\": null, \"target\": null, \"field\": null, \"desired\": null, \"dry_run\": null, \"idempotency_key\": null}, \"question\": \"\", \"summary\": \"Laya chose ready (p=0.26) from ['changes', 'logs', 'metrics', 'ready', 'review', 'revision', 'trace']\"}"
+    },
+    {
+      "attempt": 2,
+      "adapter": "laya_smol",
+      "sha256": "23ba4934cc21296797655f2db9cb39eb0f2e52f0ebbabee994eb7f145e2694fd",
+      "chars": 464,
+      "truncated": false,
+      "text": "{\"predictions\":[{\"candidate_id\":\"C4\",\"mechanism\":\"upstream_error\",\"failing_service\":\"merchant-portal.dark-mode\",\"timing\":\"before_onset\"},{\"candidate_id\":\"C3\",\"mechanism\":\"upstream_error\",\"failing_service\":\"ledger-service\",\"timing\":\"before_onset\"},{\"candidate_id\":\"C2\",\"mechanism\":\"upstream_error\",\"failing_service\":\"payments-api\",\"timing\":\"before_onset\"},{\"candidate_id\":\"C1\",\"mechanism\":\"upstream_error\",\"failing_service\":\"payments-api\",\"timing\":\"before_onset\"}]}"
+    },
+    {
+      "attempt": 3,
+      "adapter": "laya_smol",
+      "sha256": "3384e235679568a567d27f4bf3832a1a93545fe09483d54b74bd6625d4c0bac5",
+      "chars": 314,
+      "truncated": false,
+      "text": "{\"candidate_id\":\"C4\",\"decision\":\"propose\",\"prediction_ids\":[\"P1\",\"P2\",\"P3\",\"P4\"],\"evidence_ids\":[],\"summary\":\"C4's change cannot produce it: no mechanism fit: FeatureFlag/merchant-portal.dark-mode acts on merchant-portal, which is not the failing callee ledger-service, not the failing callee, or not the calle\"\n\n}"
+    },
+    {
+      "attempt": 4,
+      "adapter": "laya_smol",
+      "sha256": "25872dbbbe81e00701fcd23979e1339a76398aa563ab37b61bbcb200f7a353b5",
+      "chars": 322,
+      "truncated": false,
+      "text": "{\"candidate_id\":\"C4\",\"decision\":\"propose\",\"prediction_ids\":[\"P1\",\"P2\",\"P3\",\"P4\"],\"evidence_ids\":[\"E4\",\"E5\",\"E22\",\"E23\",\"E24\",\"E63\"],\"summary\":\"C4's change cannot produce it: no mechanism fit: Application/notification acts on merchant-portal, which is not the failing callee ledger-service, which is not the failing edge.\"}"
+    },
+    {
+      "attempt": 5,
+      "adapter": "laya_smol",
+      "sha256": "8cb4f7821b5d521544245ee2c74d9379fdb104b21b4cf47ca3acbbe5004df596",
+      "chars": 240,
+      "truncated": false,
+      "text": "{\"candidate_id\": \"C3\", \"decision\": \"request_review\", \"prediction_ids\": [\n    \"P1\",\n    \"P2\",\n    \"P3\",\n    \"P4\"\n], \"evidence_ids\": [\n    \"E4\",\n    \"E5\",\n    \"E22\",\n    \"E23\",\n    \"E24\",\n    \"E63\"\n], \"summary\": \"The reason, under 20 words.\"}"
+    },
+    {
+      "attempt": 6,
+      "adapter": "laya_smol",
+      "sha256": "c52bd2cc4f27cef16c63d7af01c414b3bd76169df10af2d970f94492118b4565",
+      "chars": 614,
+      "truncated": false,
+      "text": "{\n  \"sentences\": [\n    {\n      \"text\": \"The runs disagree (propose/P1, request_review) before onset.\",\n      \"cites\": [\n        \"P1\"\n      ]\n    },\n    {\n      \"text\": \"The failing callee is the ledger-service (C4), not the merchant-portal.dark-mode (C3)\",\n      \"cites\": [\n        \"C4\"\n      ]\n    },\n    {\n      \"text\": \"The failing callee is the ledger-service (C4), not the merchant-portal.dark-mode (C3)\",\n      \"cites\": [\n        \"C4\"\n      ]\n    },\n    {\n      \"text\": \"The failing callee is the ledger-service (C4), not the merchant-portal.dark-mode (C3)\",\n      \"cites\": [\n        \"C4\"\n      ]\n    }\n  ]\n}"
+    }
+  ],
+  "context_corrections": [],
+  "deliberation": {
+    "predictions": [
+      {
+        "id": "P1",
+        "candidate_id": "C4",
+        "kind": "mechanism",
+        "value": "upstream_error",
+        "verdict": "contradicted",
+        "reason": "C4's change cannot produce it: no mechanism fit: FeatureFlag/merchant-portal.dark-mode acts on merchant-portal, which is not the failing callee ledger-service"
+      },
+      {
+        "id": "P2",
+        "candidate_id": "C4",
+        "kind": "failing_service",
+        "value": "merchant-portal.dark-mode",
+        "verdict": "contradicted",
+        "reason": "the failing callee is ledger-service, not merchant-portal.dark-mode"
+      },
+      {
+        "id": "P3",
+        "candidate_id": "C4",
+        "kind": "timing",
+        "value": "before_onset",
+        "verdict": "confirmed",
+        "reason": "C4 took effect before onset"
+      },
+      {
+        "id": "P4",
+        "candidate_id": "C3",
+        "kind": "mechanism",
+        "value": "upstream_error",
+        "verdict": "contradicted",
+        "reason": "C3's change cannot produce it: no effective change: no effective change (read-only verb, skipped sync or same value)"
+      },
+      {
+        "id": "P5",
+        "candidate_id": "C3",
+        "kind": "failing_service",
+        "value": "ledger-service",
+        "verdict": "confirmed",
+        "reason": "ledger-service is the failing callee"
+      },
+      {
+        "id": "P6",
+        "candidate_id": "C3",
+        "kind": "timing",
+        "value": "before_onset",
+        "verdict": "confirmed",
+        "reason": "C3 took effect before onset"
+      },
+      {
+        "id": "P7",
+        "candidate_id": "C2",
+        "kind": "mechanism",
+        "value": "upstream_error",
+        "verdict": "contradicted",
+        "reason": "C2's change cannot produce it: no mechanism fit: Application/notification has no known owner on the failing edge"
+      },
+      {
+        "id": "P8",
+        "candidate_id": "C2",
+        "kind": "failing_service",
+        "value": "payments-api",
+        "verdict": "contradicted",
+        "reason": "the failing callee is ledger-service, not payments-api"
+      },
+      {
+        "id": "P9",
+        "candidate_id": "C2",
+        "kind": "timing",
+        "value": "before_onset",
+        "verdict": "confirmed",
+        "reason": "C2 took effect before onset"
+      },
+      {
+        "id": "P10",
+        "candidate_id": "C1",
+        "kind": "mechanism",
+        "value": "upstream_error",
+        "verdict": "contradicted",
+        "reason": "C1's change cannot produce it: no mechanism fit: DestinationRule/fx-rates-cache is not the callee of any failing edge (ledger-service)"
+      },
+      {
+        "id": "P11",
+        "candidate_id": "C1",
+        "kind": "failing_service",
+        "value": "payments-api",
+        "verdict": "contradicted",
+        "reason": "the failing callee is ledger-service, not payments-api"
+      },
+      {
+        "id": "P12",
+        "candidate_id": "C1",
+        "kind": "timing",
+        "value": "before_onset",
+        "verdict": "confirmed",
+        "reason": "C1 took effect before onset"
+      }
+    ],
+    "decision": {
+      "decision": "request_review",
+      "candidate_id": null,
+      "evidence_ids": [],
+      "prediction_ids": [],
+      "reason": "the runs disagree (propose/C4, request_review)",
+      "votes": [
+        {
+          "candidate_id": "C4",
+          "decision": "propose",
+          "prediction_ids": [
+            "P1",
+            "P2",
+            "P3",
+            "P4"
+          ],
+          "evidence_ids": [],
+          "summary": "C4's change cannot produce it: no mechanism fit: FeatureFlag/merchant-portal.dark-mode acts on merchant-portal, which is not the failing callee ledger-service, not the failing callee, or not the calle"
+        },
+        {
+          "candidate_id": "C4",
+          "decision": "propose",
+          "prediction_ids": [
+            "P1",
+            "P2",
+            "P3",
+            "P4"
+          ],
+          "evidence_ids": [
+            "E4",
+            "E5",
+            "E22",
+            "E23",
+            "E24",
+            "E63"
+          ],
+          "summary": "C4's change cannot produce it: no mechanism fit: Application/notification acts on merchant-portal, which is not the failing callee ledger-service, which is not the failing edge."
+        },
+        {
+          "candidate_id": "C3",
+          "decision": "request_review",
+          "prediction_ids": [
+            "P1",
+            "P2",
+            "P3",
+            "P4"
+          ],
+          "evidence_ids": [
+            "E4",
+            "E5",
+            "E22",
+            "E23",
+            "E24",
+            "E63"
+          ],
+          "summary": "The reason, under 20 words."
+        }
+      ],
+      "agreement": "3/3 valid, split"
+    },
+    "explanation": {
+      "sentences": [
+        {
+          "text": "The runs disagree (propose/P1, request_review) before onset.",
+          "cites": [
+            "P1"
+          ],
+          "source": "model"
+        },
+        {
+          "text": "The failing callee is the ledger-service (C4), not the merchant-portal.dark-mode (C3)",
+          "cites": [
+            "C4"
+          ],
+          "source": "model"
+        },
+        {
+          "text": "The failing callee is the ledger-service (C4), not the merchant-portal.dark-mode (C3)",
+          "cites": [
+            "C4"
+          ],
+          "source": "model"
+        },
+        {
+          "text": "The failing callee is the ledger-service (C4), not the merchant-portal.dark-mode (C3)",
+          "cites": [
+            "C4"
+          ],
+          "source": "model"
+        }
+      ],
+      "source": "model (slots filled by code)",
+      "dropped": []
+    },
+    "unknowns": [],
+    "label": "steps 9-12: model predictions/votes/prose; every verdict and gate is code",
+    "read_options": [
+      "changes",
+      "logs",
+      "metrics",
+      "revision",
+      "trace"
+    ],
+    "reads": []
+  },
+  "label": "measured (real provider call)"
+}

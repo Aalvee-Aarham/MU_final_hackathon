@@ -476,6 +476,10 @@ def schema_errors(value: Any, schema: Mapping[str, Any], path: str = "$") -> lis
     if isinstance(value, list) and "items" in schema:
         for i, item in enumerate(value):
             errs.extend(schema_errors(item, schema["items"], f"{path}[{i}]"))
+    if isinstance(value, list) and "maxItems" in schema and len(value) > schema["maxItems"]:
+        errs.append(f"{path}: more than {schema['maxItems']} items")
+    if isinstance(value, list) and "minItems" in schema and len(value) < schema["minItems"]:
+        errs.append(f"{path}: fewer than {schema['minItems']} items")
     return errs
 
 

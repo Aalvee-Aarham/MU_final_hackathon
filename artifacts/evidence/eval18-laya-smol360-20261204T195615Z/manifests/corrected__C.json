@@ -1,0 +1,773 @@
+{
+  "command": "attribute",
+  "dataset": "corrected/C",
+  "adapter_requested": "laya_smol",
+  "proposal": {
+    "candidates": [
+      {
+        "id": "C1",
+        "target": "EnvoyFilter/gateway-local-ratelimit",
+        "fields": [
+          {
+            "path": "token_bucket.tokens_per_fill",
+            "before": "150",
+            "after": "70"
+          }
+        ],
+        "change_ref": "e19b7d3",
+        "source": "git",
+        "effective_at": "2026-12-03T01:40:00+06:00",
+        "author": "nadia.islam@kolapata.example",
+        "merger": null,
+        "principal_kind": "human",
+        "mechanism": "local_rate_limit",
+        "fit": "weak",
+        "timing": "feasible",
+        "supporting": [
+          "E6",
+          "E7",
+          "E4",
+          "E5",
+          "E8"
+        ],
+        "contradicting": [],
+        "model_supporting": [
+          "E6",
+          "E7",
+          "E4",
+          "E5",
+          "E8"
+        ],
+        "model_rank": 1,
+        "model_mechanism": "local_rate_limit",
+        "change_evidence": [
+          "E8"
+        ],
+        "reasons": [
+          "EnvoyFilter/gateway-local-ratelimit changes a field that produces local_rate_limit; which workloads it binds to (route host / workload selector) is not in the evidence"
+        ],
+        "field_fits": [
+          {
+            "path": "token_bucket.tokens_per_fill",
+            "verdict": "fits",
+            "reason": "150->70 (decrease) produces local_rate_limit"
+          }
+        ]
+      }
+    ],
+    "claims": [
+      {
+        "text": "local_rate_limit on ? -> gateway-edge (reporter=destination): signature RL read from sampled records (no labelled error series in this source)",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E6",
+          "E7",
+          "E4",
+          "E5"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      },
+      {
+        "text": "predicted and confirmed: mechanism=local_rate_limit (local_rate_limit is observed and C1's field can produce it (weak fit))",
+        "kind": "mechanism",
+        "evidence_ids": [],
+        "candidate_id": "C1",
+        "source": "laya_smol",
+        "vetoed": false
+      },
+      {
+        "text": "predicted and confirmed: failing_service=gateway-edge (gateway-edge is the failing callee)",
+        "kind": "scope",
+        "evidence_ids": [],
+        "candidate_id": "C1",
+        "source": "laya_smol",
+        "vetoed": false
+      },
+      {
+        "text": "predicted and confirmed: timing=before_onset (C1 took effect before onset)",
+        "kind": "timing",
+        "evidence_ids": [],
+        "candidate_id": "C1",
+        "source": "laya_smol",
+        "vetoed": false
+      }
+    ],
+    "ruled_out": [],
+    "missing": [],
+    "question": "Confirm: can EnvoyFilter/gateway-local-ratelimit (e19b7d3) by nadia.islam@kolapata.example make gateway-edge fail as observed? The link is EnvoyFilter/gateway-local-ratelimit changes a field that produces local_rate_limit; which workloads it binds to (route host / workload selector) is not in the e",
+    "declined": false,
+    "intent": null,
+    "vetoes": [],
+    "findings": [
+      {
+        "mechanism": "local_rate_limit",
+        "caller": null,
+        "callers": [],
+        "callee": "gateway-edge",
+        "reporter": "destination",
+        "strength": "strong",
+        "supporting": [
+          "E6",
+          "E7",
+          "E4",
+          "E5"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "signature RL read from sampled records (no labelled error series in this source)"
+        ],
+        "onset": null,
+        "subset": null,
+        "pod": null,
+        "invalid": []
+      }
+    ],
+    "sources_searched": {
+      "git": "found (1)",
+      "gitops": "unavailable: not part of the Part I fixture format",
+      "k8s_audit": "unavailable: not part of the Part I fixture format",
+      "feature_flag": "unavailable: not part of the Part I fixture format"
+    },
+    "injection_flagged": [],
+    "corrections_applied": [],
+    "adapter": "laya_smol",
+    "ai": true,
+    "model_disagreed": false,
+    "model_question": null,
+    "critic": null,
+    "status": "proposed"
+  },
+  "trajectory": [
+    {
+      "n": 1,
+      "role": "triage",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:218eff2052aa6adfee885932bf51dbbe4dc7179bbeb4db655216307afec91370",
+      "summary": "Laya chose revision (p=0.23) from ['logs', 'metrics', 'ready', 'review', 'revision', 'trace']",
+      "step": "tool_call",
+      "tool": "get_revision",
+      "args": {
+        "change_id": "C1"
+      },
+      "result_ref": "C1",
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 788,
+      "tokens": "unknown",
+      "model": "convaiinnovations/laya@ed6524f5ce89",
+      "prompt_version": "laya_triage_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "n": 2,
+      "role": "triage",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:59a48e1cd0a93c90003365d939286f6b97dab45b4faddfe3272481a90c2d63ab",
+      "summary": "Laya chose metrics (p=0.29) from ['logs', 'metrics', 'ready', 'review', 'trace']",
+      "step": "tool_call",
+      "tool": "query_metrics",
+      "args": {
+        "selector": "envoy_http_local_rate_limited{workload=\"gateway-edge\"}",
+        "start": "2026-12-03T02:00:00+06:00",
+        "end": "2026-12-03T02:05:00+06:00"
+      },
+      "result_ref": "E4",
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 942,
+      "tokens": "unknown",
+      "model": "convaiinnovations/laya@ed6524f5ce89",
+      "prompt_version": "laya_triage_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "n": 3,
+      "role": "triage",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:67d0312719f8608658ab2e531268ba3dfd16f813ff0292b5e6280819ab868e3c",
+      "summary": "Laya chose review (p=0.27) from ['logs', 'ready', 'review', 'trace']",
+      "step": "ask_operator",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 709,
+      "tokens": "unknown",
+      "model": "convaiinnovations/laya@ed6524f5ce89",
+      "prompt_version": "laya_triage_v1",
+      "stop_reason": "triage_done",
+      "provider_attempts": []
+    },
+    {
+      "n": 4,
+      "role": "predictor",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:8729a3ed6bc699e86e8676e27645c917a2769537417703eceb50692171b980b0",
+      "summary": "",
+      "step": "predictor",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 2630,
+      "tokens": 711,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "n": 5,
+      "role": "proposer",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:1710e3c45b949dd16dd6450bf6d65920c3564430437d9bfc6b26f86fe4711bc8",
+      "summary": "gateway-edge WARN flags=RL: <free text withheld>",
+      "step": "proposer",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 8183,
+      "tokens": 1187,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "n": 6,
+      "role": "explainer",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:0525ce64c01462b7a104229101c4b472af080ae083c5e13cfec80dc15212c845",
+      "summary": "",
+      "step": "explainer",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 5497,
+      "tokens": 911,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    }
+  ],
+  "events": [
+    {
+      "type": "agent_step",
+      "n": 1,
+      "role": "triage",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:218eff2052aa6adfee885932bf51dbbe4dc7179bbeb4db655216307afec91370",
+      "summary": "Laya chose revision (p=0.23) from ['logs', 'metrics', 'ready', 'review', 'revision', 'trace']",
+      "step": "tool_call",
+      "tool": "get_revision",
+      "args": {
+        "change_id": "C1"
+      },
+      "result_ref": "C1",
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 788,
+      "tokens": "unknown",
+      "model": "convaiinnovations/laya@ed6524f5ce89",
+      "prompt_version": "laya_triage_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 2,
+      "role": "triage",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:59a48e1cd0a93c90003365d939286f6b97dab45b4faddfe3272481a90c2d63ab",
+      "summary": "Laya chose metrics (p=0.29) from ['logs', 'metrics', 'ready', 'review', 'trace']",
+      "step": "tool_call",
+      "tool": "query_metrics",
+      "args": {
+        "selector": "envoy_http_local_rate_limited{workload=\"gateway-edge\"}",
+        "start": "2026-12-03T02:00:00+06:00",
+        "end": "2026-12-03T02:05:00+06:00"
+      },
+      "result_ref": "E4",
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 942,
+      "tokens": "unknown",
+      "model": "convaiinnovations/laya@ed6524f5ce89",
+      "prompt_version": "laya_triage_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 3,
+      "role": "triage",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:67d0312719f8608658ab2e531268ba3dfd16f813ff0292b5e6280819ab868e3c",
+      "summary": "Laya chose review (p=0.27) from ['logs', 'ready', 'review', 'trace']",
+      "step": "ask_operator",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 709,
+      "tokens": "unknown",
+      "model": "convaiinnovations/laya@ed6524f5ce89",
+      "prompt_version": "laya_triage_v1",
+      "stop_reason": "triage_done",
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 4,
+      "role": "predictor",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:8729a3ed6bc699e86e8676e27645c917a2769537417703eceb50692171b980b0",
+      "summary": "",
+      "step": "predictor",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 2630,
+      "tokens": 711,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 5,
+      "role": "proposer",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:1710e3c45b949dd16dd6450bf6d65920c3564430437d9bfc6b26f86fe4711bc8",
+      "summary": "gateway-edge WARN flags=RL: <free text withheld>",
+      "step": "proposer",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 8183,
+      "tokens": 1187,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 6,
+      "role": "explainer",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:0525ce64c01462b7a104229101c4b472af080ae083c5e13cfec80dc15212c845",
+      "summary": "",
+      "step": "explainer",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 5497,
+      "tokens": 911,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "type": "cause_attributed",
+      "candidate": "C1",
+      "target": "EnvoyFilter/gateway-local-ratelimit",
+      "change_ref": "e19b7d3",
+      "mechanism": "local_rate_limit",
+      "fields": [
+        {
+          "path": "token_bucket.tokens_per_fill",
+          "before": "150",
+          "after": "70"
+        }
+      ],
+      "supporting": [
+        "E6",
+        "E7",
+        "E4",
+        "E5",
+        "E8"
+      ],
+      "adapter": "laya_smol",
+      "ai": true,
+      "status": "proposed"
+    }
+  ],
+  "accepted": true,
+  "rejection": null,
+  "fallback_used": false,
+  "actions": [],
+  "context_digest": "sha256:b4d56a0314faa1164040a838c885ece39b84eee9397e5e6ae4bdc3e6d93ba039",
+  "raw_outputs": [
+    {
+      "attempt": 1,
+      "adapter": "laya_smol",
+      "sha256": "2615f24a468715cd33cbe757142403af3d6f06ae832bc18b152d4723fa983f68",
+      "chars": 422,
+      "truncated": false,
+      "text": "{\"step\": \"tool_call\", \"tool\": \"get_revision\", \"args\": {\"selector\": null, \"start\": null, \"end\": null, \"step_s\": null, \"limit\": null, \"trace_id\": null, \"sources\": null, \"change_id\": \"C1\", \"candidate_id\": null, \"target\": null, \"field\": null, \"desired\": null, \"dry_run\": null, \"idempotency_key\": null}, \"question\": \"\", \"summary\": \"Laya chose revision (p=0.23) from ['logs', 'metrics', 'ready', 'review', 'revision', 'trace']\"}"
+    },
+    {
+      "attempt": 2,
+      "adapter": "laya_smol",
+      "sha256": "f7923cae852b7444040a7386c1077a618f37c41ab5b1a5eff7cad3cf19d65a3a",
+      "chars": 510,
+      "truncated": false,
+      "text": "{\"step\": \"tool_call\", \"tool\": \"query_metrics\", \"args\": {\"selector\": \"envoy_http_local_rate_limited{workload=\\\"gateway-edge\\\"}\", \"start\": \"2026-12-03T02:00:00+06:00\", \"end\": \"2026-12-03T02:05:00+06:00\", \"step_s\": null, \"limit\": null, \"trace_id\": null, \"sources\": null, \"change_id\": null, \"candidate_id\": null, \"target\": null, \"field\": null, \"desired\": null, \"dry_run\": null, \"idempotency_key\": null}, \"question\": \"\", \"summary\": \"Laya chose metrics (p=0.29) from ['logs', 'metrics', 'ready', 'review', 'trace']\"}"
+    },
+    {
+      "attempt": 3,
+      "adapter": "laya_smol",
+      "sha256": "9f63a55eeb388da8d98af4bf329ea0b8ec1c8df02d1605a26f9d7b8a57e8d4a6",
+      "chars": 465,
+      "truncated": false,
+      "text": "{\"step\": \"ask_operator\", \"tool\": null, \"args\": {\"selector\": null, \"start\": null, \"end\": null, \"step_s\": null, \"limit\": null, \"trace_id\": null, \"sources\": null, \"change_id\": null, \"candidate_id\": null, \"target\": null, \"field\": null, \"desired\": null, \"dry_run\": null, \"idempotency_key\": null}, \"question\": \"Laya routed triage to review: the evidence may be contradictory or missing.\", \"summary\": \"Laya chose review (p=0.27) from ['logs', 'ready', 'review', 'trace']\"}"
+    },
+    {
+      "attempt": 4,
+      "adapter": "laya_smol",
+      "sha256": "a3a26399bef2fc00d86f6c3d339643ba983a1f23baf4e11dbb9264be72555caa",
+      "chars": 127,
+      "truncated": false,
+      "text": "{\"predictions\":[{\"candidate_id\":\"C1\",\"mechanism\":\"local_rate_limit\",\"failing_service\":\"gateway-edge\",\"timing\":\"before_onset\"}]}"
+    },
+    {
+      "attempt": 5,
+      "adapter": "laya_smol",
+      "sha256": "10414a79ba73f454c685aaf947cb766838c63ecbb004c29c052c4ef9312df0c3",
+      "chars": 246,
+      "truncated": false,
+      "text": "{\n  \"candidate_id\": \"C1\",\n  \"decision\": \"propose\",\n  \"prediction_ids\": [\n    \"P1\",\n    \"P2\",\n    \"P3\"\n  ],\n  \"evidence_ids\": [\n    \"E6\",\n    \"E7\",\n    \"E4\",\n    \"E5\",\n    \"E8\"\n  ],\n  \"summary\": \"gateway-edge WARN flags=RL: <free text withheld>\"\n}"
+    },
+    {
+      "attempt": 6,
+      "adapter": "laya_smol",
+      "sha256": "93ac18338f1ba1b372e5df05ddfcfaa6ad537d361feea937d30e96a39077aefd",
+      "chars": 340,
+      "truncated": false,
+      "text": "{\"sentences\":[{\"text\":\"C1 changed token bucket tokens per fill to 150, then 70\",\"cites\":[\"P1\"]},{\"text\":\"C1's token bucket tokens per fill are now 150, then 70\",\"cites\":[\"P2\"]},{\"text\":\"C1's token bucket tokens per fill are now 150, then 70\",\"cites\":[\"P3\"]},{\"text\":\"C1's token bucket tokens per fill are now 150, then 70\",\"cites\":[\"P3\"]}]}"
+    }
+  ],
+  "context_corrections": [],
+  "deliberation": {
+    "predictions": [
+      {
+        "id": "P1",
+        "candidate_id": "C1",
+        "kind": "mechanism",
+        "value": "local_rate_limit",
+        "verdict": "confirmed",
+        "reason": "local_rate_limit is observed and C1's field can produce it (weak fit)"
+      },
+      {
+        "id": "P2",
+        "candidate_id": "C1",
+        "kind": "failing_service",
+        "value": "gateway-edge",
+        "verdict": "confirmed",
+        "reason": "gateway-edge is the failing callee"
+      },
+      {
+        "id": "P3",
+        "candidate_id": "C1",
+        "kind": "timing",
+        "value": "before_onset",
+        "verdict": "confirmed",
+        "reason": "C1 took effect before onset"
+      }
+    ],
+    "decision": {
+      "decision": "propose",
+      "candidate_id": "C1",
+      "evidence_ids": [
+        "E6",
+        "E7",
+        "E4",
+        "E5",
+        "E8"
+      ],
+      "prediction_ids": [
+        "P1",
+        "P2",
+        "P3"
+      ],
+      "reason": "unanimous; cited predictions confirmed",
+      "votes": [
+        {
+          "candidate_id": "C1",
+          "decision": "propose",
+          "prediction_ids": [
+            "P1",
+            "P2",
+            "P3"
+          ],
+          "evidence_ids": [
+            "E6",
+            "E7",
+            "E4",
+            "E5",
+            "E8"
+          ],
+          "summary": "gateway-edge WARN flags=RL: <free text withheld>"
+        }
+      ],
+      "agreement": "1/1 valid, unanimous"
+    },
+    "explanation": {
+      "sentences": [
+        {
+          "text": "EnvoyFilter/gateway-local-ratelimit (e19b7d3: token_bucket.tokens_per_fill 150->70) is proposed as the cause of local_rate_limit at gateway-edge.",
+          "cites": [
+            "P1",
+            "P2",
+            "E6",
+            "E7"
+          ],
+          "source": "template"
+        }
+      ],
+      "source": "template (code; no valid model sentence)",
+      "dropped": [
+        "sentence 1: states a number of its own (numbers come only from slots)",
+        "sentence 2: states a number of its own (numbers come only from slots)",
+        "sentence 3: states a number of its own (numbers come only from slots)",
+        "sentence 4: states a number of its own (numbers come only from slots)"
+      ]
+    },
+    "unknowns": [
+      "metrics: 5-minute window totals only; no baseline before the window (onset <= window start)"
+    ],
+    "label": "steps 9-12: model predictions/votes/prose; every verdict and gate is code",
+    "read_options": [
+      "logs",
+      "metrics",
+      "revision",
+      "trace"
+    ],
+    "reads": [
+      {
+        "tool": "get_revision",
+        "args": {
+          "change_id": "C1"
+        },
+        "records": 1
+      },
+      {
+        "tool": "query_metrics",
+        "args": {
+          "selector": "envoy_http_local_rate_limited{workload=\"gateway-edge\"}",
+          "start": "2026-12-03T02:00:00+06:00",
+          "end": "2026-12-03T02:05:00+06:00"
+        },
+        "records": 1
+      }
+    ]
+  },
+  "label": "measured (real provider call)"
+}

@@ -32,6 +32,7 @@ class AttributionRun:
     context_digest: str = ""
     raw_outputs: list[dict[str, Any]] = field(default_factory=list)  # audit copy of each raw output (manifest only)
     context_corrections: list[dict[str, Any]] = field(default_factory=list)  # R14: corrections the prompt carried
+    deliberation: dict[str, Any] | None = None  # steps 9-12 (predictions, vote, explanation) when that path ran
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -45,6 +46,7 @@ class AttributionRun:
             "context_digest": self.context_digest,
             "raw_outputs": self.raw_outputs,
             "context_corrections": self.context_corrections,
+            **({"deliberation": self.deliberation} if self.deliberation is not None else {}),
         }
 
 

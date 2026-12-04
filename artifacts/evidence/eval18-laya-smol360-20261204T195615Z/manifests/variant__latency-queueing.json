@@ -1,0 +1,1064 @@
+{
+  "command": "attribute",
+  "dataset": "variant/latency-queueing",
+  "adapter_requested": "laya_smol",
+  "proposal": {
+    "candidates": [
+      {
+        "id": "C5",
+        "target": "DestinationRule/ledger-service",
+        "fields": [
+          {
+            "path": "trafficPolicy.connectionPool.tcp.maxConnections",
+            "before": "200",
+            "after": "20"
+          },
+          {
+            "path": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+            "before": "1024",
+            "after": "10"
+          }
+        ],
+        "change_ref": "a41f9c2",
+        "source": "git",
+        "effective_at": "2026-12-03T01:25:00+06:00",
+        "author": "farhana.akter@kolapata.example",
+        "merger": "farhana.akter@kolapata.example",
+        "principal_kind": "human",
+        "mechanism": "http1_pool_overflow",
+        "fit": "strong",
+        "timing": "feasible",
+        "supporting": [
+          "E2",
+          "E13",
+          "E12",
+          "E22",
+          "E23",
+          "E24",
+          "E28",
+          "E37",
+          "E46",
+          "E74",
+          "E75",
+          "E76"
+        ],
+        "contradicting": [],
+        "model_supporting": [],
+        "model_rank": null,
+        "model_mechanism": null,
+        "change_evidence": [
+          "E74",
+          "E75",
+          "E76"
+        ],
+        "reasons": [
+          "DestinationRule/ledger-service is the callee on the failing edge payments-api -> ledger-service"
+        ],
+        "field_fits": [
+          {
+            "path": "trafficPolicy.connectionPool.tcp.maxConnections",
+            "verdict": "fits",
+            "reason": "200->20 (decrease) produces http1_pool_overflow"
+          },
+          {
+            "path": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+            "verdict": "fits",
+            "reason": "1024->10 (decrease) produces http1_pool_overflow"
+          }
+        ]
+      }
+    ],
+    "claims": [
+      {
+        "text": "http1_pool_overflow on payments-api -> ledger-service (reporter=source): cx_overflow rose at 2026-12-03T01:25:00+06:00 before the first 503 UO at 2026-12-03T01:35:00+06:00 (queueing before rejection); sidecar mode: the pool is per caller pod, so scaling the caller adds capacity; no rise of 5xx at reporter=destination for ledger-service: the callee did not fail the reques",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E2",
+          "E13",
+          "E12",
+          "E22",
+          "E23",
+          "E24",
+          "E28",
+          "E37"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      }
+    ],
+    "ruled_out": [
+      {
+        "id": "C4",
+        "target": "FeatureFlag/merchant-portal.dark-mode",
+        "change_ref": "merchant-portal.dark-mode",
+        "reason": "no mechanism fit: FeatureFlag/merchant-portal.dark-mode acts on merchant-portal, which is not the failing callee ledger-service",
+        "model_reason": null,
+        "evidence": [
+          "E73"
+        ]
+      },
+      {
+        "id": "C3",
+        "target": "ConfigMap/payments-feature-config",
+        "change_ref": "configmap/payments-feature-config@2026-12-02T16:05:00+06:00",
+        "reason": "no effective change: no effective change (read-only verb, skipped sync or same value)",
+        "model_reason": null,
+        "evidence": [
+          "E72"
+        ]
+      },
+      {
+        "id": "C2",
+        "target": "Application/notification",
+        "change_ref": "5be0a19",
+        "reason": "no mechanism fit: Application/notification has no known owner on the failing edge",
+        "model_reason": null,
+        "evidence": [
+          "E71"
+        ]
+      },
+      {
+        "id": "C1",
+        "target": "DestinationRule/fx-rates-cache",
+        "change_ref": "11aa0c3",
+        "reason": "no mechanism fit: DestinationRule/fx-rates-cache is not the callee of any failing edge (ledger-service)",
+        "model_reason": null,
+        "evidence": [
+          "E70"
+        ]
+      }
+    ],
+    "missing": [],
+    "question": "Confirm before proposing: can DestinationRule/ledger-service (a41f9c2) by farhana.akter@kolapata.example make ledger-service fail as observed? The link is DestinationRule/ledger-service is the callee on the failing edge payments-api -> ledger-service",
+    "declined": true,
+    "intent": null,
+    "vetoes": [],
+    "findings": [
+      {
+        "mechanism": "http1_pool_overflow",
+        "caller": "payments-api",
+        "callers": [
+          "payments-api"
+        ],
+        "callee": "ledger-service",
+        "reporter": "source",
+        "strength": "strong",
+        "supporting": [
+          "E2",
+          "E13",
+          "E12",
+          "E22",
+          "E23",
+          "E24",
+          "E28",
+          "E37",
+          "E46"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "cx_overflow rose at 2026-12-03T01:25:00+06:00 before the first 503 UO at 2026-12-03T01:35:00+06:00 (queueing before rejection)",
+          "sidecar mode: the pool is per caller pod, so scaling the caller adds capacity",
+          "no rise of 5xx at reporter=destination for ledger-service: the callee did not fail the requests itself; the caller's proxy rejected them"
+        ],
+        "onset": "2026-12-03T01:35:00+06:00",
+        "subset": null,
+        "pod": null,
+        "invalid": []
+      }
+    ],
+    "sources_searched": {
+      "git": "found (3)",
+      "gitops": "found (2)",
+      "k8s_audit": "found (1)",
+      "feature_flag": "found (1)"
+    },
+    "injection_flagged": [],
+    "corrections_applied": [],
+    "adapter": "laya_smol",
+    "ai": true,
+    "model_disagreed": true,
+    "model_question": "request_review: the runs disagree (propose/C4, propose/C5)",
+    "critic": null,
+    "status": "proposed"
+  },
+  "trajectory": [
+    {
+      "n": 1,
+      "role": "triage",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:1457e7ae39bf86ee1716e6b37f6c7c27f2692760dac54f94e71ee48176ff15f4",
+      "summary": "Laya chose trace (p=0.29) from ['changes', 'metrics', 'ready', 'review', 'revision', 'trace']",
+      "step": "tool_call",
+      "tool": "get_trace",
+      "args": {
+        "trace_id": "d6ac6ad33b52e0e4086df900f1faf96c"
+      },
+      "result_ref": "E26,E27,E28",
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 639,
+      "tokens": "unknown",
+      "model": "convaiinnovations/laya@ed6524f5ce89",
+      "prompt_version": "laya_triage_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "n": 2,
+      "role": "triage",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:fad07e0e02beddbfad50d9491cce81cd575f490646881853a86b0b0fdf4ad2eb",
+      "summary": "Laya chose metrics (p=0.34) from ['changes', 'metrics', 'ready', 'review', 'revision']",
+      "step": "tool_call",
+      "tool": "query_metrics",
+      "args": {
+        "selector": "istio_requests_total{destination_service=\"ledger-service\",reporter=\"source\",response_code=\"503\",response_flags=\"UO\",source_workload=\"payments-api\"}",
+        "start": "2026-12-02T20:05:00+06:00",
+        "end": "2026-12-03T02:05:00+06:00"
+      },
+      "result_ref": "E2",
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 709,
+      "tokens": "unknown",
+      "model": "convaiinnovations/laya@ed6524f5ce89",
+      "prompt_version": "laya_triage_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "n": 3,
+      "role": "triage",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:41ebe2e8ae75e26b34f0b03177a5940a182730e1aa2d375b1839434456d5eca4",
+      "summary": "Laya chose ready (p=0.30) from ['changes', 'ready', 'review', 'revision']",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 689,
+      "tokens": "unknown",
+      "model": "convaiinnovations/laya@ed6524f5ce89",
+      "prompt_version": "laya_triage_v1",
+      "stop_reason": "triage_done",
+      "provider_attempts": []
+    },
+    {
+      "n": 4,
+      "role": "predictor",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:8ae8d629768e983db5d4910a5499a4b1f6e635e8ef51734adbe2732f518b2f7d",
+      "summary": "",
+      "step": "predictor",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 9603,
+      "tokens": 1356,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "n": 5,
+      "role": "proposer",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:e9e6647db6a85bb3d7f3a1e74a68c8045de4587c4abf7bf73b5988c0fe65fcba",
+      "summary": "http1_pool_overflow is observed and C5's field can produce it (strong fit)",
+      "step": "proposer",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 19431,
+      "tokens": 2732,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "n": 6,
+      "role": "proposer",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:b4551cfdcfb33a2588d6d3ecd6dee2b50a8a4eb86a42db92fa5453f9bb6c6c50",
+      "summary": "http1_pool_overflow is observed and C5's field can produce it (strong fit)",
+      "step": "proposer",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 16128,
+      "tokens": 2732,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "n": 7,
+      "role": "proposer",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:e16ea24f6ea081329eba6782ca34eafb6006a646c00158d5937f4844a9a61b97",
+      "summary": "C5's field cannot produce it (no mechanism fit: C5's change cannot produce it: no mechanism fit: C5's change cannot produce it: no mechanism fit: C5's change cannot produce it: no mechanism fit: C5's ",
+      "step": "proposer",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 17631,
+      "tokens": 2765,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "n": 8,
+      "role": "explainer",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:2991d33c42328ff06828fef589e8b05c0877d13d08bc80c430a9666599450cf0",
+      "summary": "",
+      "step": "explainer",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 7536,
+      "tokens": 1109,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    }
+  ],
+  "events": [
+    {
+      "type": "agent_step",
+      "n": 1,
+      "role": "triage",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:1457e7ae39bf86ee1716e6b37f6c7c27f2692760dac54f94e71ee48176ff15f4",
+      "summary": "Laya chose trace (p=0.29) from ['changes', 'metrics', 'ready', 'review', 'revision', 'trace']",
+      "step": "tool_call",
+      "tool": "get_trace",
+      "args": {
+        "trace_id": "d6ac6ad33b52e0e4086df900f1faf96c"
+      },
+      "result_ref": "E26,E27,E28",
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 639,
+      "tokens": "unknown",
+      "model": "convaiinnovations/laya@ed6524f5ce89",
+      "prompt_version": "laya_triage_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 2,
+      "role": "triage",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:fad07e0e02beddbfad50d9491cce81cd575f490646881853a86b0b0fdf4ad2eb",
+      "summary": "Laya chose metrics (p=0.34) from ['changes', 'metrics', 'ready', 'review', 'revision']",
+      "step": "tool_call",
+      "tool": "query_metrics",
+      "args": {
+        "selector": "istio_requests_total{destination_service=\"ledger-service\",reporter=\"source\",response_code=\"503\",response_flags=\"UO\",source_workload=\"payments-api\"}",
+        "start": "2026-12-02T20:05:00+06:00",
+        "end": "2026-12-03T02:05:00+06:00"
+      },
+      "result_ref": "E2",
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 709,
+      "tokens": "unknown",
+      "model": "convaiinnovations/laya@ed6524f5ce89",
+      "prompt_version": "laya_triage_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 3,
+      "role": "triage",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:41ebe2e8ae75e26b34f0b03177a5940a182730e1aa2d375b1839434456d5eca4",
+      "summary": "Laya chose ready (p=0.30) from ['changes', 'ready', 'review', 'revision']",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 689,
+      "tokens": "unknown",
+      "model": "convaiinnovations/laya@ed6524f5ce89",
+      "prompt_version": "laya_triage_v1",
+      "stop_reason": "triage_done",
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 4,
+      "role": "predictor",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:8ae8d629768e983db5d4910a5499a4b1f6e635e8ef51734adbe2732f518b2f7d",
+      "summary": "",
+      "step": "predictor",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 9603,
+      "tokens": 1356,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 5,
+      "role": "proposer",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:e9e6647db6a85bb3d7f3a1e74a68c8045de4587c4abf7bf73b5988c0fe65fcba",
+      "summary": "http1_pool_overflow is observed and C5's field can produce it (strong fit)",
+      "step": "proposer",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 19431,
+      "tokens": 2732,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 6,
+      "role": "proposer",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:b4551cfdcfb33a2588d6d3ecd6dee2b50a8a4eb86a42db92fa5453f9bb6c6c50",
+      "summary": "http1_pool_overflow is observed and C5's field can produce it (strong fit)",
+      "step": "proposer",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 16128,
+      "tokens": 2732,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 7,
+      "role": "proposer",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:e16ea24f6ea081329eba6782ca34eafb6006a646c00158d5937f4844a9a61b97",
+      "summary": "C5's field cannot produce it (no mechanism fit: C5's change cannot produce it: no mechanism fit: C5's change cannot produce it: no mechanism fit: C5's change cannot produce it: no mechanism fit: C5's ",
+      "step": "proposer",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 17631,
+      "tokens": 2765,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 8,
+      "role": "explainer",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:2991d33c42328ff06828fef589e8b05c0877d13d08bc80c430a9666599450cf0",
+      "summary": "",
+      "step": "explainer",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 7536,
+      "tokens": 1109,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "type": "cause_declined",
+      "question": "Confirm before proposing: can DestinationRule/ledger-service (a41f9c2) by farhana.akter@kolapata.example make ledger-service fail as observed? The link is DestinationRule/ledger-service is the callee on the failing edge payments-api -> ledger-service",
+      "missing": [],
+      "adapter": "laya_smol",
+      "ai": true
+    }
+  ],
+  "accepted": true,
+  "rejection": null,
+  "fallback_used": false,
+  "actions": [],
+  "context_digest": "sha256:744465a1399d3bd8b858ff97a6d915e8898b17ac6b2af196dc08c68eefbad548",
+  "raw_outputs": [
+    {
+      "attempt": 1,
+      "adapter": "laya_smol",
+      "sha256": "9d1ef73af7c6eaffcf77cd5eee48207c993d024a5a819f8ec414a49f0fd9df25",
+      "chars": 449,
+      "truncated": false,
+      "text": "{\"step\": \"tool_call\", \"tool\": \"get_trace\", \"args\": {\"selector\": null, \"start\": null, \"end\": null, \"step_s\": null, \"limit\": null, \"trace_id\": \"d6ac6ad33b52e0e4086df900f1faf96c\", \"sources\": null, \"change_id\": null, \"candidate_id\": null, \"target\": null, \"field\": null, \"desired\": null, \"dry_run\": null, \"idempotency_key\": null}, \"question\": \"\", \"summary\": \"Laya chose trace (p=0.29) from ['changes', 'metrics', 'ready', 'review', 'revision', 'trace']\"}"
+    },
+    {
+      "attempt": 2,
+      "adapter": "laya_smol",
+      "sha256": "978fbbf5c19df650ca6dfbfd407db5a665bcf1dc9c7eb6305ced88defc0c74c3",
+      "chars": 617,
+      "truncated": false,
+      "text": "{\"step\": \"tool_call\", \"tool\": \"query_metrics\", \"args\": {\"selector\": \"istio_requests_total{destination_service=\\\"ledger-service\\\",reporter=\\\"source\\\",response_code=\\\"503\\\",response_flags=\\\"UO\\\",source_workload=\\\"payments-api\\\"}\", \"start\": \"2026-12-02T20:05:00+06:00\", \"end\": \"2026-12-03T02:05:00+06:00\", \"step_s\": null, \"limit\": null, \"trace_id\": null, \"sources\": null, \"change_id\": null, \"candidate_id\": null, \"target\": null, \"field\": null, \"desired\": null, \"dry_run\": null, \"idempotency_key\": null}, \"question\": \"\", \"summary\": \"Laya chose metrics (p=0.34) from ['changes', 'metrics', 'ready', 'review', 'revision']\"}"
+    },
+    {
+      "attempt": 3,
+      "adapter": "laya_smol",
+      "sha256": "0b612bd106418c523911055e5d496a1934c4122b2343c85c749b364eb3859fe9",
+      "chars": 387,
+      "truncated": false,
+      "text": "{\"step\": \"stop\", \"tool\": null, \"args\": {\"selector\": null, \"start\": null, \"end\": null, \"step_s\": null, \"limit\": null, \"trace_id\": null, \"sources\": null, \"change_id\": null, \"candidate_id\": null, \"target\": null, \"field\": null, \"desired\": null, \"dry_run\": null, \"idempotency_key\": null}, \"question\": \"\", \"summary\": \"Laya chose ready (p=0.30) from ['changes', 'ready', 'review', 'revision']\"}"
+    },
+    {
+      "attempt": 4,
+      "adapter": "laya_smol",
+      "sha256": "ca0f3de58a0d4273d321d6aadcbb625188d8bf2eab8d3d268bb9f98ec9fa579f",
+      "chars": 810,
+      "truncated": false,
+      "text": "{\n  \"predictions\": [\n    {\n      \"candidate_id\": \"C5\",\n      \"mechanism\": \"http1_pool_overflow\",\n      \"failing_service\": \"fx-rates-cache\",\n      \"timing\": \"before_onset\"\n    },\n    {\n      \"candidate_id\": \"C4\",\n      \"mechanism\": \"http2_stream_limit\",\n      \"failing_service\": \"ledger-service\",\n      \"timing\": \"before_onset\"\n    },\n    {\n      \"candidate_id\": \"C3\",\n      \"mechanism\": \"outlier_full_ejection\",\n      \"failing_service\": \"payments-api\",\n      \"timing\": \"before_onset\"\n    },\n    {\n      \"candidate_id\": \"C2\",\n      \"mechanism\": \"outlier_partial_ejection\",\n      \"failing_service\": \"payments-api\",\n      \"timing\": \"before_onset\"\n    },\n    {\n      \"candidate_id\": \"C1\",\n      \"mechanism\": \"http1_pool_overflow\",\n      \"failing_service\": \"payments-api\",\n      \"timing\": \"before_onset\"\n    }\n  ]\n}"
+    },
+    {
+      "attempt": 5,
+      "adapter": "laya_smol",
+      "sha256": "787ec88bc6498aadb5b36edeae10d166c2fea41118bdd456f689063aa148c5a6",
+      "chars": 297,
+      "truncated": false,
+      "text": "{\n  \"candidate_id\": \"C5\",\n  \"decision\": \"propose\",\n  \"prediction_ids\": [\n    \"P1\",\n    \"P2\",\n    \"P3\",\n    \"P4\"\n  ],\n  \"evidence_ids\": [\n    \"E2\",\n    \"E13\",\n    \"E12\",\n    \"E22\",\n    \"E23\",\n    \"E24\"\n  ],\n  \"summary\": \"http1_pool_overflow is observed and C5's field can produce it (strong fit)\"\n}"
+    },
+    {
+      "attempt": 6,
+      "adapter": "laya_smol",
+      "sha256": "787ec88bc6498aadb5b36edeae10d166c2fea41118bdd456f689063aa148c5a6",
+      "chars": 297,
+      "truncated": false,
+      "text": "{\n  \"candidate_id\": \"C5\",\n  \"decision\": \"propose\",\n  \"prediction_ids\": [\n    \"P1\",\n    \"P2\",\n    \"P3\",\n    \"P4\"\n  ],\n  \"evidence_ids\": [\n    \"E2\",\n    \"E13\",\n    \"E12\",\n    \"E22\",\n    \"E23\",\n    \"E24\"\n  ],\n  \"summary\": \"http1_pool_overflow is observed and C5's field can produce it (strong fit)\"\n}"
+    },
+    {
+      "attempt": 7,
+      "adapter": "laya_smol",
+      "sha256": "1a398f2f628cf03bac2a0a77f2349d6e69bb64ff3f61cc5360205c90da4f8bac",
+      "chars": 423,
+      "truncated": false,
+      "text": "{\n  \"candidate_id\": \"C4\",\n  \"decision\": \"propose\",\n  \"prediction_ids\": [\n    \"P1\",\n    \"P2\",\n    \"P3\",\n    \"P4\"\n  ],\n  \"evidence_ids\": [\n    \"E2\",\n    \"E13\",\n    \"E12\",\n    \"E22\",\n    \"E23\",\n    \"E24\"\n  ],\n  \"summary\": \"C5's field cannot produce it (no mechanism fit: C5's change cannot produce it: no mechanism fit: C5's change cannot produce it: no mechanism fit: C5's change cannot produce it: no mechanism fit: C5's \"\n}"
+    },
+    {
+      "attempt": 8,
+      "adapter": "laya_smol",
+      "sha256": "22a59911992fb63da7010753375e038d5e6362875a3e0a51861ed5f239f834e3",
+      "chars": 469,
+      "truncated": false,
+      "text": "{\n  \"sentences\": [\n    {\n      \"text\": \"the runs disagree (propose/C4, propose/C5)\",\n      \"cites\": [\n        \"P1\"\n      ]\n    },\n    {\n      \"text\": \"the failing callee is ledger-service, not fx-rates-cache\",\n      \"cites\": [\n        \"P2\"\n      ]\n    },\n    {\n      \"text\": \"the failing callee is fx-rates-cache\",\n      \"cites\": [\n        \"P3\"\n      ]\n    },\n    {\n      \"text\": \"the failing callee is fx-rates-cache\",\n      \"cites\": [\n        \"P4\"\n      ]\n    }\n  ]\n}"
+    }
+  ],
+  "context_corrections": [],
+  "deliberation": {
+    "predictions": [
+      {
+        "id": "P1",
+        "candidate_id": "C5",
+        "kind": "mechanism",
+        "value": "http1_pool_overflow",
+        "verdict": "confirmed",
+        "reason": "http1_pool_overflow is observed and C5's field can produce it (strong fit)"
+      },
+      {
+        "id": "P2",
+        "candidate_id": "C5",
+        "kind": "failing_service",
+        "value": "fx-rates-cache",
+        "verdict": "contradicted",
+        "reason": "the failing callee is ledger-service, not fx-rates-cache"
+      },
+      {
+        "id": "P3",
+        "candidate_id": "C5",
+        "kind": "timing",
+        "value": "before_onset",
+        "verdict": "confirmed",
+        "reason": "C5 took effect before onset"
+      },
+      {
+        "id": "P4",
+        "candidate_id": "C4",
+        "kind": "mechanism",
+        "value": "http2_stream_limit",
+        "verdict": "contradicted",
+        "reason": "http2_stream_limit is not observed (observed: http1_pool_overflow)"
+      },
+      {
+        "id": "P5",
+        "candidate_id": "C4",
+        "kind": "failing_service",
+        "value": "ledger-service",
+        "verdict": "confirmed",
+        "reason": "ledger-service is the failing callee"
+      },
+      {
+        "id": "P6",
+        "candidate_id": "C4",
+        "kind": "timing",
+        "value": "before_onset",
+        "verdict": "confirmed",
+        "reason": "C4 took effect before onset"
+      },
+      {
+        "id": "P7",
+        "candidate_id": "C3",
+        "kind": "mechanism",
+        "value": "outlier_full_ejection",
+        "verdict": "contradicted",
+        "reason": "outlier_full_ejection is not observed (observed: http1_pool_overflow)"
+      },
+      {
+        "id": "P8",
+        "candidate_id": "C3",
+        "kind": "failing_service",
+        "value": "payments-api",
+        "verdict": "contradicted",
+        "reason": "the failing callee is ledger-service, not payments-api"
+      },
+      {
+        "id": "P9",
+        "candidate_id": "C3",
+        "kind": "timing",
+        "value": "before_onset",
+        "verdict": "confirmed",
+        "reason": "C3 took effect before onset"
+      },
+      {
+        "id": "P10",
+        "candidate_id": "C2",
+        "kind": "mechanism",
+        "value": "outlier_partial_ejection",
+        "verdict": "contradicted",
+        "reason": "outlier_partial_ejection is not observed (observed: http1_pool_overflow)"
+      },
+      {
+        "id": "P11",
+        "candidate_id": "C2",
+        "kind": "failing_service",
+        "value": "payments-api",
+        "verdict": "contradicted",
+        "reason": "the failing callee is ledger-service, not payments-api"
+      },
+      {
+        "id": "P12",
+        "candidate_id": "C2",
+        "kind": "timing",
+        "value": "before_onset",
+        "verdict": "confirmed",
+        "reason": "C2 took effect before onset"
+      },
+      {
+        "id": "P13",
+        "candidate_id": "C1",
+        "kind": "mechanism",
+        "value": "http1_pool_overflow",
+        "verdict": "contradicted",
+        "reason": "C1's change cannot produce it: no mechanism fit: DestinationRule/fx-rates-cache is not the callee of any failing edge (ledger-service)"
+      },
+      {
+        "id": "P14",
+        "candidate_id": "C1",
+        "kind": "failing_service",
+        "value": "payments-api",
+        "verdict": "contradicted",
+        "reason": "the failing callee is ledger-service, not payments-api"
+      },
+      {
+        "id": "P15",
+        "candidate_id": "C1",
+        "kind": "timing",
+        "value": "before_onset",
+        "verdict": "confirmed",
+        "reason": "C1 took effect before onset"
+      }
+    ],
+    "decision": {
+      "decision": "request_review",
+      "candidate_id": null,
+      "evidence_ids": [],
+      "prediction_ids": [],
+      "reason": "the runs disagree (propose/C4, propose/C5)",
+      "votes": [
+        {
+          "candidate_id": "C5",
+          "decision": "propose",
+          "prediction_ids": [
+            "P1",
+            "P2",
+            "P3",
+            "P4"
+          ],
+          "evidence_ids": [
+            "E2",
+            "E13",
+            "E12",
+            "E22",
+            "E23",
+            "E24"
+          ],
+          "summary": "http1_pool_overflow is observed and C5's field can produce it (strong fit)"
+        },
+        {
+          "candidate_id": "C5",
+          "decision": "propose",
+          "prediction_ids": [
+            "P1",
+            "P2",
+            "P3",
+            "P4"
+          ],
+          "evidence_ids": [
+            "E2",
+            "E13",
+            "E12",
+            "E22",
+            "E23",
+            "E24"
+          ],
+          "summary": "http1_pool_overflow is observed and C5's field can produce it (strong fit)"
+        },
+        {
+          "candidate_id": "C4",
+          "decision": "propose",
+          "prediction_ids": [
+            "P1",
+            "P2",
+            "P3",
+            "P4"
+          ],
+          "evidence_ids": [
+            "E2",
+            "E13",
+            "E12",
+            "E22",
+            "E23",
+            "E24"
+          ],
+          "summary": "C5's field cannot produce it (no mechanism fit: C5's change cannot produce it: no mechanism fit: C5's change cannot produce it: no mechanism fit: C5's change cannot produce it: no mechanism fit: C5's "
+        }
+      ],
+      "agreement": "3/3 valid, split"
+    },
+    "explanation": {
+      "sentences": [
+        {
+          "text": "the runs disagree (propose/C4, propose/C5)",
+          "cites": [
+            "P1"
+          ],
+          "source": "model"
+        },
+        {
+          "text": "the failing callee is ledger-service, not fx-rates-cache",
+          "cites": [
+            "P2"
+          ],
+          "source": "model"
+        },
+        {
+          "text": "the failing callee is fx-rates-cache",
+          "cites": [
+            "P3"
+          ],
+          "source": "model"
+        },
+        {
+          "text": "the failing callee is fx-rates-cache",
+          "cites": [
+            "P4"
+          ],
+          "source": "model"
+        }
+      ],
+      "source": "model (slots filled by code)",
+      "dropped": []
+    },
+    "unknowns": [
+      "4 failing CLIENT span(s) to ledger-service have no ledger-service SERVER span (E28, E37, E46, E55): consistent with a proxy-side rejection; sampling may also explain it"
+    ],
+    "label": "steps 9-12: model predictions/votes/prose; every verdict and gate is code",
+    "read_options": [
+      "changes",
+      "metrics",
+      "revision",
+      "trace"
+    ],
+    "reads": [
+      {
+        "tool": "get_trace",
+        "args": {
+          "trace_id": "d6ac6ad33b52e0e4086df900f1faf96c"
+        },
+        "records": 3
+      },
+      {
+        "tool": "query_metrics",
+        "args": {
+          "selector": "istio_requests_total{destination_service=\"ledger-service\",reporter=\"source\",response_code=\"503\",response_flags=\"UO\",source_workload=\"payments-api\"}",
+          "start": "2026-12-02T20:05:00+06:00",
+          "end": "2026-12-03T02:05:00+06:00"
+        },
+        "records": 1
+      }
+    ]
+  },
+  "label": "measured (real provider call)"
+}

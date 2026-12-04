@@ -34,6 +34,10 @@ class BadGeneration(ConnectionError):
 
 PROMPT_DIR = Path(__file__).parent / "prompts"
 PROMPT_VERSION = "system_v2"
+LOCAL_PROMPT_VERSION = "system_local_v1"
+# steps 9-12 roles: each request carries its own closed schema (enums = exactly the IDs the model was shown)
+STEP_ROLES = frozenset({"predictor", "proposer", "explainer"})
+_REQUEST_ONLY_KEYS = ("response_schema", "max_tokens")  # request settings, never rendered into the prompt
 _HIDDEN_ANALYZER_KEYS = {"score", "rank"}  # the model ranks on its own; it sees facts, not our ordering
 
 
@@ -128,6 +132,7 @@ class LlmReasoning:
             RetryBudget(retries),
         )
         self._system = (PROMPT_DIR / f"{PROMPT_VERSION}.md").read_text(encoding="utf-8")
+        self._local = (PROMPT_DIR / f"{LOCAL_PROMPT_VERSION}.md").read_text(encoding="utf-8")
         self.last_meta: dict[str, Any] = {}
         self.last_attempt: dict[str, Any] = {}  # this provider's last step: outcome, HTTP calls, latency, detail
         self._calls = 0
@@ -140,32 +145,42 @@ class LlmReasoning:
             h["Authorization"] = f"Bearer {key}"
         return h
 
-    def _response_format(self, role: str) -> dict[str, Any]:
+    def _response_format(self, role: str, schema: dict[str, Any] | None = None) -> dict[str, Any]:
         if self.settings.response_format == "json_object":
             return {"type": "json_object"}
         return {
             "type": "json_schema",
-            "json_schema": {"name": f"{role}_step", "strict": True, "schema": provider_schema(role)},
+            "json_schema": {"name": f"{role}_step", "strict": True, "schema": schema or provider_schema(role)},
         }
 
     def request_body(self, context: dict[str, Any]) -> dict[str, Any]:
         role = str(context.get("role", "attributor"))
-        system = self._system.replace("{role}", role)
+        step_role = role in STEP_ROLES and isinstance(context.get("response_schema"), dict)
+        schema = context["response_schema"] if step_role else provider_schema(role)
+        system = (self._local if step_role else self._system).replace("{role}", role)
         if self.settings.schema_in_prompt:
             # the exact role schema in the prompt: a model that is only *validated* against the schema (not
             # constrained while decoding) otherwise guesses the shape
             system += (
                 '\n\nOutput JSON schema for this role. Every key is required; use null, "" or [] when '
-                'empty. Start the answer with {"step":\n' + json.dumps(provider_schema(role), separators=(",", ":"))
+                "empty. Start the answer with "
+                + ('{"' if step_role else '{"step":')
+                + "\n"
+                + json.dumps(schema, separators=(",", ":"))
             )
+        max_tokens = self.settings.max_tokens
+        if step_role and context.get("max_tokens"):
+            max_tokens = min(max_tokens, int(context["max_tokens"]))
+        shown = {k: v for k, v in context.items() if k not in _REQUEST_ONLY_KEYS}
+        self._prompt_version = LOCAL_PROMPT_VERSION if step_role else PROMPT_VERSION
         body = {
             "model": self.settings.model,
             "temperature": self.settings.temperature,
-            "max_tokens": self.settings.max_tokens,
-            "response_format": self._response_format(role),
+            "max_tokens": max_tokens,
+            "response_format": self._response_format(role, schema),
             "messages": [
                 {"role": "system", "content": system},
-                {"role": "user", "content": render_user_message(context)},
+                {"role": "user", "content": render_user_message(shown)},
             ],
         }
         if self.settings.reasoning_effort:
@@ -252,7 +267,7 @@ class LlmReasoning:
             "ai": True,
             "model": self.settings.model,
             "provider_host": urlparse(self.settings.base_url).netloc,
-            "prompt_version": PROMPT_VERSION,
+            "prompt_version": getattr(self, "_prompt_version", PROMPT_VERSION),
             "response_format": self.settings.response_format,
             "key_slot": f"{getattr(self, '_key_slot', 0) + 1}/{len(self.settings.keys)}",
             "latency_ms": round((time.perf_counter() - started) * 1000),

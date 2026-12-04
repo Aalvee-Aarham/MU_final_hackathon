@@ -1,0 +1,861 @@
+{
+  "command": "attribute",
+  "dataset": "advanced/N",
+  "adapter_requested": "laya_smol",
+  "proposal": {
+    "candidates": [],
+    "claims": [
+      {
+        "text": "upstream_latency on ? -> ledger-service (reporter=destination): latency SLI degraded without errors; slow SERVER spans at ledger-service",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E21",
+          "E58",
+          "E59",
+          "E60"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      }
+    ],
+    "ruled_out": [
+      {
+        "id": "C4",
+        "target": "FeatureFlag/merchant-portal.dark-mode",
+        "change_ref": "merchant-portal.dark-mode",
+        "reason": "no mechanism fit: FeatureFlag/merchant-portal.dark-mode acts on merchant-portal, which is not the failing callee ledger-service",
+        "model_reason": null,
+        "evidence": [
+          "E73"
+        ]
+      },
+      {
+        "id": "C3",
+        "target": "ConfigMap/payments-feature-config",
+        "change_ref": "configmap/payments-feature-config@2026-12-02T16:05:00+06:00",
+        "reason": "no effective change: no effective change (read-only verb, skipped sync or same value)",
+        "model_reason": null,
+        "evidence": [
+          "E72"
+        ]
+      },
+      {
+        "id": "C2",
+        "target": "Application/notification",
+        "change_ref": "5be0a19",
+        "reason": "no mechanism fit: Application/notification has no known owner on the failing edge",
+        "model_reason": null,
+        "evidence": [
+          "E71"
+        ]
+      },
+      {
+        "id": "C1",
+        "target": "DestinationRule/fx-rates-cache",
+        "change_ref": "11aa0c3",
+        "reason": "no mechanism fit: DestinationRule/fx-rates-cache is not the callee of any failing edge (ledger-service)",
+        "model_reason": null,
+        "evidence": [
+          "E70"
+        ]
+      }
+    ],
+    "missing": [
+      "logs: none available for the window"
+    ],
+    "question": "No candidate's object and field can produce the observed signature. Observed upstream_latency on ? -> ledger-service. Which change touched ledger-service before 2026-12-03T01:35:00+06:00?",
+    "declined": true,
+    "intent": null,
+    "vetoes": [],
+    "findings": [
+      {
+        "mechanism": "upstream_latency",
+        "caller": null,
+        "callers": [],
+        "callee": "ledger-service",
+        "reporter": "destination",
+        "strength": "weak",
+        "supporting": [
+          "E21",
+          "E58",
+          "E59",
+          "E60"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "latency SLI degraded without errors; slow SERVER spans at ledger-service"
+        ],
+        "onset": "2026-12-03T01:35:00+06:00",
+        "subset": null,
+        "pod": null,
+        "invalid": []
+      }
+    ],
+    "sources_searched": {
+      "git": "found (1)",
+      "gitops": "found (1)",
+      "k8s_audit": "found (1)",
+      "feature_flag": "found (1)"
+    },
+    "injection_flagged": [],
+    "corrections_applied": [],
+    "adapter": "laya_smol",
+    "ai": true,
+    "model_disagreed": false,
+    "model_question": "request_review: the runs disagree (propose/C3, propose/C4)",
+    "critic": null,
+    "status": "proposed"
+  },
+  "trajectory": [
+    {
+      "n": 1,
+      "role": "triage",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:5322da57b56ee73fca60b27aa5b45fc083dec250838a77f3864807bb273fa298",
+      "summary": "Laya chose trace (p=0.28) from ['changes', 'metrics', 'ready', 'review', 'revision', 'trace']",
+      "step": "tool_call",
+      "tool": "get_trace",
+      "args": {
+        "trace_id": "225fb5d6c6c5e298cfa573a1314af21c"
+      },
+      "result_ref": "E22,E23,E24,E58",
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 576,
+      "tokens": "unknown",
+      "model": "convaiinnovations/laya@ed6524f5ce89",
+      "prompt_version": "laya_triage_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "n": 2,
+      "role": "triage",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:0f9543f98168b2242af161094fe081a499b2febec0e03f94c9fd5830c0e44fc4",
+      "summary": "Laya chose ready (p=0.32) from ['changes', 'metrics', 'ready', 'review', 'revision']",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 625,
+      "tokens": "unknown",
+      "model": "convaiinnovations/laya@ed6524f5ce89",
+      "prompt_version": "laya_triage_v1",
+      "stop_reason": "triage_done",
+      "provider_attempts": []
+    },
+    {
+      "n": 3,
+      "role": "predictor",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:9f9bbd9e23c5e7223e89a154c2f653586c3d6e5938485826bc0cf549d1a89c86",
+      "summary": "",
+      "step": "predictor",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 8030,
+      "tokens": 1175,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "n": 4,
+      "role": "proposer",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:8c05a9b309aa62a485330c53c13045add6c15d4507c05e5453c0d9fef1ffd499",
+      "summary": "The reason, under 20 words",
+      "step": "proposer",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 15350,
+      "tokens": 2264,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "n": 5,
+      "role": "proposer",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:10fa218825d1e2bf7f6e54050a133622fe28e558a8568e4b969f2abd3df77bfc",
+      "summary": "The reason, under 20 words",
+      "step": "proposer",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 12279,
+      "tokens": 2264,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "n": 6,
+      "role": "proposer",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:ea0ac3c52798dac7b792ef28ddd844a5bada0a2819d3bfa85cdc3600499ca568",
+      "summary": "The reason, under 20 words",
+      "step": "proposer",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 12591,
+      "tokens": 2264,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "n": 7,
+      "role": "explainer",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:d58aa03915f06b0734635c794fdf0f451aec0ed45cef57586af729d7f1dee2f2",
+      "summary": "",
+      "step": "explainer",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 7300,
+      "tokens": 1120,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    }
+  ],
+  "events": [
+    {
+      "type": "agent_step",
+      "n": 1,
+      "role": "triage",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:5322da57b56ee73fca60b27aa5b45fc083dec250838a77f3864807bb273fa298",
+      "summary": "Laya chose trace (p=0.28) from ['changes', 'metrics', 'ready', 'review', 'revision', 'trace']",
+      "step": "tool_call",
+      "tool": "get_trace",
+      "args": {
+        "trace_id": "225fb5d6c6c5e298cfa573a1314af21c"
+      },
+      "result_ref": "E22,E23,E24,E58",
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 576,
+      "tokens": "unknown",
+      "model": "convaiinnovations/laya@ed6524f5ce89",
+      "prompt_version": "laya_triage_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 2,
+      "role": "triage",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:0f9543f98168b2242af161094fe081a499b2febec0e03f94c9fd5830c0e44fc4",
+      "summary": "Laya chose ready (p=0.32) from ['changes', 'metrics', 'ready', 'review', 'revision']",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 625,
+      "tokens": "unknown",
+      "model": "convaiinnovations/laya@ed6524f5ce89",
+      "prompt_version": "laya_triage_v1",
+      "stop_reason": "triage_done",
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 3,
+      "role": "predictor",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:9f9bbd9e23c5e7223e89a154c2f653586c3d6e5938485826bc0cf549d1a89c86",
+      "summary": "",
+      "step": "predictor",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 8030,
+      "tokens": 1175,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 4,
+      "role": "proposer",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:8c05a9b309aa62a485330c53c13045add6c15d4507c05e5453c0d9fef1ffd499",
+      "summary": "The reason, under 20 words",
+      "step": "proposer",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 15350,
+      "tokens": 2264,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 5,
+      "role": "proposer",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:10fa218825d1e2bf7f6e54050a133622fe28e558a8568e4b969f2abd3df77bfc",
+      "summary": "The reason, under 20 words",
+      "step": "proposer",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 12279,
+      "tokens": 2264,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 6,
+      "role": "proposer",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:ea0ac3c52798dac7b792ef28ddd844a5bada0a2819d3bfa85cdc3600499ca568",
+      "summary": "The reason, under 20 words",
+      "step": "proposer",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 12591,
+      "tokens": 2264,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 7,
+      "role": "explainer",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:d58aa03915f06b0734635c794fdf0f451aec0ed45cef57586af729d7f1dee2f2",
+      "summary": "",
+      "step": "explainer",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 7300,
+      "tokens": 1120,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "type": "cause_declined",
+      "question": "No candidate's object and field can produce the observed signature. Observed upstream_latency on ? -> ledger-service. Which change touched ledger-service before 2026-12-03T01:35:00+06:00?",
+      "missing": [
+        "logs: none available for the window"
+      ],
+      "adapter": "laya_smol",
+      "ai": true
+    }
+  ],
+  "accepted": true,
+  "rejection": null,
+  "fallback_used": false,
+  "actions": [],
+  "context_digest": "sha256:6da70f265d1224e35767f879a96597e657044606089ebfbd222155b9bbf123c9",
+  "raw_outputs": [
+    {
+      "attempt": 1,
+      "adapter": "laya_smol",
+      "sha256": "465d1315c82bd9260250a8059bc94c8a902b284ed102c39ed02be7878683a5bc",
+      "chars": 449,
+      "truncated": false,
+      "text": "{\"step\": \"tool_call\", \"tool\": \"get_trace\", \"args\": {\"selector\": null, \"start\": null, \"end\": null, \"step_s\": null, \"limit\": null, \"trace_id\": \"225fb5d6c6c5e298cfa573a1314af21c\", \"sources\": null, \"change_id\": null, \"candidate_id\": null, \"target\": null, \"field\": null, \"desired\": null, \"dry_run\": null, \"idempotency_key\": null}, \"question\": \"\", \"summary\": \"Laya chose trace (p=0.28) from ['changes', 'metrics', 'ready', 'review', 'revision', 'trace']\"}"
+    },
+    {
+      "attempt": 2,
+      "adapter": "laya_smol",
+      "sha256": "9be27d1cbb0ee9d9a04f5371bf30c5af7c0c882647e8b56fba17944c40517325",
+      "chars": 398,
+      "truncated": false,
+      "text": "{\"step\": \"stop\", \"tool\": null, \"args\": {\"selector\": null, \"start\": null, \"end\": null, \"step_s\": null, \"limit\": null, \"trace_id\": null, \"sources\": null, \"change_id\": null, \"candidate_id\": null, \"target\": null, \"field\": null, \"desired\": null, \"dry_run\": null, \"idempotency_key\": null}, \"question\": \"\", \"summary\": \"Laya chose ready (p=0.32) from ['changes', 'metrics', 'ready', 'review', 'revision']\"}"
+    },
+    {
+      "attempt": 3,
+      "adapter": "laya_smol",
+      "sha256": "ebbe70829a708302fd8e0dc8f0db760788a495144ad9a8714ea173c4714bf066",
+      "chars": 645,
+      "truncated": false,
+      "text": "{\n  \"predictions\": [\n    {\n      \"candidate_id\": \"C4\",\n      \"mechanism\": \"upstream_latency\",\n      \"failing_service\": \"ledger-service\",\n      \"timing\": \"before_onset\"\n    },\n    {\n      \"candidate_id\": \"C3\",\n      \"mechanism\": \"upstream_latency\",\n      \"failing_service\": \"ledger-service\",\n      \"timing\": \"before_onset\"\n    },\n    {\n      \"candidate_id\": \"C2\",\n      \"mechanism\": \"http2_stream_limit\",\n      \"failing_service\": \"ledger-service\",\n      \"timing\": \"before_onset\"\n    },\n    {\n      \"candidate_id\": \"C1\",\n      \"mechanism\": \"http2_stream_limit\",\n      \"failing_service\": \"ledger-service\",\n      \"timing\": \"before_onset\"\n    }\n  ]\n}"
+    },
+    {
+      "attempt": 4,
+      "adapter": "laya_smol",
+      "sha256": "a9f58f6d36a4d95e7e7b951ca7b927730029079f153af2f8244c0af9ddb10bfb",
+      "chars": 250,
+      "truncated": false,
+      "text": "{\n  \"candidate_id\": \"C4\",\n  \"decision\": \"propose\",\n  \"prediction_ids\": [\n    \"P1\",\n    \"P2\",\n    \"P3\",\n    \"P4\"\n  ],\n  \"evidence_ids\": [\n    \"E21\",\n    \"E58\",\n    \"E59\",\n    \"E60\",\n    \"E73\",\n    \"E72\"\n  ],\n  \"summary\": \"The reason, under 20 words\"\n}"
+    },
+    {
+      "attempt": 5,
+      "adapter": "laya_smol",
+      "sha256": "a9f58f6d36a4d95e7e7b951ca7b927730029079f153af2f8244c0af9ddb10bfb",
+      "chars": 250,
+      "truncated": false,
+      "text": "{\n  \"candidate_id\": \"C4\",\n  \"decision\": \"propose\",\n  \"prediction_ids\": [\n    \"P1\",\n    \"P2\",\n    \"P3\",\n    \"P4\"\n  ],\n  \"evidence_ids\": [\n    \"E21\",\n    \"E58\",\n    \"E59\",\n    \"E60\",\n    \"E73\",\n    \"E72\"\n  ],\n  \"summary\": \"The reason, under 20 words\"\n}"
+    },
+    {
+      "attempt": 6,
+      "adapter": "laya_smol",
+      "sha256": "2eb1de3b07c0d7757e443d838a34eaaabfec836f93b53738e785490bf79dfbb6",
+      "chars": 250,
+      "truncated": false,
+      "text": "{\n  \"candidate_id\": \"C3\",\n  \"decision\": \"propose\",\n  \"prediction_ids\": [\n    \"P1\",\n    \"P2\",\n    \"P3\",\n    \"P4\"\n  ],\n  \"evidence_ids\": [\n    \"E21\",\n    \"E58\",\n    \"E59\",\n    \"E60\",\n    \"E73\",\n    \"E72\"\n  ],\n  \"summary\": \"The reason, under 20 words\"\n}"
+    },
+    {
+      "attempt": 7,
+      "adapter": "laya_smol",
+      "sha256": "83d7986234a3e451d0069476b32c6b713f027f2ffaf6fee61b3f09911dae4e91",
+      "chars": 604,
+      "truncated": false,
+      "text": "{\n  \"sentences\": [\n    {\n      \"text\": \"The runs disagree (propose/C3, propose/C4) before onset.\",\n      \"cites\": [\n        \"P1\"\n      ]\n    },\n    {\n      \"text\": \"The protocol says it's up to the callee to decide whether to produce the change.\",\n      \"cites\": [\n        \"P1\"\n      ]\n    },\n    {\n      \"text\": \"The callee says it's not the failing callee, but the failing callee says it is.\",\n      \"cites\": [\n        \"P1\",\n        \"P2\",\n        \"P3\"\n      ]\n    },\n    {\n      \"text\": \"The timing says it's before onset.\",\n      \"cites\": [\n        \"P1\",\n        \"P2\",\n        \"P3\"\n      ]\n    }\n  ]\n}"
+    }
+  ],
+  "context_corrections": [],
+  "deliberation": {
+    "predictions": [
+      {
+        "id": "P1",
+        "candidate_id": "C4",
+        "kind": "mechanism",
+        "value": "upstream_latency",
+        "verdict": "contradicted",
+        "reason": "C4's change cannot produce it: no mechanism fit: FeatureFlag/merchant-portal.dark-mode acts on merchant-portal, which is not the failing callee ledger-service"
+      },
+      {
+        "id": "P2",
+        "candidate_id": "C4",
+        "kind": "failing_service",
+        "value": "ledger-service",
+        "verdict": "confirmed",
+        "reason": "ledger-service is the failing callee"
+      },
+      {
+        "id": "P3",
+        "candidate_id": "C4",
+        "kind": "timing",
+        "value": "before_onset",
+        "verdict": "confirmed",
+        "reason": "C4 took effect before onset"
+      },
+      {
+        "id": "P4",
+        "candidate_id": "C3",
+        "kind": "mechanism",
+        "value": "upstream_latency",
+        "verdict": "contradicted",
+        "reason": "C3's change cannot produce it: no effective change: no effective change (read-only verb, skipped sync or same value)"
+      },
+      {
+        "id": "P5",
+        "candidate_id": "C3",
+        "kind": "failing_service",
+        "value": "ledger-service",
+        "verdict": "confirmed",
+        "reason": "ledger-service is the failing callee"
+      },
+      {
+        "id": "P6",
+        "candidate_id": "C3",
+        "kind": "timing",
+        "value": "before_onset",
+        "verdict": "confirmed",
+        "reason": "C3 took effect before onset"
+      },
+      {
+        "id": "P7",
+        "candidate_id": "C2",
+        "kind": "mechanism",
+        "value": "http2_stream_limit",
+        "verdict": "contradicted",
+        "reason": "http2_stream_limit is not observed (observed: upstream_latency)"
+      },
+      {
+        "id": "P8",
+        "candidate_id": "C2",
+        "kind": "failing_service",
+        "value": "ledger-service",
+        "verdict": "confirmed",
+        "reason": "ledger-service is the failing callee"
+      },
+      {
+        "id": "P9",
+        "candidate_id": "C2",
+        "kind": "timing",
+        "value": "before_onset",
+        "verdict": "confirmed",
+        "reason": "C2 took effect before onset"
+      },
+      {
+        "id": "P10",
+        "candidate_id": "C1",
+        "kind": "mechanism",
+        "value": "http2_stream_limit",
+        "verdict": "contradicted",
+        "reason": "http2_stream_limit is not observed (observed: upstream_latency)"
+      },
+      {
+        "id": "P11",
+        "candidate_id": "C1",
+        "kind": "failing_service",
+        "value": "ledger-service",
+        "verdict": "confirmed",
+        "reason": "ledger-service is the failing callee"
+      },
+      {
+        "id": "P12",
+        "candidate_id": "C1",
+        "kind": "timing",
+        "value": "before_onset",
+        "verdict": "confirmed",
+        "reason": "C1 took effect before onset"
+      }
+    ],
+    "decision": {
+      "decision": "request_review",
+      "candidate_id": null,
+      "evidence_ids": [],
+      "prediction_ids": [],
+      "reason": "the runs disagree (propose/C3, propose/C4)",
+      "votes": [
+        {
+          "candidate_id": "C4",
+          "decision": "propose",
+          "prediction_ids": [
+            "P1",
+            "P2",
+            "P3",
+            "P4"
+          ],
+          "evidence_ids": [
+            "E21",
+            "E58",
+            "E59",
+            "E60",
+            "E73",
+            "E72"
+          ],
+          "summary": "The reason, under 20 words"
+        },
+        {
+          "candidate_id": "C4",
+          "decision": "propose",
+          "prediction_ids": [
+            "P1",
+            "P2",
+            "P3",
+            "P4"
+          ],
+          "evidence_ids": [
+            "E21",
+            "E58",
+            "E59",
+            "E60",
+            "E73",
+            "E72"
+          ],
+          "summary": "The reason, under 20 words"
+        },
+        {
+          "candidate_id": "C3",
+          "decision": "propose",
+          "prediction_ids": [
+            "P1",
+            "P2",
+            "P3",
+            "P4"
+          ],
+          "evidence_ids": [
+            "E21",
+            "E58",
+            "E59",
+            "E60",
+            "E73",
+            "E72"
+          ],
+          "summary": "The reason, under 20 words"
+        }
+      ],
+      "agreement": "3/3 valid, split"
+    },
+    "explanation": {
+      "sentences": [
+        {
+          "text": "The runs disagree (propose/C3, propose/C4) before onset.",
+          "cites": [
+            "P1"
+          ],
+          "source": "model"
+        },
+        {
+          "text": "The protocol says it's up to the callee to decide whether to produce the change.",
+          "cites": [
+            "P1"
+          ],
+          "source": "model"
+        },
+        {
+          "text": "The callee says it's not the failing callee, but the failing callee says it is.",
+          "cites": [
+            "P1",
+            "P2",
+            "P3"
+          ],
+          "source": "model"
+        },
+        {
+          "text": "The timing says it's before onset.",
+          "cites": [
+            "P1",
+            "P2",
+            "P3"
+          ],
+          "source": "model"
+        }
+      ],
+      "source": "model (slots filled by code)",
+      "dropped": []
+    },
+    "unknowns": [
+      "logs: none available for the window"
+    ],
+    "label": "steps 9-12: model predictions/votes/prose; every verdict and gate is code",
+    "read_options": [
+      "changes",
+      "metrics",
+      "revision",
+      "trace"
+    ],
+    "reads": [
+      {
+        "tool": "get_trace",
+        "args": {
+          "trace_id": "225fb5d6c6c5e298cfa573a1314af21c"
+        },
+        "records": 4
+      }
+    ]
+  },
+  "label": "measured (real provider call)"
+}

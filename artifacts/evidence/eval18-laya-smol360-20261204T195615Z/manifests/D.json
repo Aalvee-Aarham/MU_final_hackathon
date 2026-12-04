@@ -1,0 +1,711 @@
+{
+  "command": "attribute",
+  "dataset": "D",
+  "adapter_requested": "laya_smol",
+  "proposal": {
+    "candidates": [],
+    "claims": [
+      {
+        "text": "retry_exhaustion on payments-api -> ledger-service (reporter=source): retries: 2400 of 32400 upstream attempts are retries (load x1.08); 0 retry successes: retries amplify the failure of ledger-service, they do not cause it; signature URX read from sampled records (no labelled error series in this source); user-visible errors of payments-api: 1200/30000 (4.0%) in the ",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E7",
+          "E1",
+          "E2",
+          "E3",
+          "E4",
+          "E5"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      }
+    ],
+    "ruled_out": [
+      {
+        "id": "C1",
+        "target": "VirtualService/payments-to-ledger",
+        "change_ref": "5d8e1aa",
+        "reason": "no mechanism fit: amplifier, not a cause: VirtualService/payments-to-ledger 0->2 changes how often a failed request is retried; retries: 2400 of 32400 upstream attempts are retries (load x1.08); 0 retry successes: retries amplify the failure of ledger-service, they do not cause it",
+        "model_reason": null,
+        "evidence": [
+          "E9"
+        ]
+      }
+    ],
+    "missing": [
+      "metrics: 5-minute window totals only; no baseline before the window (onset <= window start)"
+    ],
+    "question": "The only matching change amplifies the failure (retries); the change that made the callee fail is not in the evidence. Observed retry_exhaustion on payments-api -> ledger-service. Which change touched ledger-service before 2026-12-03T02:00:00+06:00?",
+    "declined": true,
+    "intent": null,
+    "vetoes": [],
+    "findings": [
+      {
+        "mechanism": "retry_exhaustion",
+        "caller": "payments-api",
+        "callers": [
+          "payments-api"
+        ],
+        "callee": "ledger-service",
+        "reporter": "source",
+        "strength": "weak",
+        "supporting": [
+          "E7",
+          "E1",
+          "E2",
+          "E3",
+          "E4",
+          "E5"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "retries: 2400 of 32400 upstream attempts are retries (load x1.08); 0 retry successes: retries amplify the failure of ledger-service, they do not cause it",
+          "signature URX read from sampled records (no labelled error series in this source)",
+          "user-visible errors of payments-api: 1200/30000 (4.0%) in the window; the series shows that requests fail, not the mechanism"
+        ],
+        "onset": null,
+        "subset": null,
+        "pod": null,
+        "invalid": []
+      }
+    ],
+    "sources_searched": {
+      "git": "found (1)",
+      "gitops": "unavailable: not part of the Part I fixture format",
+      "k8s_audit": "unavailable: not part of the Part I fixture format",
+      "feature_flag": "unavailable: not part of the Part I fixture format"
+    },
+    "injection_flagged": [],
+    "corrections_applied": [],
+    "adapter": "laya_smol",
+    "ai": true,
+    "model_disagreed": false,
+    "model_question": "request_review: cited predictions do not hold: P1: C1 mechanism=retry_exhaustion is contradicted",
+    "critic": null,
+    "status": "proposed"
+  },
+  "trajectory": [
+    {
+      "n": 1,
+      "role": "triage",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:16b8c275ed0916f3ca1098dc0b9455e69e6ddcf8e660c975b5e1ec7dfb80dccc",
+      "summary": "Laya chose metrics (p=0.42) from ['metrics', 'ready', 'review', 'revision', 'trace']",
+      "step": "tool_call",
+      "tool": "query_metrics",
+      "args": {
+        "selector": "envoy_cluster_upstream_rq_total{cluster=\"outbound|8080||ledger-service.payments.svc.cluster.local\",workload=\"payments-api\"}",
+        "start": "2026-12-03T02:00:00+06:00",
+        "end": "2026-12-03T02:05:00+06:00"
+      },
+      "result_ref": "E1",
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 654,
+      "tokens": "unknown",
+      "model": "convaiinnovations/laya@ed6524f5ce89",
+      "prompt_version": "laya_triage_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "n": 2,
+      "role": "triage",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:1f4e469dbf6cd7109204a1aadcb6003787d6c4d9ace0bf2c6194b05b8f590b9c",
+      "summary": "Laya chose revision (p=0.28) from ['ready', 'review', 'revision', 'trace']",
+      "step": "tool_call",
+      "tool": "get_revision",
+      "args": {
+        "change_id": "C1"
+      },
+      "result_ref": "C1",
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 782,
+      "tokens": "unknown",
+      "model": "convaiinnovations/laya@ed6524f5ce89",
+      "prompt_version": "laya_triage_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "n": 3,
+      "role": "triage",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:45eb061b5d53f9e8b2bd85532d3c4ccd9b10eb6ec11656b3de75eea61f3ef517",
+      "summary": "Laya chose trace (p=0.40) from ['ready', 'review', 'trace']",
+      "step": "tool_call",
+      "tool": "get_trace",
+      "args": {
+        "trace_id": "tr-d01"
+      },
+      "result_ref": "E7,E8",
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 842,
+      "tokens": "unknown",
+      "model": "convaiinnovations/laya@ed6524f5ce89",
+      "prompt_version": "laya_triage_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "n": 4,
+      "role": "predictor",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:4d08759749d91fb2bfc05ccdaa342a68fcd2155d9833e6bd65b512218a3ded1c",
+      "summary": "",
+      "step": "predictor",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 2752,
+      "tokens": 737,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "n": 5,
+      "role": "proposer",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:6462c2db91eb0a5e47f689a0443c73dd9e605ef19b3d51ce95e36a38281ac2d4",
+      "summary": "C1's change cannot produce it: no mechanism fit: amplifier, not a cause: VirtualService/payments-to-ledger 0->2 changes how often a failed request is retried; retries: 2400 of 32400 upstream",
+      "step": "proposer",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 9850,
+      "tokens": 1594,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "n": 6,
+      "role": "explainer",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:f37763cae1f213ac14490b38d80fd4c765056767feff92d1c3f71fc9babe729b",
+      "summary": "",
+      "step": "explainer",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 4531,
+      "tokens": 932,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    }
+  ],
+  "events": [
+    {
+      "type": "agent_step",
+      "n": 1,
+      "role": "triage",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:16b8c275ed0916f3ca1098dc0b9455e69e6ddcf8e660c975b5e1ec7dfb80dccc",
+      "summary": "Laya chose metrics (p=0.42) from ['metrics', 'ready', 'review', 'revision', 'trace']",
+      "step": "tool_call",
+      "tool": "query_metrics",
+      "args": {
+        "selector": "envoy_cluster_upstream_rq_total{cluster=\"outbound|8080||ledger-service.payments.svc.cluster.local\",workload=\"payments-api\"}",
+        "start": "2026-12-03T02:00:00+06:00",
+        "end": "2026-12-03T02:05:00+06:00"
+      },
+      "result_ref": "E1",
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 654,
+      "tokens": "unknown",
+      "model": "convaiinnovations/laya@ed6524f5ce89",
+      "prompt_version": "laya_triage_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 2,
+      "role": "triage",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:1f4e469dbf6cd7109204a1aadcb6003787d6c4d9ace0bf2c6194b05b8f590b9c",
+      "summary": "Laya chose revision (p=0.28) from ['ready', 'review', 'revision', 'trace']",
+      "step": "tool_call",
+      "tool": "get_revision",
+      "args": {
+        "change_id": "C1"
+      },
+      "result_ref": "C1",
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 782,
+      "tokens": "unknown",
+      "model": "convaiinnovations/laya@ed6524f5ce89",
+      "prompt_version": "laya_triage_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 3,
+      "role": "triage",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:45eb061b5d53f9e8b2bd85532d3c4ccd9b10eb6ec11656b3de75eea61f3ef517",
+      "summary": "Laya chose trace (p=0.40) from ['ready', 'review', 'trace']",
+      "step": "tool_call",
+      "tool": "get_trace",
+      "args": {
+        "trace_id": "tr-d01"
+      },
+      "result_ref": "E7,E8",
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 842,
+      "tokens": "unknown",
+      "model": "convaiinnovations/laya@ed6524f5ce89",
+      "prompt_version": "laya_triage_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 4,
+      "role": "predictor",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:4d08759749d91fb2bfc05ccdaa342a68fcd2155d9833e6bd65b512218a3ded1c",
+      "summary": "",
+      "step": "predictor",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 2752,
+      "tokens": 737,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 5,
+      "role": "proposer",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:6462c2db91eb0a5e47f689a0443c73dd9e605ef19b3d51ce95e36a38281ac2d4",
+      "summary": "C1's change cannot produce it: no mechanism fit: amplifier, not a cause: VirtualService/payments-to-ledger 0->2 changes how often a failed request is retried; retries: 2400 of 32400 upstream",
+      "step": "proposer",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 9850,
+      "tokens": 1594,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 6,
+      "role": "explainer",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:f37763cae1f213ac14490b38d80fd4c765056767feff92d1c3f71fc9babe729b",
+      "summary": "",
+      "step": "explainer",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 4531,
+      "tokens": 932,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "type": "cause_declined",
+      "question": "The only matching change amplifies the failure (retries); the change that made the callee fail is not in the evidence. Observed retry_exhaustion on payments-api -> ledger-service. Which change touched ledger-service before 2026-12-03T02:00:00+06:00?",
+      "missing": [
+        "metrics: 5-minute window totals only; no baseline before the window (onset <= window start)"
+      ],
+      "adapter": "laya_smol",
+      "ai": true
+    }
+  ],
+  "accepted": true,
+  "rejection": null,
+  "fallback_used": false,
+  "actions": [],
+  "context_digest": "sha256:94ed09365d10c9aa3715fded8a3a332ca5f7dd1d8311e3111ebbd2b01403d791",
+  "raw_outputs": [
+    {
+      "attempt": 1,
+      "adapter": "laya_smol",
+      "sha256": "2b8c0e244e75c5131e30e17bc48b0e34225261dde60016f667691bcda09f1043",
+      "chars": 585,
+      "truncated": false,
+      "text": "{\"step\": \"tool_call\", \"tool\": \"query_metrics\", \"args\": {\"selector\": \"envoy_cluster_upstream_rq_total{cluster=\\\"outbound|8080||ledger-service.payments.svc.cluster.local\\\",workload=\\\"payments-api\\\"}\", \"start\": \"2026-12-03T02:00:00+06:00\", \"end\": \"2026-12-03T02:05:00+06:00\", \"step_s\": null, \"limit\": null, \"trace_id\": null, \"sources\": null, \"change_id\": null, \"candidate_id\": null, \"target\": null, \"field\": null, \"desired\": null, \"dry_run\": null, \"idempotency_key\": null}, \"question\": \"\", \"summary\": \"Laya chose metrics (p=0.42) from ['metrics', 'ready', 'review', 'revision', 'trace']\"}"
+    },
+    {
+      "attempt": 2,
+      "adapter": "laya_smol",
+      "sha256": "ece4f3861cab49fe55162d6fb969b20282bcd1b02b086d0568f194504be78c06",
+      "chars": 403,
+      "truncated": false,
+      "text": "{\"step\": \"tool_call\", \"tool\": \"get_revision\", \"args\": {\"selector\": null, \"start\": null, \"end\": null, \"step_s\": null, \"limit\": null, \"trace_id\": null, \"sources\": null, \"change_id\": \"C1\", \"candidate_id\": null, \"target\": null, \"field\": null, \"desired\": null, \"dry_run\": null, \"idempotency_key\": null}, \"question\": \"\", \"summary\": \"Laya chose revision (p=0.28) from ['ready', 'review', 'revision', 'trace']\"}"
+    },
+    {
+      "attempt": 3,
+      "adapter": "laya_smol",
+      "sha256": "b96c6fd316335ace1a6ddbab2ce33340183e0055d5fb8494f6d6ecdccc2cabae",
+      "chars": 389,
+      "truncated": false,
+      "text": "{\"step\": \"tool_call\", \"tool\": \"get_trace\", \"args\": {\"selector\": null, \"start\": null, \"end\": null, \"step_s\": null, \"limit\": null, \"trace_id\": \"tr-d01\", \"sources\": null, \"change_id\": null, \"candidate_id\": null, \"target\": null, \"field\": null, \"desired\": null, \"dry_run\": null, \"idempotency_key\": null}, \"question\": \"\", \"summary\": \"Laya chose trace (p=0.40) from ['ready', 'review', 'trace']\"}"
+    },
+    {
+      "attempt": 4,
+      "adapter": "laya_smol",
+      "sha256": "b92b9658190dbdc3e2d0afb172b944f70a6d3479638fd8b6ac93c34880919f1a",
+      "chars": 179,
+      "truncated": false,
+      "text": "{\n  \"predictions\": [\n    {\n      \"candidate_id\": \"C1\",\n      \"mechanism\": \"retry_exhaustion\",\n      \"failing_service\": \"ledger-service\",\n      \"timing\": \"before_onset\"\n    }\n  ]\n}"
+    },
+    {
+      "attempt": 5,
+      "adapter": "laya_smol",
+      "sha256": "8d9bab887ca9a8420a8a8cfb5e1e7adb3cb6b8135e4fe2402ff6ce193a3f2e7e",
+      "chars": 398,
+      "truncated": false,
+      "text": "{\n  \"candidate_id\": \"C1\",\n  \"decision\": \"propose\",\n  \"prediction_ids\": [\n    \"P1\",\n    \"P2\",\n    \"P3\"\n  ],\n  \"evidence_ids\": [\n    \"E7\",\n    \"E1\",\n    \"E2\",\n    \"E3\",\n    \"E4\",\n    \"E5\"\n  ],\n  \"summary\": \"C1's change cannot produce it: no mechanism fit: amplifier, not a cause: VirtualService/payments-to-ledger 0->2 changes how often a failed request is retried; retries: 2400 of 32400 upstream\"\n}"
+    },
+    {
+      "attempt": 6,
+      "adapter": "laya_smol",
+      "sha256": "f8b14a6fe8f0b257cd683faaea42711ceefa69672101dced8032fe554f645d42",
+      "chars": 226,
+      "truncated": false,
+      "text": "{\n  \"sentences\": [\n    {\n      \"text\": \"The decision was made to request review of the changes to the VirtualService/payments-to-ledger mechanism.\",\n      \"cites\": [\n        \"P1\",\n        \"P2\",\n        \"P3\"\n      ]\n    }\n  ]\n}"
+    }
+  ],
+  "context_corrections": [],
+  "deliberation": {
+    "predictions": [
+      {
+        "id": "P1",
+        "candidate_id": "C1",
+        "kind": "mechanism",
+        "value": "retry_exhaustion",
+        "verdict": "contradicted",
+        "reason": "C1's change cannot produce it: no mechanism fit: amplifier, not a cause: VirtualService/payments-to-ledger 0->2 changes how often a failed request is retried; retries: 2400 of 32400 upstream "
+      },
+      {
+        "id": "P2",
+        "candidate_id": "C1",
+        "kind": "failing_service",
+        "value": "ledger-service",
+        "verdict": "confirmed",
+        "reason": "ledger-service is the failing callee"
+      },
+      {
+        "id": "P3",
+        "candidate_id": "C1",
+        "kind": "timing",
+        "value": "before_onset",
+        "verdict": "confirmed",
+        "reason": "C1 took effect before onset"
+      }
+    ],
+    "decision": {
+      "decision": "request_review",
+      "candidate_id": "C1",
+      "evidence_ids": [
+        "E7",
+        "E1",
+        "E2",
+        "E3",
+        "E4",
+        "E5"
+      ],
+      "prediction_ids": [
+        "P1",
+        "P2",
+        "P3"
+      ],
+      "reason": "cited predictions do not hold: P1: C1 mechanism=retry_exhaustion is contradicted",
+      "votes": [
+        {
+          "candidate_id": "C1",
+          "decision": "propose",
+          "prediction_ids": [
+            "P1",
+            "P2",
+            "P3"
+          ],
+          "evidence_ids": [
+            "E7",
+            "E1",
+            "E2",
+            "E3",
+            "E4",
+            "E5"
+          ],
+          "summary": "C1's change cannot produce it: no mechanism fit: amplifier, not a cause: VirtualService/payments-to-ledger 0->2 changes how often a failed request is retried; retries: 2400 of 32400 upstream"
+        }
+      ],
+      "agreement": "1/1 valid, unanimous"
+    },
+    "explanation": {
+      "sentences": [
+        {
+          "text": "The decision was made to request review of the changes to the VirtualService/payments-to-ledger mechanism.",
+          "cites": [
+            "P1",
+            "P2",
+            "P3"
+          ],
+          "source": "model"
+        }
+      ],
+      "source": "model (slots filled by code)",
+      "dropped": []
+    },
+    "unknowns": [
+      "metrics: 5-minute window totals only; no baseline before the window (onset <= window start)",
+      "orphan CLIENT span E7 (payments-api -> ledger-service): parent missing (broken traceparent); joined by trace_id and time only"
+    ],
+    "label": "steps 9-12: model predictions/votes/prose; every verdict and gate is code",
+    "read_options": [
+      "metrics",
+      "revision",
+      "trace"
+    ],
+    "reads": [
+      {
+        "tool": "query_metrics",
+        "args": {
+          "selector": "envoy_cluster_upstream_rq_total{cluster=\"outbound|8080||ledger-service.payments.svc.cluster.local\",workload=\"payments-api\"}",
+          "start": "2026-12-03T02:00:00+06:00",
+          "end": "2026-12-03T02:05:00+06:00"
+        },
+        "records": 1
+      },
+      {
+        "tool": "get_revision",
+        "args": {
+          "change_id": "C1"
+        },
+        "records": 1
+      },
+      {
+        "tool": "get_trace",
+        "args": {
+          "trace_id": "tr-d01"
+        },
+        "records": 2
+      }
+    ]
+  },
+  "label": "measured (real provider call)"
+}

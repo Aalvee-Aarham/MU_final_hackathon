@@ -1,0 +1,623 @@
+{
+  "command": "attribute",
+  "dataset": "corrected/H",
+  "adapter_requested": "laya_smol",
+  "proposal": {
+    "candidates": [],
+    "claims": [
+      {
+        "text": "config_rejected on ? -> ledger-service (reporter=destination): ledger-service rejects its configuration: maxConnections=0 (E7); 0 replicas of ledger-service ready",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E7",
+          "E4"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      },
+      {
+        "text": "outlier_full_ejection on payments-api -> ledger-service (reporter=source): signature UH read from sampled records (no labelled error series in this source); outlier ejections active 8 of 8 hosts",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E6",
+          "E8",
+          "E3"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      }
+    ],
+    "ruled_out": [
+      {
+        "id": "C1",
+        "target": "DestinationRule/ledger-service",
+        "change_ref": "b7a6c90",
+        "reason": "no mechanism fit: rollback hazard: the previous value 0 of trafficPolicy.connectionPool.tcp.maxConnections is the value ledger-service rejects (E7); rolling back this change would restore the crash. The running value 0 differs from this revision's 20: the live object does not match it",
+        "model_reason": null,
+        "evidence": [
+          "E10"
+        ]
+      }
+    ],
+    "missing": [
+      "metrics: 5-minute window totals only; no baseline before the window (onset <= window start)"
+    ],
+    "question": "ledger-service rejects its configuration (maxConnections=0; 0 replicas of ledger-service ready). No change in git, gitops, k8s_audit, feature_flag sets maxConnections=0, and rolling back the change that moved it away from that value would restore the crash. Which actor or controller applied maxConnections=0 to the live object? Escalate: no automated rollback is safe.",
+    "declined": true,
+    "intent": null,
+    "vetoes": [],
+    "findings": [
+      {
+        "mechanism": "config_rejected",
+        "caller": null,
+        "callers": [],
+        "callee": "ledger-service",
+        "reporter": "destination",
+        "strength": "strong",
+        "supporting": [
+          "E7",
+          "E4"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "ledger-service rejects its configuration: maxConnections=0 (E7)",
+          "0 replicas of ledger-service ready"
+        ],
+        "onset": null,
+        "subset": null,
+        "pod": null,
+        "invalid": [
+          "maxConnections=0"
+        ]
+      },
+      {
+        "mechanism": "outlier_full_ejection",
+        "caller": "payments-api",
+        "callers": [
+          "payments-api"
+        ],
+        "callee": "ledger-service",
+        "reporter": "source",
+        "strength": "strong",
+        "supporting": [
+          "E6",
+          "E8",
+          "E3"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "signature UH read from sampled records (no labelled error series in this source)",
+          "outlier ejections active 8 of 8 hosts"
+        ],
+        "onset": null,
+        "subset": null,
+        "pod": null,
+        "invalid": []
+      }
+    ],
+    "sources_searched": {
+      "git": "found (1)",
+      "gitops": "unavailable: not part of the Part I fixture format",
+      "k8s_audit": "unavailable: not part of the Part I fixture format",
+      "feature_flag": "unavailable: not part of the Part I fixture format"
+    },
+    "injection_flagged": [],
+    "corrections_applied": [],
+    "adapter": "laya_smol",
+    "ai": true,
+    "model_disagreed": false,
+    "model_question": "request_review: cited predictions do not hold: P1: C1 mechanism=config_rejected is contradicted",
+    "critic": null,
+    "status": "proposed"
+  },
+  "trajectory": [
+    {
+      "n": 1,
+      "role": "triage",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:20f976b01822becbcc70254c84b265ba1b665706f0bd7349068bc750c41f9915",
+      "summary": "Laya chose metrics (p=0.23) from ['logs', 'metrics', 'ready', 'review', 'revision', 'trace']",
+      "step": "tool_call",
+      "tool": "query_metrics",
+      "args": {
+        "selector": "kube_deployment_status_replicas_ready{deployment=\"ledger-service\"}",
+        "start": "2026-12-03T02:00:00+06:00",
+        "end": "2026-12-03T02:05:00+06:00"
+      },
+      "result_ref": "E4",
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 912,
+      "tokens": "unknown",
+      "model": "convaiinnovations/laya@ed6524f5ce89",
+      "prompt_version": "laya_triage_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "n": 2,
+      "role": "triage",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:397bc6203c62335859d3a85d7b03fa1d9039d782eb0d790e4aafcdae13b2223a",
+      "summary": "Laya chose review (p=0.23) from ['logs', 'ready', 'review', 'revision', 'trace']",
+      "step": "ask_operator",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1019,
+      "tokens": "unknown",
+      "model": "convaiinnovations/laya@ed6524f5ce89",
+      "prompt_version": "laya_triage_v1",
+      "stop_reason": "triage_done",
+      "provider_attempts": []
+    },
+    {
+      "n": 3,
+      "role": "predictor",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:2d63b476e231b47649fdbeeb8df13d7a2bd302340a550baa60ac5c51c910fed8",
+      "summary": "",
+      "step": "predictor",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1868,
+      "tokens": 741,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "n": 4,
+      "role": "proposer",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:3ede28295f4200a2a4c4b2b59dfec0f70aa3d7d3e60ed8d2ee74851f2daffdcf",
+      "summary": "The reason, under 20 words",
+      "step": "proposer",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 8946,
+      "tokens": 1398,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "n": 5,
+      "role": "explainer",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:25a7f56dbaea3089769bf8e881bd85b01e05dd6751a69a69d568393d39ae4237",
+      "summary": "",
+      "step": "explainer",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 3544,
+      "tokens": 864,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    }
+  ],
+  "events": [
+    {
+      "type": "agent_step",
+      "n": 1,
+      "role": "triage",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:20f976b01822becbcc70254c84b265ba1b665706f0bd7349068bc750c41f9915",
+      "summary": "Laya chose metrics (p=0.23) from ['logs', 'metrics', 'ready', 'review', 'revision', 'trace']",
+      "step": "tool_call",
+      "tool": "query_metrics",
+      "args": {
+        "selector": "kube_deployment_status_replicas_ready{deployment=\"ledger-service\"}",
+        "start": "2026-12-03T02:00:00+06:00",
+        "end": "2026-12-03T02:05:00+06:00"
+      },
+      "result_ref": "E4",
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 912,
+      "tokens": "unknown",
+      "model": "convaiinnovations/laya@ed6524f5ce89",
+      "prompt_version": "laya_triage_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 2,
+      "role": "triage",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:397bc6203c62335859d3a85d7b03fa1d9039d782eb0d790e4aafcdae13b2223a",
+      "summary": "Laya chose review (p=0.23) from ['logs', 'ready', 'review', 'revision', 'trace']",
+      "step": "ask_operator",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1019,
+      "tokens": "unknown",
+      "model": "convaiinnovations/laya@ed6524f5ce89",
+      "prompt_version": "laya_triage_v1",
+      "stop_reason": "triage_done",
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 3,
+      "role": "predictor",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:2d63b476e231b47649fdbeeb8df13d7a2bd302340a550baa60ac5c51c910fed8",
+      "summary": "",
+      "step": "predictor",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1868,
+      "tokens": 741,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 4,
+      "role": "proposer",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:3ede28295f4200a2a4c4b2b59dfec0f70aa3d7d3e60ed8d2ee74851f2daffdcf",
+      "summary": "The reason, under 20 words",
+      "step": "proposer",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 8946,
+      "tokens": 1398,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 5,
+      "role": "explainer",
+      "adapter": "laya_smol",
+      "ai": true,
+      "input_digest": "sha256:25a7f56dbaea3089769bf8e881bd85b01e05dd6751a69a69d568393d39ae4237",
+      "summary": "",
+      "step": "explainer",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 3544,
+      "tokens": 864,
+      "model": "smollm-local",
+      "prompt_version": "system_local_v1",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "type": "cause_declined",
+      "question": "ledger-service rejects its configuration (maxConnections=0; 0 replicas of ledger-service ready). No change in git, gitops, k8s_audit, feature_flag sets maxConnections=0, and rolling back the change that moved it away from that value would restore the crash. Which actor or controller applied maxConnections=0 to the live object? Escalate: no automated rollback is safe.",
+      "missing": [
+        "metrics: 5-minute window totals only; no baseline before the window (onset <= window start)"
+      ],
+      "adapter": "laya_smol",
+      "ai": true
+    }
+  ],
+  "accepted": true,
+  "rejection": null,
+  "fallback_used": false,
+  "actions": [],
+  "context_digest": "sha256:790c0150c707c1e4b7fd0ebc8203e5c4861f5c119ab84a8424149b88a050eded",
+  "raw_outputs": [
+    {
+      "attempt": 1,
+      "adapter": "laya_smol",
+      "sha256": "d2ed426b4280a2fc8108387f812d5d5b2379a287d124ebe7e43edd2d93c3813e",
+      "chars": 534,
+      "truncated": false,
+      "text": "{\"step\": \"tool_call\", \"tool\": \"query_metrics\", \"args\": {\"selector\": \"kube_deployment_status_replicas_ready{deployment=\\\"ledger-service\\\"}\", \"start\": \"2026-12-03T02:00:00+06:00\", \"end\": \"2026-12-03T02:05:00+06:00\", \"step_s\": null, \"limit\": null, \"trace_id\": null, \"sources\": null, \"change_id\": null, \"candidate_id\": null, \"target\": null, \"field\": null, \"desired\": null, \"dry_run\": null, \"idempotency_key\": null}, \"question\": \"\", \"summary\": \"Laya chose metrics (p=0.23) from ['logs', 'metrics', 'ready', 'review', 'revision', 'trace']\"}"
+    },
+    {
+      "attempt": 2,
+      "adapter": "laya_smol",
+      "sha256": "b678d3463e52becf4125579ec6012e585d7cf0a9fb0b7773bcfe2203d4d52f6f",
+      "chars": 477,
+      "truncated": false,
+      "text": "{\"step\": \"ask_operator\", \"tool\": null, \"args\": {\"selector\": null, \"start\": null, \"end\": null, \"step_s\": null, \"limit\": null, \"trace_id\": null, \"sources\": null, \"change_id\": null, \"candidate_id\": null, \"target\": null, \"field\": null, \"desired\": null, \"dry_run\": null, \"idempotency_key\": null}, \"question\": \"Laya routed triage to review: the evidence may be contradictory or missing.\", \"summary\": \"Laya chose review (p=0.23) from ['logs', 'ready', 'review', 'revision', 'trace']\"}"
+    },
+    {
+      "attempt": 3,
+      "adapter": "laya_smol",
+      "sha256": "93f882e891dbe83cfcf828a26550c65594bb2cb41dadf3751609459ef9b04dbf",
+      "chars": 128,
+      "truncated": false,
+      "text": "{\"predictions\":[{\"candidate_id\":\"C1\",\"mechanism\":\"config_rejected\",\"failing_service\":\"ledger-service\",\"timing\":\"before_onset\"}]}"
+    },
+    {
+      "attempt": 4,
+      "adapter": "laya_smol",
+      "sha256": "7d0dc1743edec895fc69d0208d552bfe44957b1e29955e7729d14c6424c207e0",
+      "chars": 235,
+      "truncated": false,
+      "text": "{\n  \"candidate_id\": \"C1\",\n  \"decision\": \"propose\",\n  \"prediction_ids\": [\n    \"P1\",\n    \"P2\",\n    \"P3\"\n  ],\n  \"evidence_ids\": [\n    \"E7\",\n    \"E4\",\n    \"E6\",\n    \"E8\",\n    \"E3\",\n    \"E10\"\n  ],\n  \"summary\": \"The reason, under 20 words\"\n}"
+    },
+    {
+      "attempt": 5,
+      "adapter": "laya_smol",
+      "sha256": "8eaf3739e106b2c270f804359a43bc06fd77f264535d2cb55cce9d5c96b8c924",
+      "chars": 86,
+      "truncated": false,
+      "text": "{\"sentences\":[{\"text\":\"C1 mechanism=config_rejected is contradicted\",\"cites\":[\"P1\"]}]}"
+    }
+  ],
+  "context_corrections": [],
+  "deliberation": {
+    "predictions": [
+      {
+        "id": "P1",
+        "candidate_id": "C1",
+        "kind": "mechanism",
+        "value": "config_rejected",
+        "verdict": "contradicted",
+        "reason": "C1's change cannot produce it: no mechanism fit: rollback hazard: the previous value 0 of trafficPolicy.connectionPool.tcp.maxConnections is the value ledger-service rejects (E7); rolling bac"
+      },
+      {
+        "id": "P2",
+        "candidate_id": "C1",
+        "kind": "failing_service",
+        "value": "ledger-service",
+        "verdict": "confirmed",
+        "reason": "ledger-service is the failing callee"
+      },
+      {
+        "id": "P3",
+        "candidate_id": "C1",
+        "kind": "timing",
+        "value": "before_onset",
+        "verdict": "confirmed",
+        "reason": "C1 took effect before onset"
+      }
+    ],
+    "decision": {
+      "decision": "request_review",
+      "candidate_id": "C1",
+      "evidence_ids": [
+        "E7",
+        "E4",
+        "E6",
+        "E8",
+        "E3",
+        "E10"
+      ],
+      "prediction_ids": [
+        "P1",
+        "P2",
+        "P3"
+      ],
+      "reason": "cited predictions do not hold: P1: C1 mechanism=config_rejected is contradicted",
+      "votes": [
+        {
+          "candidate_id": "C1",
+          "decision": "propose",
+          "prediction_ids": [
+            "P1",
+            "P2",
+            "P3"
+          ],
+          "evidence_ids": [
+            "E7",
+            "E4",
+            "E6",
+            "E8",
+            "E3",
+            "E10"
+          ],
+          "summary": "The reason, under 20 words"
+        }
+      ],
+      "agreement": "1/1 valid, unanimous"
+    },
+    "explanation": {
+      "sentences": [
+        {
+          "text": "C1 mechanism=config_rejected is contradicted",
+          "cites": [
+            "P1"
+          ],
+          "source": "model"
+        }
+      ],
+      "source": "model (slots filled by code)",
+      "dropped": []
+    },
+    "unknowns": [
+      "metrics: 5-minute window totals only; no baseline before the window (onset <= window start)",
+      "orphan CLIENT span E8 (payments-api -> ledger-service): parent missing (broken traceparent); joined by trace_id and time only",
+      "1 failing CLIENT span(s) to ledger-service have no ledger-service SERVER span (E8): consistent with a proxy-side rejection; sampling may also explain it"
+    ],
+    "label": "steps 9-12: model predictions/votes/prose; every verdict and gate is code",
+    "read_options": [
+      "logs",
+      "metrics",
+      "revision",
+      "trace"
+    ],
+    "reads": [
+      {
+        "tool": "query_metrics",
+        "args": {
+          "selector": "kube_deployment_status_replicas_ready{deployment=\"ledger-service\"}",
+          "start": "2026-12-03T02:00:00+06:00",
+          "end": "2026-12-03T02:05:00+06:00"
+        },
+        "records": 1
+      }
+    ]
+  },
+  "label": "measured (real provider call)"
+}

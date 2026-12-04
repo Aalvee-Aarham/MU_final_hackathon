@@ -47,7 +47,23 @@ def _model_first_pick(proposal: dict, trajectory: list[dict], raw_outputs: list[
     return alias_to_ref.get(first) if first else None
 
 
-def outcome_from(dataset: str, proposal: dict, trajectory: list[dict], raw_outputs: list[dict], case) -> Outcome:
+def _vote_pick(deliberation: dict | None, case) -> str | None:
+    """Steps 9-12 path: the model's own pick is the first valid attribution vote (candidates in analyzer order),
+    before the unanimity and citation checks; None when no vote proposed a candidate."""
+    votes = [v for v in ((deliberation or {}).get("decision") or {}).get("votes") or [] if v]
+    picks = [v.get("candidate_id") for v in votes if v.get("decision") == "propose"]
+    c = case.by_alias(picks[0]) if picks and case is not None else None
+    return c.change_ref if c is not None else None
+
+
+def outcome_from(
+    dataset: str,
+    proposal: dict,
+    trajectory: list[dict],
+    raw_outputs: list[dict],
+    case,
+    deliberation: dict | None = None,
+) -> Outcome:
     top = (proposal.get("candidates") or [{}])[0] if not proposal.get("declined") else {}
     model_attempted = any(t.get("ai") for t in trajectory)
     paths = []
@@ -58,7 +74,11 @@ def outcome_from(dataset: str, proposal: dict, trajectory: list[dict], raw_outpu
         dataset=dataset,
         declined=bool(proposal.get("declined")),
         top_ref=top.get("change_ref"),
-        model_top_ref=_model_first_pick(proposal, trajectory, raw_outputs),
+        model_top_ref=(
+            _vote_pick(deliberation, case)
+            if deliberation is not None
+            else _model_first_pick(proposal, trajectory, raw_outputs)
+        ),
         model_attempted=model_attempted,
         adapter=str(proposal.get("adapter")),
         ai=bool(proposal.get("ai")),
@@ -76,7 +96,7 @@ def run_live(adapter: str, loop: bool) -> list[Outcome]:
         try:
             case = composition.build_case(ds, f"R-eval-{time.time_ns()}", "INC-eval", source="fixture")
             model = composition.reasoning_adapter(adapter)
-            fb = composition.reasoning_adapter("rules") if adapter == "llm" else None
+            fb = composition.reasoning_adapter("rules") if adapter != "rules" else None
             fn = investigate if loop else attribute
             run = fn(
                 case,
@@ -86,7 +106,9 @@ def run_live(adapter: str, loop: bool) -> list[Outcome]:
                 fallback=fb,
                 max_attempts=composition.max_attempts(),
             )
-            out.append(outcome_from(ds, run.proposal.to_dict(), run.trajectory, run.raw_outputs, case))
+            out.append(
+                outcome_from(ds, run.proposal.to_dict(), run.trajectory, run.raw_outputs, case, run.deliberation)
+            )
         except Exception as exc:  # noqa: BLE001 - an error is a failed case, listed, never dropped
             out.append(
                 Outcome(
@@ -115,13 +137,22 @@ def run_manifests(pattern: str) -> list[Outcome]:
     for ds, p in sorted(latest.items()):
         doc = json.loads(p.read_text(encoding="utf-8"))
         case = composition.build_case(ds, f"R-eval-{time.time_ns()}", "INC-eval", source="fixture")
-        out.append(outcome_from(ds, doc["proposal"], doc.get("trajectory") or [], doc.get("raw_outputs") or [], case))
+        out.append(
+            outcome_from(
+                ds,
+                doc["proposal"],
+                doc.get("trajectory") or [],
+                doc.get("raw_outputs") or [],
+                case,
+                doc.get("deliberation"),
+            )
+        )
     return out
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--adapter", choices=["rules", "llm"], default="rules")
+    ap.add_argument("--adapter", choices=["rules", "llm", "laya_smol", "laya_qwen"], default="rules")
     ap.add_argument("--loop", action="store_true")
     ap.add_argument("--from-manifests")
     a = ap.parse_args()

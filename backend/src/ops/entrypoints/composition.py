@@ -16,19 +16,57 @@ from ops.domain.guardrails import BudgetLedger, BudgetLimits, GuardrailPolicy
 from ops.domain.topology import Directory
 
 
+def _llm_chain() -> Any:
+    from ops.adapters.reasoning.llm import ChainReasoning, LlmReasoning, LlmSettings
+
+    # provider chain from the environment: LLM_* first, then LLM_FALLBACK_*, LLM_FALLBACK2_*, ... in order
+    providers = [LlmReasoning(LlmSettings.from_env())]
+    for prefix in ("LLM_FALLBACK_", "LLM_FALLBACK2_", "LLM_FALLBACK3_"):
+        if os.environ.get(f"{prefix}BASE_URL"):
+            providers.append(LlmReasoning(LlmSettings.from_env(prefix=prefix)))
+    return providers[0] if len(providers) == 1 else ChainReasoning(providers)
+
+
+LOCAL_DEFAULTS = {
+    "SMOL_BASE_URL": "http://127.0.0.1:8081/v1",
+    "SMOL_MODEL": "smollm-local",
+    "SMOL_RESPONSE_FORMAT": "json_schema",
+    "SMOL_SCHEMA_IN_PROMPT": "1",
+    "SMOL_MAX_TOKENS": "512",
+    "SMOL_TIMEOUT_SECONDS": "120",
+}
+
+
+def local_smol() -> Any:
+    """SmolLM2 through a loopback llama.cpp server (SMOL_* settings). Local only: a non-loopback URL is refused, no
+    hosted key is read and no hosted fallback provider is ever added, whatever else the environment holds."""
+    from urllib.parse import urlparse
+
+    from ops.adapters.reasoning.llm import LlmReasoning, LlmSettings
+
+    env = {**LOCAL_DEFAULTS, **{k: v for k, v in os.environ.items() if k.startswith("SMOL_")}}
+    env["SMOL_API_KEY"], env["SMOL_API_KEYS"] = "", ""
+    s = LlmSettings.from_env(env, prefix="SMOL_")
+    host = urlparse(s.base_url).hostname
+    if host not in ("127.0.0.1", "localhost", "::1"):
+        raise ReasoningUnavailable(f"local profile refuses a non-loopback model URL ({host!r})")
+    return LlmReasoning(s)
+
+
 def reasoning_adapter(name: str | None = None) -> Any:
-    """Build the configured Reasoning adapter: `llm` | `rules` | `fault` (config/adapters.yaml `reasoning`)."""
+    """Build the configured Reasoning adapter (config/adapters.yaml `reasoning`):
+    `llm` | `rules` | `fault` | `laya_smol` (Laya + local SmolLM2, offline) | `laya_qwen` (Laya + hosted chain)."""
     load_dotenv()
     choice = name or str(config_yaml.load("adapters").get("reasoning", "rules"))
     if choice == "llm":
-        from ops.adapters.reasoning.llm import ChainReasoning, LlmReasoning, LlmSettings
+        return _llm_chain()
+    if choice in ("laya_smol", "laya_qwen"):
+        from ops.adapters.reasoning.hybrid import HybridReasoning
+        from ops.adapters.reasoning.laya import LayaTriage
 
-        # provider chain from the environment: LLM_* first, then LLM_FALLBACK_*, LLM_FALLBACK2_*, ... in order
-        providers = [LlmReasoning(LlmSettings.from_env())]
-        for prefix in ("LLM_FALLBACK_", "LLM_FALLBACK2_", "LLM_FALLBACK3_"):
-            if os.environ.get(f"{prefix}BASE_URL"):
-                providers.append(LlmReasoning(LlmSettings.from_env(prefix=prefix)))
-        return providers[0] if len(providers) == 1 else ChainReasoning(providers)
+        router = LayaTriage(os.environ.get("LAYA_BASE_URL", "http://127.0.0.1:8092"))
+        model = local_smol() if choice == "laya_smol" else _llm_chain()
+        return HybridReasoning(router, model, name=choice)
     if choice == "rules":
         from ops.adapters.reasoning.rules import RulesReasoning
 
@@ -37,7 +75,7 @@ def reasoning_adapter(name: str | None = None) -> Any:
         from ops.adapters.reasoning.fault import FaultReasoning
 
         return FaultReasoning(FIXTURES_DIR / "agentic" / "llm-faults.json")
-    raise ReasoningUnavailable(f"unknown reasoning adapter {choice!r} (llm | rules | fault)")
+    raise ReasoningUnavailable(f"unknown reasoning adapter {choice!r} (llm | rules | fault | laya_smol | laya_qwen)")
 
 
 def guardrail_policy() -> GuardrailPolicy:

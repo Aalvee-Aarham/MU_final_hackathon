@@ -21,7 +21,7 @@ import re
 import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from ops.application.agent import (
@@ -31,7 +31,8 @@ from ops.application.agent import (
     attribute,
     flag_injections,
 )
-from ops.domain.attribution import Case, build_context
+from ops.application.deliberate import deliberate
+from ops.domain.attribution import Case, analyzer_order, build_context
 from ops.domain.guardrails import BudgetLedger, GuardrailPolicy, Rejection, ValidStep, validate_step
 from ops.domain.ports import Reasoning
 
@@ -187,6 +188,80 @@ def _sig(tool: str | None, args: Mapping[str, Any]) -> str:
     return hashlib.sha256(json.dumps([tool, args], sort_keys=True, default=str).encode()).hexdigest()[:16]
 
 
+def build_read_options(case: Case, max_minutes: int = 360) -> dict[str, dict[str, Any]]:
+    """Step 8 menu: semantic read key -> {tool, args, about}, built by code from the full case (actual record IDs and
+    the run's data window). A router (Laya) only picks a key; it never writes a selector, ID or time. Reads that
+    cannot be built from this case are left out. `ready` / `review` end triage without a tool."""
+    window = case.scope.window
+    opts: dict[str, dict[str, Any]] = {}
+    if window:
+        end = datetime.fromisoformat(window[1])
+        start = max(datetime.fromisoformat(window[0]), end - timedelta(minutes=max_minutes))
+        rng = {"start": start.isoformat(), "end": end.isoformat()}
+    else:
+        rng = None
+    recs = list(case.scope.evidence.records())
+    f = case.findings[0] if case.findings else None
+    if rng:
+        metric = next(
+            (
+                r
+                for a in (f.supporting if f else ())
+                for r in [case.scope.evidence.resolve(a)]
+                if r is not None and r.signal == "metric" and r.normalized.get("name")
+            ),
+            next((r for r in recs if r.signal == "metric" and r.normalized.get("name")), None),
+        )
+        if metric is not None:
+            labels = metric.normalized.get("labels") or {}
+            sel = str(metric.normalized["name"]) + (
+                "{" + ",".join(f'{k}="{v}"' for k, v in sorted(labels.items())) + "}" if labels else ""
+            )
+            if len(sel) <= 500:
+                opts["metrics"] = {
+                    "tool": "query_metrics",
+                    "args": {"selector": sel, **rng},
+                    "about": "error and overflow counters of the failing edge",
+                }
+        svc = f.callee if f and f.callee else None
+        if svc and any(r.signal == "log" and r.normalized.get("service") == svc for r in recs):
+            opts["logs"] = {
+                "tool": "query_logs",
+                "args": {"selector": f'{{service_name="{svc}"}}', **rng, "limit": 50},
+                "about": f"logs of {svc}, the failing service",
+            }
+        lo, hi = datetime.fromisoformat(rng["start"]), datetime.fromisoformat(rng["end"])
+        if any(c.effective_at is not None and lo <= c.effective_at <= hi for c in case.candidates):
+            opts["changes"] = {
+                "tool": "list_changes",
+                "args": dict(rng),
+                "about": "every configuration change recorded in the window",
+            }
+    trace = next(
+        (
+            r
+            for a in (f.supporting if f else ())
+            for r in [case.scope.evidence.resolve(a)]
+            if r is not None and r.signal == "trace" and r.normalized.get("trace_id")
+        ),
+        next((r for r in recs if r.signal == "trace" and r.normalized.get("trace_id")), None),
+    )
+    if trace is not None:
+        opts["trace"] = {
+            "tool": "get_trace",
+            "args": {"trace_id": str(trace.normalized["trace_id"])},
+            "about": "one request trace across the failing edge",
+        }
+    if case.candidates:
+        top = analyzer_order(case)[0]
+        opts["revision"] = {
+            "tool": "get_revision",
+            "args": {"change_id": case.candidate_alias[top.key]},
+            "about": "the full record of the best-fitting change",
+        }
+    return opts
+
+
 def _role_step(
     case: Case,
     reasoning: Reasoning,
@@ -280,6 +355,12 @@ def investigate(
     kill = kill_switch or (lambda: False)
     tools = tools or EvidenceTools(case, policy.max_results)
     roles = getattr(reasoning, "roles", ("triage", "attributor", "verifier"))
+    max_tool_steps = int(getattr(reasoning, "max_tool_steps", max_tool_steps))
+    read_options = (
+        build_read_options(case, policy.max_query_range_minutes)
+        if getattr(reasoning, "uses_read_options", False)
+        else None
+    )
     events: list[dict[str, Any]] = []
     trajectory: list[dict[str, Any]] = []
     raw_outputs: list[dict[str, Any]] = []
@@ -307,6 +388,7 @@ def investigate(
                 "tool_results": tool_results,
                 "budget": budget.remaining(clock()),
                 "previous_rejection": previous,
+                **({"read_options": read_options} if read_options is not None else {}),
             }
             t, result, stop = _role_step(
                 case,
@@ -367,6 +449,35 @@ def investigate(
             out = tools.run(str(name), args)
             tool_results.append(out)
             t["result_ref"] = ",".join(r["alias"] for r in out["records"][:20]) or "no records"
+
+    # 2'. steps 9-12 (predictions, permuted vote, validation, explanation) when the adapter serves those roles
+    if "predictor" in roles:
+        killed = stopped == "kill_switch"
+        run = deliberate(
+            case,
+            reasoning,
+            policy=policy,
+            budget=budget,
+            fallback=fallback,
+            corrections=corrections,
+            clock=clock,
+            kill_switch=(lambda: True) if killed else kill,
+            call=lambda r, c: call_cancellable(r, c, kill, poll_s),
+            tool_results=tool_results,
+            first_n=len(trajectory),
+            flagged=flag_injections(case),
+        )
+        triage_events = [{"type": "agent_step", **t} for t in trajectory] + events
+        run.trajectory = trajectory + run.trajectory
+        run.events = triage_events + run.events
+        run.raw_outputs = raw_outputs + run.raw_outputs
+        if run.deliberation is not None:
+            run.deliberation["read_options"] = sorted(read_options or {})
+            run.deliberation["reads"] = [
+                {"tool": t.get("tool"), "args": t.get("args"), "records": len(t.get("records") or [])}
+                for t in tool_results
+            ]
+        return run
 
     # 2. attributor: the guarded attribution turn, with what triage read
     if stopped == "kill_switch":

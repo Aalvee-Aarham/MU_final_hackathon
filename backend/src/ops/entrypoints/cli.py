@@ -33,6 +33,9 @@ from ops.entrypoints import composition
 EVIDENCE_DIR = REPO_ROOT / "artifacts" / "evidence"
 
 
+MODEL_ADAPTERS = ("llm", "laya_smol", "laya_qwen")  # real-model adapters; the rules adapter is their fallback
+
+
 def _write_evidence(name: str, doc: dict[str, Any]) -> Path:
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     path = EVIDENCE_DIR / f"{name}-{stamp}" / "manifest.json"
@@ -197,7 +200,7 @@ def cmd_analyze(args: argparse.Namespace) -> int:
 def _attribution_run(dataset: str, adapter_name: str, run_id: str, source: str | None = None, loop: bool = False):
     case = composition.build_case(dataset, run_id=run_id, source=source)
     adapter = composition.reasoning_adapter(adapter_name)
-    fallback = composition.reasoning_adapter("rules") if adapter_name == "llm" else None
+    fallback = composition.reasoning_adapter("rules") if adapter_name in MODEL_ADAPTERS else None
     if loop:  # R15: triage (read-only tools) -> attributor -> verifier, the same loop the worker runs
         from ops.application.investigate import investigate
 
@@ -430,7 +433,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="ops.entrypoints.cli")
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("llm-smoke", help="one schema-locked step against the configured LLM")
-    s.add_argument("--adapter", choices=["llm", "rules", "fault"], default=None)
+    s.add_argument("--adapter", choices=list(MODEL_ADAPTERS) + ["rules", "fault"], default=None)
     s.set_defaults(fn=cmd_llm_smoke)
     f = sub.add_parser("fault-drill", help="scenario R through the production validator")
     f.set_defaults(fn=cmd_fault_drill)
@@ -448,7 +451,7 @@ def main(argv: list[str] | None = None) -> int:
     e.set_defaults(fn=cmd_rerun_evidence)
     t = sub.add_parser("attribute", help="attribution through the validator with one reasoning adapter")
     t.add_argument("dataset")
-    t.add_argument("--adapter", choices=["llm", "rules", "fault"], default="rules")
+    t.add_argument("--adapter", choices=list(MODEL_ADAPTERS) + ["rules", "fault"], default="rules")
     t.add_argument("--brief", action="store_true")
     t.add_argument("--loop", action="store_true", help="R15 multi-step loop (triage tools -> attributor -> verifier)")
     t.add_argument("--source", choices=["fixture", "live"], default=None, help="default: config/adapters.yaml")
