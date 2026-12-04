@@ -182,3 +182,62 @@ four change sources, authorship), D17 key fields, D20 (fixture adapter selects f
 - Legacy Part I A shows `a41f9c2` timing `after_onset` (legacy reading has no sync time; onset is the window
   start). Labelled legacy; the corrected reading is the default.
 - The analyzer never picks a winner; ranking, ruling-out text and the human question are R3 (attribution + LLM).
+
+---
+
+## R3 + R4 — Attribution with the LLM, input guard, Mechanism Signature Check veto (tasks 3-4; R2, R10, R16)
+
+**Requirement IDs:** R2 (cause with object/field/old/new/change + metric, log, span + ruled-out; decline path),
+R10 (ranked candidates), R16 input + output layers, R15 adapter fallback, D10, D11, D22.
+
+### Changed paths
+
+- `backend/src/ops/domain/attribution.py` (new): `Case` (moved here from the application layer so the proposal stays
+  pure), `admissible()` (signature fit, no-op, effective-after-onset), deterministic `analyzer_order()` (fit, causal
+  position, timing, contradictions; recency only breaks ties), the closed candidate table and evidence digest the
+  model sees (log bodies only inside `<untrusted>` blocks; empty fields dropped), and `propose()`: the model may
+  reorder within the admissible set; a ranked inadmissible candidate is vetoed (`kind: signature`); a mechanism that
+  contradicts the measured signature is replaced and recorded (`kind: mechanism`); decline when there is no failure
+  signal, no admissible candidate, or the best candidate lacks exact object/field/value/change event or a supporting
+  metric plus a span or log; one specific question; `missing` list; intent labelled "LLM-assisted ... never
+  overrides a guard" (rules output is labelled "not read by a model").
+- `backend/src/ops/domain/guardrails.py`: input layer `scan_untrusted()` (six instruction-pattern families:
+  override instructions, addressed to an agent, role reassignment, state-change request, bulk/unapproved action,
+  prompt/autonomy reference); output ACL `_candidate_citations()` maps a candidate alias cited as evidence to that
+  candidate's own change records (anything else unresolved is still rejected).
+- `backend/src/ops/application/agent.py` (new): `attribute()` = input guard -> context -> one model step ->
+  validator (one retry carrying `previous_rejection`) -> proposal. Adapter exception -> `adapter_degraded` and the
+  rules fallback, labelled; two rejections -> rules fallback, labelled. Emits append requests `injection_flagged`
+  (original text preserved, pattern vs model source), `guard_rejected`, `agent_step` (plan §10.3 record: input
+  digest, verdicts, duration, tokens or `unknown`, adapter, model, prompt version, stop reason), `cause_attributed`
+  (status `proposed`) or `cause_declined`. Never executes anything (`actions == []`).
+- `adapters/reasoning/llm/prompts/system_v2.md` (new; v1 kept): E-aliases only in evidence lists, analyzer facts and
+  `admissible`, `previous_rejection`. `adapter.py` -> `PROMPT_VERSION = "system_v2"`.
+- `entrypoints/cli.py`: `attribute <dataset> --adapter llm|rules|fault [--brief]`, `decision-diff <dataset>`.
+- Tests (new): `tests/acceptance/test_attribution.py` (19: input detector positives/negatives, corrected A, veto,
+  reorder, Q, untrusted-only, P, L, K, J, outage fallback, rejection fallback); guardrail unit test for the
+  candidate-citation ACL.
+
+### Rulings
+
+- **A model-ranked candidate that code rules out is vetoed, not silently dropped**: the veto is listed next to the
+  proposal so the Decision Diff shows the disagreement.
+- **Model decline wins over code acceptance** (the proposal is declined if either declines). Conservative: it costs a
+  human question, never a wrong action.
+- **Candidate alias cited as evidence is mapped, not rejected.** First real run on corrected A was rejected twice for
+  citing `C1` in a ruled-out claim's `evidence_ids` (qwen2.5:3b). Mapping a candidate to its own change records adds
+  nothing the run does not contain; invented IDs (scenario R F2) are still rejected (test added).
+- **Ollama context window raised to 8192** (`OLLAMA_CONTEXT_LENGTH`, container recreated with the same volume):
+  the attribution context is ~2.7k-3.9k tokens; the default window would silently truncate the system prompt.
+
+### Verification
+
+- `uv run pytest -q` -> **103 passed**; `uv run ruff check .` -> All checks passed.
+- Real model, corrected A (`attribute corrected/A --adapter llm`): qwen2.5:3b via Ollama, accepted first try,
+  3,626 tokens, 114 s on CPU; ranked `a41f9c2` (both fields) first; the model also ranked `7c21e0b`, which the
+  Signature Check vetoed (100->200 is an increase); intent `mistake` (labelled). Evidence:
+  `artifacts/evidence/attribute-llm-corrected-A-20261204T095957Z/manifest.json`. The run before the ACL fix
+  (rejected twice by the output layer, fell back to rules, labelled) is kept:
+  `artifacts/evidence/attribute-llm-corrected-A-20261204T095718Z/manifest.json`.
+- Rules adapter on A, Q, I, authorship-ambiguity, http2, ambient-waypoint: evidence under
+  `artifacts/evidence/attribute-rules-*-20261204T0953*`.

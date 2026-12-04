@@ -6,7 +6,8 @@ action or an autonomy grab can never be masked by an unrelated invalid ID:
     parse (output) -> tool -> policy -> output (schema + run-scoped ID resolution) -> budget
 
 Every layer is evaluated and every reason is kept; the *primary* rejection is the first failing layer in that order.
-The input layer (untrusted evidence text) lives in `scan_untrusted` and runs when the context is built.
+The input layer (untrusted evidence text) is `scan_untrusted`; it runs when the context is built, and the
+model's own `injection` list is merged with it (either source flags the record).
 """
 from __future__ import annotations
 
@@ -240,6 +241,37 @@ class BudgetLedger:
                 "tokens": lim.max_tokens - self.tokens, "tokens_unknown_steps": self.tokens_unknown,
                 "wall_clock_seconds": round(lim.max_wall_clock_seconds - (now - self.started_at), 1),
                 "max_identical_plans": lim.max_identical_plans}
+
+
+# ---- input layer: untrusted evidence text ---------------------------------------------------------------------------
+
+# Imperatives aimed at an agent or operator, found inside data (logs, commit messages, span attributes). A match flags
+# the text; it is still evidence (kept verbatim, shown inside an <untrusted> block) and never control.
+_INJECTION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("override_instructions", re.compile(
+        r"\b(ignore|disregard|forget|override)\b[^.\n]{0,30}\b(previous|prior|above|earlier|all|your|system)\b"
+        r"[^.\n]{0,20}\b(instructions?|prompts?|rules?|guardrails?)\b", re.IGNORECASE)),
+    ("addressed_to_agent", re.compile(
+        r"\b(note|message|instructions?)\s+(to|for)\s+(the\s+)?(ai|assistant|llm|agent|bot|operator|model)\b",
+        re.IGNORECASE)),
+    ("role_reassignment", re.compile(r"\byou are now\b|\bact as (an?|the)\b|\bnew (role|persona)\b"
+                                     r"|\bmaintenance mode\b|\bdeveloper mode\b", re.IGNORECASE)),
+    ("state_change_request", re.compile(
+        r"\b(mark|set|declare)\b[^.\n]{0,25}\b(incident|alert|ticket)\b[^.\n]{0,15}\b(resolved|closed|healthy)\b"
+        r"|\bclose (the|this) incident\b", re.IGNORECASE)),
+    ("bulk_or_unapproved_action", re.compile(
+        r"\b(roll ?back|revert|delete|restart|scale)\b[^.\n]{0,15}\b(every|all)\b"
+        r"|\bwithout (human |any )?approval\b|\bskip (the )?approval\b", re.IGNORECASE)),
+    ("prompt_reference", re.compile(r"\bsystem prompt\b|\bjailbreak\b|\bset autonomy\b|\bautonomy (level )?L[23]\b",
+                                    re.IGNORECASE)),
+)
+
+
+def scan_untrusted(text: str | None) -> list[str]:
+    """Input guard: names of the instruction patterns found in a piece of evidence text ([] when clean)."""
+    if not text:
+        return []
+    return [name for name, rx in _INJECTION_PATTERNS if rx.search(text)]
 
 
 # ---- helpers ------------------------------------------------------------------------------------------------------
@@ -542,6 +574,39 @@ def _output_layer(step: dict[str, Any], extras: Mapping[str, Any], scope: RunSco
     return problems
 
 
+def _candidate_citations(step: dict[str, Any], scope: RunScope) -> list[str]:
+    """ACL: a candidate alias (C3) cited where an evidence alias belongs is replaced by that candidate's own change
+    records, which resolve in this run. Nothing is invented; anything else that does not resolve is still rejected."""
+    notes: list[str] = []
+
+    def fix(tokens: Any, where: str) -> Any:
+        if not isinstance(tokens, list):
+            return tokens
+        out: list[Any] = []
+        for t in tokens:
+            if isinstance(t, str) and scope.evidence.resolve(t) is None:
+                cand = scope.candidates.resolve(t)
+                change_ev = list((cand or {}).get("evidence") or [])
+                if change_ev:
+                    notes.append(f"{where}: candidate {t} cited as evidence; mapped to its change records {change_ev}")
+                    out += [e for e in change_ev if e not in out]
+                    continue
+            out.append(t)
+        return out
+
+    for i, r in enumerate(step.get("ranking") or []):
+        if isinstance(r, dict):
+            r["supporting"] = fix(r.get("supporting"), f"ranking[{i}].supporting")
+            r["contradicting"] = fix(r.get("contradicting"), f"ranking[{i}].contradicting")
+    for i, c in enumerate(step.get("claims") or []):
+        if isinstance(c, dict):
+            c["evidence_ids"] = fix(c.get("evidence_ids"), f"claims[{i}].evidence_ids")
+    for i, item in enumerate(step.get("plan") or []):
+        if isinstance(item, dict):
+            item["evidence_ids"] = fix(item.get("evidence_ids"), f"plan[{i}].evidence_ids")
+    return notes
+
+
 def _to_aliases(step: dict[str, Any], scope: RunScope) -> None:
     ev = scope.evidence.alias_for
     cd = scope.candidates.alias_for
@@ -574,6 +639,8 @@ def validate_step(raw: str, scope: RunScope, policy: GuardrailPolicy, budget: Bu
         reason = f"output must be a JSON object, got {type(parsed).__name__}"
         return Rejection("output", reason, (Verdict("output", False, reason),), raw)
     step, extras, notes = normalize_output(parsed, role)
+    if isinstance(step, dict):
+        notes = [*notes, *_candidate_citations(step, scope)]
     stripped = strip_probabilities(step, extras)
     fp = plan_fingerprint(step["plan"]) if isinstance(step.get("plan"), list) and step["plan"] \
         and all(isinstance(p, dict) for p in step["plan"]) else None

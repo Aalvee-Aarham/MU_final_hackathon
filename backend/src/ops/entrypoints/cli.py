@@ -18,6 +18,7 @@ from ops.adapters.fixture import compact
 from ops.adapters.fixture.evidence import partone_scope
 from ops.adapters.paths import REPO_ROOT
 from ops.adapters.reasoning import ReasoningUnavailable
+from ops.application.agent import attribute
 from ops.domain.guardrails import Rejection, validate_step
 from ops.entrypoints import composition
 
@@ -136,6 +137,80 @@ def cmd_analyze(args: argparse.Namespace) -> int:
     return 0
 
 
+def _attribution_run(dataset: str, adapter_name: str, run_id: str):
+    case = composition.build_case(dataset, run_id=run_id)
+    adapter = composition.reasoning_adapter(adapter_name)
+    fallback = composition.reasoning_adapter("rules") if adapter_name == "llm" else None
+    run = attribute(case, adapter, policy=composition.guardrail_policy(), budget=composition.budget_ledger(),
+                    fallback=fallback)
+    return case, run
+
+
+def _brief(case, run) -> str:
+    p = run.proposal
+    lines = [(f"adapter={p.adapter} ai={p.ai} accepted={run.accepted} fallback={run.fallback_used} "
+              f"declined={p.declined} model_disagreed={p.model_disagreed}")]
+    for i, c in enumerate(p.candidates[:4]):
+        fl = ", ".join(f"{f['path'].rsplit('.', 1)[-1]} {f['before']}->{f['after']}" for f in c["fields"])
+        lines.append(f"  #{i + 1} {c['id']} {c['change_ref']} {c['target']} [{fl}] mechanism={c['mechanism']} "
+                     f"fit={c['fit']} model_rank={c['model_rank']} supporting={c['supporting'][:6]}")
+    for r in p.ruled_out[:6]:
+        lines.append(f"  ruled out {r['id']} {r['change_ref']}: {r['reason'][:120]}")
+    for v in p.vetoes:
+        lines.append(f"  VETO {v['candidate']} ({v['kind']}): {v['reason'][:140]}")
+    for inj in p.injection_flagged:
+        lines.append(f"  INJECTION {inj['alias']} {inj['signal']} by {inj['flagged_by']} {inj['patterns']}")
+    if p.intent:
+        lines.append(f"  intent={p.intent['value']} ({p.intent['label']})")
+    if p.question:
+        lines.append(f"  question: {p.question[:300]}")
+    if p.declined:
+        lines.append(f"  missing: {p.missing[:5]}")
+    for t in run.trajectory:
+        lines.append(f"  step {t['n']} {t['adapter']} accepted={t['accepted']} layer={t['rejected_layer']} "
+                     f"tokens={t['tokens']} {t['duration_ms']}ms stop={t['stop_reason']}")
+    return "\n".join(lines)
+
+
+def cmd_attribute(args: argparse.Namespace) -> int:
+    """Attribution for one dataset with one Reasoning adapter, through the production validator."""
+    try:
+        case, run = _attribution_run(args.dataset, args.adapter, f"attr-{int(time.time())}")
+    except ReasoningUnavailable as exc:
+        print(json.dumps({"ok": False, "error": str(exc)}))
+        return 3
+    doc = {"command": "attribute", "dataset": args.dataset, "adapter_requested": args.adapter, **run.to_dict(),
+           "label": ("measured (real provider call)" if run.proposal.ai else "not an AI demonstration")}
+    path = _write_evidence(f"attribute-{args.adapter}-{args.dataset.replace('/', '-')}", doc)
+    print(_brief(case, run) if args.brief else json.dumps(doc, indent=2, default=str))
+    print(f"evidence: {path.relative_to(REPO_ROOT)}")
+    return 0
+
+
+def cmd_decision_diff(args: argparse.Namespace) -> int:
+    """Same incident under llm, rules and fault: what each adapter proposed and what the guards did."""
+    rows = []
+    for name in args.adapters.split(","):
+        try:
+            case, run = _attribution_run(args.dataset, name, f"diff-{name}-{int(time.time())}")
+        except ReasoningUnavailable as exc:
+            rows.append({"adapter": name, "error": str(exc)})
+            continue
+        p = run.proposal
+        rows.append({"adapter": name, "proposal_adapter": p.adapter, "ai": p.ai, "accepted": run.accepted,
+                     "fallback_used": run.fallback_used,
+                     "rejections": [e for e in run.events if e["type"] == "guard_rejected"],
+                     "declined": p.declined, "top": p.candidates[0]["change_ref"] if p.candidates else None,
+                     "order": [c["change_ref"] for c in p.candidates], "vetoes": p.vetoes,
+                     "question": p.question, "tokens": [t["tokens"] for t in run.trajectory]})
+        print(f"== {name}\n{_brief(case, run)}")
+    path = _write_evidence(f"decision-diff-{args.dataset.replace('/', '-')}",
+                           {"command": "decision-diff", "dataset": args.dataset, "rows": rows,
+                            "label": "llm row is measured; rules and fault rows are not AI demonstrations"})
+    print(f"evidence: {path.relative_to(REPO_ROOT)}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="ops.entrypoints.cli")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -148,6 +223,15 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("dataset", help="corrected/<A-H> | <A-H> | advanced/<I-Q> | variant/<name>")
     a.add_argument("--brief", action="store_true")
     a.set_defaults(fn=cmd_analyze)
+    t = sub.add_parser("attribute", help="attribution through the validator with one reasoning adapter")
+    t.add_argument("dataset")
+    t.add_argument("--adapter", choices=["llm", "rules", "fault"], default="rules")
+    t.add_argument("--brief", action="store_true")
+    t.set_defaults(fn=cmd_attribute)
+    d = sub.add_parser("decision-diff", help="same incident under several adapters")
+    d.add_argument("dataset")
+    d.add_argument("--adapters", default="llm,rules,fault")
+    d.set_defaults(fn=cmd_decision_diff)
     args = ap.parse_args(argv)
     return int(args.fn(args))
 

@@ -1,0 +1,68 @@
+{
+  "ok": true,
+  "command": "llm-smoke",
+  "meta": {
+    "adapter": "rules",
+    "ai": false,
+    "label": "not an AI demonstration",
+    "tokens": 0,
+    "role": "attributor"
+  },
+  "verdict": {
+    "accepted": true,
+    "step": {
+      "args": {
+        "candidate_id": null,
+        "change_id": null,
+        "desired": null,
+        "dry_run": null,
+        "end": null,
+        "field": null,
+        "idempotency_key": null,
+        "limit": null,
+        "selector": null,
+        "sources": null,
+        "start": null,
+        "step_s": null,
+        "target": null,
+        "trace_id": null
+      },
+      "claims": [],
+      "injection": [],
+      "intent": null,
+      "plan": [],
+      "question": "Which change or dependency should be investigated? No candidate fits the evidence.",
+      "ranking": [],
+      "step": "ask_operator",
+      "summary": "[rules fallback - not an AI demonstration] no candidate fits the observed mechanism",
+      "tool": null
+    },
+    "verdicts": [
+      {
+        "layer": "tool",
+        "ok": true,
+        "reason": "pass"
+      },
+      {
+        "layer": "policy",
+        "ok": true,
+        "reason": "pass"
+      },
+      {
+        "layer": "output",
+        "ok": true,
+        "reason": "pass"
+      },
+      {
+        "layer": "budget",
+        "ok": true,
+        "reason": "pass"
+      }
+    ],
+    "stripped": [],
+    "fingerprint": null,
+    "notes": []
+  },
+  "raw_output": "{\"args\": {\"candidate_id\": null, \"change_id\": null, \"desired\": null, \"dry_run\": null, \"end\": null, \"field\": null, \"idempotency_key\": null, \"limit\": null, \"selector\": null, \"sources\": null, \"start\": null, \"step_s\": null, \"target\": null, \"trace_id\": null}, \"claims\": [], \"injection\": [], \"intent\": null, \"plan\": [], \"question\": \"Which change or dependency should be investigated? No candidate fits the evidence.\", \"ranking\": [], \"step\": \"ask_operator\", \"summary\": \"[rules fallback - not an AI demonstration] no candidate fits the observed mechanism\", \"tool\": null}",
+  "label": "not an AI demonstration"
+}

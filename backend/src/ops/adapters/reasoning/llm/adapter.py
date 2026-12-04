@@ -23,7 +23,7 @@ from ops.domain.guardrails import provider_schema
 from .. import ReasoningUnavailable
 
 PROMPT_DIR = Path(__file__).parent / "prompts"
-PROMPT_VERSION = "system_v1"
+PROMPT_VERSION = "system_v2"
 _HIDDEN_ANALYZER_KEYS = {"score", "rank"}  # the model ranks on its own; it sees facts, not our ordering
 
 

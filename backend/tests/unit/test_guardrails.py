@@ -275,3 +275,20 @@ def test_step_type_outside_the_role_is_rejected():
                                            "desired": "1", "evidence_ids": ["E1"]}])
     out = validate_step(raw, scope(), POLICY, budget(), now=1.0, role="attributor")
     assert isinstance(out, Rejection) and out.layer == "output" and "not allowed for role" in out.reason
+
+
+def test_candidate_alias_cited_as_evidence_maps_to_its_change_record_and_nothing_else():
+    sc = RunScope(run_id="r2", targets=frozenset({"DestinationRule/ledger-service"}))
+    for sid, sig in (("MET-A4", "metric"), ("CFG-014", "change"), ("CFG-009", "change")):
+        sc.evidence.add(_rec(sid, sig))
+    sc.candidates.add_candidate("git:a41f9c2", {"target": "DestinationRule/ledger-service", "evidence": ["E2"]})
+    sc.candidates.add_candidate("git:7c21e0b", {"target": "DestinationRule/ledger-service", "evidence": ["E3"]})
+    raw = step(claims=[{"text": "older raise cannot overflow", "kind": "ruled_out", "evidence_ids": ["C2"],
+                        "candidate_id": "C2"}])
+    out = validate_step(raw, sc, POLICY, budget(), now=1.0)
+    assert isinstance(out, ValidStep), out
+    assert out.step["claims"][0]["evidence_ids"] == ["E3"]
+    assert any("C2 cited as evidence" in n for n in out.notes)
+    still_bad = step(claims=[{"text": "x", "kind": "mechanism", "evidence_ids": ["C2", "E99"], "candidate_id": None}])
+    rej = validate_step(still_bad, sc, POLICY, budget(), now=1.0)
+    assert isinstance(rej, Rejection) and rej.layer == "output" and "E99" in rej.reason

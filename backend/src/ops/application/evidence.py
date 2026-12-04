@@ -13,9 +13,9 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from ops.domain import candidates as cand_mod
-from ops.domain.candidates import Candidate
+from ops.domain.attribution import Case
 from ops.domain.evidence import EvidenceRecord, RunScope, fingerprint, scoped_id
-from ops.domain.mechanisms import Finding, Fit, classify, fit_candidate, log_hints
+from ops.domain.mechanisms import classify, fit_candidate, log_hints
 from ops.domain.signals import (
     CounterObs,
     EdgeErrors,
@@ -54,24 +54,6 @@ class TelemetryBundle:
     directory_context: dict[str, Any] | None = None
     sources_available: dict[str, str] = field(default_factory=dict)
     query_templates: dict[str, str] = field(default_factory=dict)
-
-
-@dataclass
-class Case:
-    scope: RunScope
-    directory: Directory
-    observations: Observations
-    findings: list[Finding]
-    candidates: list[Candidate]
-    fits: dict[str, Fit]
-    onset: datetime | None
-    window: tuple[datetime, datetime]
-    decision_time: datetime
-    sources_searched: dict[str, str]
-    evidence_gaps: list[str]
-    join_gaps: list[str]
-    context: dict[str, Any]
-    candidate_alias: dict[str, str] = field(default_factory=dict)  # candidate key -> C#
 
 
 def _labels(lbl: Mapping[str, Any]) -> str:
@@ -197,7 +179,8 @@ def assemble_case(bundle: TelemetryBundle, *, run_id: str, directory: Directory,
             gaps.append(f"metrics: {u}")
     fits = {c.key: fit_candidate(c, findings, base_dir, protocol=obs.protocol, onset=onset,
                                  destination_series=destination_series) for c in cands}
-    aliases = {c.key: scope.candidates.add_candidate(c.key, {"target": c.target}) for c in cands}
+    aliases = {c.key: scope.candidates.add_candidate(c.key, {"target": c.target, "evidence": list(c.evidence)})
+               for c in cands}
     scope.targets = frozenset(t for t in (c.target for c in cands) if t and not t.startswith(("FeatureFlag/",
                                                                                               "Application/")))
     return Case(scope, base_dir, obs, findings, cands, fits, onset, (win_start, win_end), bundle.decision_time,
@@ -240,7 +223,10 @@ def _counters(bundle: TelemetryBundle, scope: RunScope, obs: Observations, tunin
     if lat is not None:
         share, base = lat
         lat_rise = first_sustained_rise(share, search_from, n, baseline=base, ratio=tuning.latency_ratio, floor=0.05)
-    candidates_i = list(rises.values()) + ([lat_rise] if lat_rise is not None else [])
+    candidates_i = [r for k, r in rises.items() if views[k].s["name"] not in ENVOY_COUNTERS]
+    candidates_i += [lat_rise] if lat_rise is not None else []
+    # Envoy overflow counters are precursors (queueing), not the user-facing failure: they get a first-rise time
+    # for the notes but do not define the onset.
     onset_i = min(candidates_i) if candidates_i else None
     if onset_i is not None:
         i0 = onset_i - 1
