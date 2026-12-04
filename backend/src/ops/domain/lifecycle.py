@@ -1,4 +1,5 @@
 """Incident lifecycle (statement §9, plan.md §8.7). Invalid transitions are impossible: check() raises."""
+
 from __future__ import annotations
 
 from enum import StrEnum
@@ -38,8 +39,14 @@ def check(current: Status, target: Status, *, has_verification: bool = False, ha
     """Raise DomainError unless current -> target is legal. RESOLVED needs a verification and a human closure record."""
     if target not in TRANSITIONS[current]:
         allowed = ", ".join(sorted(TRANSITIONS[current]))
-        raise DomainError("INVALID_TRANSITION", f"{current} -> {target} is not allowed",
-                          f"Incident stays {current}. Allowed next states: {allowed}.")
+        raise DomainError(
+            "INVALID_TRANSITION",
+            f"{current} -> {target} is not allowed",
+            f"Incident stays {current}. Allowed next states: {allowed}.",
+        )
     if target is S.RESOLVED and not (has_verification and has_closure):
-        raise DomainError("VERIFICATION_REQUIRED", "Closure needs a recorded verification and a human closure record",
-                          f"Incident stays {current}. Record a verified recovery first.")
+        raise DomainError(
+            "VERIFICATION_REQUIRED",
+            "Closure needs a recorded verification and a human closure record",
+            f"Incident stays {current}. Record a verified recovery first.",
+        )

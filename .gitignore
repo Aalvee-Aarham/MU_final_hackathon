@@ -1,6 +1,7 @@
 .env
 runtime/
 tools/bin/
+tools/dl/
 artifacts/evidence/*/raw/
 node_modules/
 frontend/dist/

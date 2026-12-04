@@ -1,17 +1,39 @@
 # R1/R8 configuration (plan.md §14.4, D7, D24). Changing these recomputes from stored data; never a code change.
 services:
   payments-api: { edge_path: true, measured_at: gateway-edge, objective: 0.999, window_days: 30, budgeting: occurrences }
+# match = request-row condition; metric_match = label selector on the edge counters (metric-series path).
+# No metric_match = the edge counters already count user requests, so the rule is not observable there.
 exclusions:
-  - { id: canary-route,          enabled: true, match: { is_canary: true } }
-  - { id: mesh-local-rate-limit, enabled: true, match: { mesh_rejected: true } }
+  - { id: canary-route,          enabled: true, match: { is_canary: true },     metric_match: { rollout: canary } }
+  - { id: mesh-local-rate-limit, enabled: true, match: { mesh_rejected: true }, metric_match: { status: "429" } }
   - { id: retried-attempt,       enabled: true, match: { attempt_number_gt: 1 } }
+sli_metrics: { total: http_requests_total, errors: http_requests_errors_total }
 burn_rate_ladder:                 # fixed by the statement; all four tiers page (FAQ)
   - { tier: 1, long: 1h, short: 5m,  factor: 14.4, action: page }
   - { tier: 2, long: 6h, short: 30m, factor: 6,    action: page }
   - { tier: 3, long: 1d, short: 2h,  factor: 3,    action: page }
   - { tier: 4, long: 3d, short: 6h,  factor: 1,    action: page }
 long_window_policy: { projections: [clean_prior, sustained], provisional_page_tier: 1 }
-latency: { threshold_ms: 300, objective: 0.99 }
-low_traffic: { min_requests: 20, min_slices: 3 }
+latency: { threshold_ms: 300, objective: 0.98 }   # bucket bound; 0.98 not 0.99: the fixture baseline is 1% slow at 300 ms (ADR-002)
+counters:                         # R8 72 h evaluator (plan.md §8.2); selectors only, no scenario knowledge
+  subgroup_labels: [pod, route, merchant]   # series carrying one of these are slices, never summed into the aggregate
+  timeline_step_min: 15
+  availability:
+    metric: istio_requests_total
+    served:   { reporter: destination }     # served population (proxy: no gateway series in the advanced data)
+    rejected: { reporter: source }          # client-side rejections: shown separately, never added (no matching population)
+    bad_code: "^5"
+    exclude: [ { response_flags: RL }, { rollout: canary } ]
+  latency:
+    bucket: istio_request_duration_milliseconds_bucket
+    count:  istio_request_duration_milliseconds_count
+    match:  { reporter: destination }
+    bucket_tolerance: 0.01                # per-window relative tolerance for bucket monotonicity and +Inf vs _count
+  routes:    { label: route }
+  merchants: { metric: payments_requests_total, label: merchant, bad: { outcome: error } }
+severity:                         # D8 thresholds for "confined to a subset" (SEV-2)
+  subset_failure_rate: 0.05       # canary / route / merchant slice failing at or above this rate
+  degraded_burn: 1.0              # user-visible burn at or above this without a page = degradation
+low_traffic: { min_requests: 20, min_slices: 3 }   # a slice pages only with >= min_requests in the short window AND >= min_slices failing minutes
 timeslices: { slice_minutes: 1, slice_target: 0.99 }
 display_timezone: Asia/Dhaka

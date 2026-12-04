@@ -1,4 +1,5 @@
 """Load config/*.yaml (plan.md D24). Validation happens here, at the boundary."""
+
 from __future__ import annotations
 
 from pathlib import Path

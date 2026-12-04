@@ -1,4 +1,5 @@
 """Domain error codes (plan.md §7.2). The API maps each code to an HTTP status and {error, message, detail}."""
+
 from __future__ import annotations
 
 HTTP_STATUS = {

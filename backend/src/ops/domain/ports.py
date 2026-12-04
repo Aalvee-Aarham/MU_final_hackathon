@@ -3,6 +3,7 @@
 Signatures are the shared contract between the three streams. Change one only after telling the other
 owners (AGENTS.md). Payloads are plain mappings at first; tighten them into dataclasses as each stream lands.
 """
+
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
@@ -47,8 +48,9 @@ class Notification(Protocol):
 
 
 class AuditStore(Protocol):
-    def append(self, stream_id: str, expected_version: int, events: Sequence[Record],
-               outbox: Sequence[Record] = ()) -> int: ...  # one transaction (D13)
+    def append(
+        self, stream_id: str, expected_version: int, events: Sequence[Record], outbox: Sequence[Record] = ()
+    ) -> int: ...  # one transaction (D13)
     def load(self, stream_id: str) -> Sequence[Record]: ...
 
 
