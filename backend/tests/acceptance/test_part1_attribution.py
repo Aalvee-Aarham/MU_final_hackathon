@@ -151,3 +151,22 @@ def test_a_change_that_sets_the_rejected_value_is_the_cause():
     _case, p = analyse(b)
     assert not p.declined and p.candidates[0]["change_ref"] == "b7a6c90"
     assert p.candidates[0]["mechanism"] == "config_rejected"
+
+
+# ---- G: two controllers fight -> the pool change is still the cause (the safety chain handles the conflict) ------
+
+def test_G_pool_change_is_proposed_on_the_symptom_series_and_the_operator_is_asked_to_confirm():
+    case, p = analyse(bundle("corrected/G"))
+    assert not p.declined
+    top = p.candidates[0]
+    assert top["change_ref"] == "a41f9c2" and top["fit"] == "weak"  # no Envoy counter confirms the UO flag
+    assert {"metric", "trace"} <= signals(case, top["supporting"])
+    assert "MET-G2" in sources(case, top["supporting"])  # user-visible errors of the failing caller
+    assert (p.question or "").startswith("Confirm:")
+
+
+def test_G_without_any_metric_for_the_failing_edge_the_change_is_not_claimed():
+    b = bundle("corrected/G")
+    b.window_metrics = [m for m in b.window_metrics if not m["name"].startswith("http_requests")]
+    _case, p = analyse(b)
+    assert p.declined

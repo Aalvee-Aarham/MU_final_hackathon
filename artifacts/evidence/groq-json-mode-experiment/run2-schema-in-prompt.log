@@ -1,0 +1,21 @@
+{
+ "json_schema": {
+  "429_skipped": 9,
+  "json_validate_failed": 6,
+  "ok_guard_pass": 10
+ },
+ "json_object": {
+  "ok_guard_pass": 15,
+  "429_skipped": 14,
+  "json_validate_failed": 1
+ }
+}
+-- json_schema
+   corrected/E: JVF Failed to generate JSON. Please adjust your prompt. See 'failed_generation' for more details. GEN {" 특가
+   advanced/K: JVF Failed to generate JSON. Please adjust your prompt. See 'failed_generation' for more details. GEN {step
+   advanced/M: JVF Failed to generate JSON. Please adjust your prompt. See 'failed_generation' for more details. GEN {"role_step_check_not_real_step_is_step_not_step_is_step_is_step_is_step_is_step_is_step_is_step_is_step_is_step_is_step_is_step_is_step_is_step_is_step_is_step
+   variant/http2: JVF Failed to generate JSON. Please adjust your prompt. See 'failed_generation' for more details. GEN {step"}}
+   variant/gitops-sync-window: JVF Failed to generate JSON. Please adjust your prompt. See 'failed_generation' for more details. GEN {?"
+   variant/gitops-sync-window: JVF Failed to generate JSON. Please adjust your prompt. See 'failed_generation' for more details. GEN {?"
+-- json_object
+   advanced/M: JVF Failed to generate JSON. Please adjust your prompt. See 'failed_generation' for more details. GEN {   "step": "propose_attribution",   "ranking": [     {       "candidate_id": "C5",       "mechanism": "http1_pool_overflow",       "supporting": [         "E2"

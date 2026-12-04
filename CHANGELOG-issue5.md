@@ -38,5 +38,77 @@ Verification: `cd backend && uv run pytest -q` -> 461 passed, 15 skipped; `uv ru
 all 35 datasets exit 0; `fault-drill` all refused, 0 actions (`artifacts/evidence/fault-drill-20261204T143128Z`);
 rules evidence `artifacts/evidence/attribute-rules-corrected-{B,C,D,E,H}-20261204T1431*`.
 
+Follow-up in T1 (same class, found while checking): **G** declined for the same "no supporting metric" reason. A
+finding read only from sampled records (Part I) now cites the failing caller's user-visible error series
+(`http_requests_errors_total{service=payments-api}` 4260/30000) without raising its strength: G -> `a41f9c2`, fit
+weak, with a "Confirm:" question. Negative test: without any metric for the edge, G stays a decline.
+`tests/integration/test_pipeline.py::test_declined_proposal_keeps_candidates_for_human_review` used G as its example
+of a decline; it now uses `advanced/J` (same assertions) and a new test pins that G is proposed.
+
 Known gaps: planning still needs a confirmed attribution (`application/commands.py`, Stream 3), so E's quarantine
 needs a human to confirm `pod_crash` from the finding; C's EnvoyFilter workload binding is not in the evidence.
+
+---
+
+## T2 + T3 — R15 bounded multi-step agent and the kill switch mid-call (R15, R16)
+
+- `backend/src/ops/application/investigate.py` (new): **triage -> attributor -> verifier**. Triage asks the model for
+  one allowlisted read-only tool per step (`query_metrics`, `query_logs`, `get_trace`, `list_changes`,
+  `get_revision`) over this run's collected telemetry (`EvidenceTools`, bounded by `tools.max_results`; summaries
+  never echo untrusted text). A write tool is a **human checkpoint**: recorded, never executed. A repeated tool call
+  ends triage. The attributor is the existing guarded turn with what triage read (`tool_results`). The verifier
+  (critic) records `proposal.critic` (`ok` | `gap`, labelled; it never changes status). Every step goes through
+  `validate_step` (5 layers) and becomes an `agent_step` event; `actions` is always empty.
+- Before every step: kill switch read, budget step reserved (`config/policy.yaml` budgets: steps 12, tool calls 30,
+  tokens 60k, 300 s). During a model call the kill switch is polled (`call_cancellable`); on a flip the adapter's
+  `cancel()` **shuts the in-flight socket** (closing the httpx client does not interrupt a blocked read: measured),
+  refuses retries, and the chain does not move to the next provider. No fallback model is called after a kill; the
+  analyzer proposal is shown, labelled `ai: false`.
+- `application/agent.py`: `attribute(..., extra_context, kill_switch, call)`; role task text for the attributor.
+  `domain/attribution.py`: `AttributionProposal.critic`. `adapters/reasoning/rules`: `roles = ("attributor",)`.
+- `entrypoints/pipeline.py`: the worker's attribute stage runs `investigate()` with the kill switch read from the
+  DB `control` row before every step (unreadable row = treated as ON). `entrypoints/cli.py`: `attribute --loop`.
+- `tests/architecture/test_no_hardcoding.py`: application may import `ops.application` (same layer).
+- Tests (new): `tests/acceptance/test_agent_loop.py` (8: tools then propose then verify; tool results never echo
+  untrusted text; write tool = checkpoint, not executed; the model cannot confirm/approve/close (policy layer);
+  step budget stops and escalates with the trajectory, labelled fallback; repeated tool call; kill switch between
+  steps; rules adapter runs the same loop without tools); `tests/chaos/test_agent_drills.py::test_kill_switch_mid_model_call`
+  (real local HTTP endpoint holding the response 5 s: stopped in 0.64 s, 1 HTTP request, socket shut, model result
+  unused, 0 actions; manifest `artifacts/evidence/chaos-kill_switch_mid_model_call/manifest.json`);
+  `tests/integration/test_pipeline.py::test_pipeline_reads_the_kill_switch_from_the_store_and_calls_no_model`.
+
+## T5 — Groq `json_validate_failed` on Qwen (root cause, fix, per-provider hit rate)
+
+Measured (`qwen/qwen3.8-27b` on Groq, 8 datasets, one call per key, 429s skipped and not counted):
+
+| Mode | Refused by Groq (`json_validate_failed`) | Passed our full validator |
+|---|---|---|
+| strict `json_schema` (before) | 7/16 | 9/16 |
+| strict `json_schema` + schema in prompt | 6/16 | 10/16 |
+| `json_object` without the schema in the prompt | 1/16 | 0/16 (missing fields) |
+| **`json_object` + role schema in the system prompt (now)** | 1/16 | **15/16** |
+
+Root cause: in strict mode Groq validates Qwen's output against the schema and the generation breaks right after
+`{` (`failed_generation`: `{step"}}`, `{?"`, `{" 특가`, a looping `role_step_check_not_real_step...`). It does not depend
+on context size (a 5 kB context failed, a 14 kB one passed). Baseline over all 35 datasets before the fix: Qwen
+answered 21/35, `gpt-oss-120b` 14/35 (read from the run manifests in this session; those untracked manifests were
+deleted in an over-broad cleanup and are not in the repo, so this baseline is reported, not re-checkable). The two
+mode experiments are kept: `artifacts/evidence/groq-json-mode-experiment/` (script and both logs).
+
+- `adapters/reasoning/llm/adapter.py`: the role schema is stated in the system prompt (`LlmSettings.schema_in_prompt`,
+  `LLM_SCHEMA_IN_PROMPT=0` turns it off); the refused generation is kept in the error for diagnosis (never a key);
+  every provider attempt is recorded (`last_attempt`: outcome, HTTP calls, latency); `ChainReasoning` keeps
+  cumulative per-provider counts (`stats()`, `status()["hit_rate"]`, so `/platform/status` shows them) and puts
+  `provider_attempts` in `last_meta`; the agent copies them into each trajectory step and emits `provider_fallback`.
+- `domain/events.py`: `provider_fallback` (stream 2 addition, announced here). `.env.example`: primary
+  `LLM_RESPONSE_FORMAT=json_object` with the measurement; the local `.env` value changed the same way (only that key).
+- JSON mode does not enforce `maxLength`: our validator rejected over-long summaries on the real model, so each role
+  now gets an explicit task line with a 200-character limit (the guard is unchanged).
+- Tests (new): `tests/unit/test_provider_hit_rate.py` (6).
+
+Verification: `uv run pytest -q` -> 480 passed, 15 skipped; ruff clean. Real loop runs:
+`investigate-llm-advanced-I-20261204T145001Z` (before the role task lines: two triage steps rejected by the output
+layer, over-long summary and a triage step trying to attribute), `investigate-llm-advanced-I-20261204T145033Z` and
+`investigate-llm-corrected-B-20261204T145037Z` (every step answered by Qwen and accepted),
+`investigate-llm-advanced-K-20261204T145050Z` (one attributor summary over 280 characters rejected and retried;
+the verifier answered by `gpt-oss-120b` after Qwen failed).

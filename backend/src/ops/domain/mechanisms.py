@@ -326,7 +326,25 @@ def _refine(obs: Observations, findings: list[Finding]) -> list[Finding]:
     """Make a finding more specific only when the evidence shows it: an invalid configuration the callee rejects,
     a failure concentrated in one routed subset, a failure from one crashing replica, and how much retries amplify."""
     out = _config_rejections(obs) + list(findings)
-    return [_retry_amplification(obs, _pod_crash(obs, _subset(obs, f))) for f in out]
+    out = [_retry_amplification(obs, _pod_crash(obs, _subset(obs, f))) for f in out]
+    return [_symptom(obs, f) for f in out] if not obs.edge_errors else out
+
+
+def _symptom(obs: Observations, f: Finding) -> Finding:
+    """Part I (window totals): a finding read only from sampled records cites the failing caller's user-visible
+    error series, so a claim rests on a metric. It shows that requests fail, not why: strength is unchanged."""
+    if f.strength != "weak":
+        return f
+    svc = next((s for s in (f.caller, f.callee) if s and s in obs.symptoms), None)
+    if svc is None:
+        return f
+    errs, total, evs = obs.symptoms[svc]
+    if not errs:
+        return f
+    rate = f" ({errs / total:.1%})" if total else ""
+    note = (f"user-visible errors of {svc}: {int(errs)}/{int(total) if total else '?'}{rate} in the window; the "
+            "series shows that requests fail, not the mechanism")
+    return replace(f, supporting=_uniq(f.supporting + evs), notes=(*f.notes, note))
 
 
 def _config_rejections(obs: Observations) -> list[Finding]:

@@ -177,6 +177,8 @@ class Observations:
     logs: list[LogObs] = field(default_factory=list)
     spans: list[SpanObs] = field(default_factory=list)
     subsets: list[SubsetObs] = field(default_factory=list)
+    symptoms: dict[str, tuple[float | None, float | None, tuple[str, ...]]] = field(default_factory=dict)  # service ->
+    # (errors, requests, evidence) of its user-visible request series (Part I window totals, no subset/status label)
     pods: dict[str, PodObs] = field(default_factory=dict)
     deployments: dict[str, tuple[float | None, float | None, tuple[str, ...]]] = field(default_factory=dict)  # ready, spec
     floor: float = 20.0

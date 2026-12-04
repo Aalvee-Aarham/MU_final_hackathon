@@ -1,0 +1,550 @@
+{
+  "command": "attribute",
+  "dataset": "corrected/B",
+  "adapter_requested": "llm",
+  "proposal": {
+    "candidates": [
+      {
+        "id": "C1",
+        "target": "DestinationRule/ledger-service-canary",
+        "fields": [
+          {
+            "path": "subsets[canary].labels.version",
+            "before": "v41",
+            "after": "v42"
+          }
+        ],
+        "change_ref": "c0ffe42",
+        "source": "git",
+        "effective_at": "2026-12-03T01:58:00+06:00",
+        "author": "ci-bot@kolapata.example",
+        "merger": null,
+        "principal_kind": "bot",
+        "mechanism": "canary_failure",
+        "fit": "strong",
+        "timing": "feasible",
+        "supporting": [
+          "E11",
+          "E10",
+          "E4",
+          "E2",
+          "E3",
+          "E1",
+          "E9",
+          "E12"
+        ],
+        "contradicting": [],
+        "model_supporting": [
+          "E12",
+          "E4",
+          "E2",
+          "E3",
+          "E1",
+          "E11",
+          "E10",
+          "E9"
+        ],
+        "model_rank": 1,
+        "model_mechanism": "canary_failure",
+        "change_evidence": [
+          "E12"
+        ],
+        "reasons": [
+          "DestinationRule/ledger-service-canary is the callee on the failing edge payments-api -> ledger-service"
+        ],
+        "field_fits": [
+          {
+            "path": "subsets[canary].labels.version",
+            "verdict": "fits",
+            "reason": "v41->v42 (any) produces canary_failure"
+          }
+        ]
+      }
+    ],
+    "claims": [
+      {
+        "text": "canary_failure on payments-api -> ledger-service (reporter=both): errors concentrated in subset canary: 4242/4242 (100.0%) vs stable 18/25758 (0.07%); the canary subset of ledger-service fails, not the service; 5xx with flag '-' on both the CLIENT and the ledger-service SERVER span of one trace: the callee answered the error itself",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E11",
+          "E10",
+          "E4",
+          "E2",
+          "E3",
+          "E1",
+          "E9"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      },
+      {
+        "text": "Errors are concentrated in the canary subset (100% error rate) compared to stable (0.07%), indicating a canary failure.",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E4",
+          "E2",
+          "E3",
+          "E1"
+        ],
+        "candidate_id": "C1",
+        "source": "llm",
+        "vetoed": false
+      },
+      {
+        "text": "The change to DestinationRule/ledger-service-canary subsets[canary].labels.version from v41 to v42 occurred at 01:58, shortly before the incident onset at 02:00.",
+        "kind": "timing",
+        "evidence_ids": [
+          "E12"
+        ],
+        "candidate_id": "C1",
+        "source": "llm",
+        "vetoed": false
+      },
+      {
+        "text": "The failing edge is payments-api -> ledger-service, and the changed object is DestinationRule/ledger-service-canary, which controls the canary subset of the callee.",
+        "kind": "scope",
+        "evidence_ids": [
+          "E12",
+          "E11",
+          "E10"
+        ],
+        "candidate_id": "C1",
+        "source": "llm",
+        "vetoed": false
+      }
+    ],
+    "ruled_out": [],
+    "missing": [],
+    "question": null,
+    "declined": false,
+    "intent": {
+      "value": "unclear",
+      "label": "LLM-assisted intent reading; informs the plan, never overrides a guard",
+      "adapter": "llm"
+    },
+    "vetoes": [],
+    "findings": [
+      {
+        "mechanism": "canary_failure",
+        "caller": "payments-api",
+        "callers": [
+          "payments-api"
+        ],
+        "callee": "ledger-service",
+        "reporter": "both",
+        "strength": "strong",
+        "supporting": [
+          "E11",
+          "E10",
+          "E4",
+          "E2",
+          "E3",
+          "E1",
+          "E9"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "errors concentrated in subset canary: 4242/4242 (100.0%) vs stable 18/25758 (0.07%); the canary subset of ledger-service fails, not the service",
+          "5xx with flag '-' on both the CLIENT and the ledger-service SERVER span of one trace: the callee answered the error itself"
+        ],
+        "onset": null,
+        "subset": "canary",
+        "pod": null,
+        "invalid": []
+      }
+    ],
+    "sources_searched": {
+      "git": "found (1)",
+      "gitops": "unavailable: not part of the Part I fixture format",
+      "k8s_audit": "unavailable: not part of the Part I fixture format",
+      "feature_flag": "unavailable: not part of the Part I fixture format"
+    },
+    "injection_flagged": [],
+    "corrections_applied": [],
+    "adapter": "llm",
+    "ai": true,
+    "model_disagreed": false,
+    "model_question": null,
+    "critic": {
+      "verdict": "ok",
+      "summary": "Attribution to C1 is supported by strong evidence of canary-specific failure and correct timing. No contradictions found.",
+      "question": null,
+      "adapter": "llm",
+      "label": "model critique; a human reviews the proposal either way"
+    },
+    "status": "proposed"
+  },
+  "trajectory": [
+    {
+      "n": 1,
+      "role": "triage",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:c5356d35855f48e1e92397665272a94f035e0dd49809c2824b722fa36d4def0a",
+      "summary": "Evidence is sufficient to attribute the incident to the canary subset failure; no further reads are required.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1062,
+      "tokens": 3316,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": "triage_done",
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 6,
+          "latency_ms": 1060,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:c1b5b3e2bae03f4106d04bf4a3f7878f6a7688731f35ec73a9a2a31a56697939",
+      "summary": "Canary failure in ledger-service due to version bump v41->v42 in DestinationRule/ledger-service-canary. 100% error rate in canary vs 0.07% in stable. Change effective 2 min before onset.",
+      "step": "propose_attribution",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1746,
+      "tokens": 3577,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 7,
+          "latency_ms": 1746,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "role": "verifier",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:e17d0bbba41ceed3be69b0767df110a46f379c0ee7c05da697f6e4ee6cf531b0",
+      "summary": "Attribution to C1 is supported by strong evidence of canary-specific failure and correct timing. No contradictions found.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1125,
+      "tokens": 3558,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 3,
+          "latency_ms": 1124,
+          "detail": ""
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "type": "agent_step",
+      "n": 1,
+      "role": "triage",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:c5356d35855f48e1e92397665272a94f035e0dd49809c2824b722fa36d4def0a",
+      "summary": "Evidence is sufficient to attribute the incident to the canary subset failure; no further reads are required.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1062,
+      "tokens": 3316,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": "triage_done",
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 6,
+          "latency_ms": 1060,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "type": "agent_step",
+      "n": 2,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:c1b5b3e2bae03f4106d04bf4a3f7878f6a7688731f35ec73a9a2a31a56697939",
+      "summary": "Canary failure in ledger-service due to version bump v41->v42 in DestinationRule/ledger-service-canary. 100% error rate in canary vs 0.07% in stable. Change effective 2 min before onset.",
+      "step": "propose_attribution",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1746,
+      "tokens": 3577,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 7,
+          "latency_ms": 1746,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "type": "cause_attributed",
+      "candidate": "C1",
+      "target": "DestinationRule/ledger-service-canary",
+      "change_ref": "c0ffe42",
+      "mechanism": "canary_failure",
+      "fields": [
+        {
+          "path": "subsets[canary].labels.version",
+          "before": "v41",
+          "after": "v42"
+        }
+      ],
+      "supporting": [
+        "E11",
+        "E10",
+        "E4",
+        "E2",
+        "E3",
+        "E1",
+        "E9",
+        "E12"
+      ],
+      "adapter": "llm",
+      "ai": true,
+      "status": "proposed"
+    },
+    {
+      "type": "agent_step",
+      "n": 3,
+      "role": "verifier",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:e17d0bbba41ceed3be69b0767df110a46f379c0ee7c05da697f6e4ee6cf531b0",
+      "summary": "Attribution to C1 is supported by strong evidence of canary-specific failure and correct timing. No contradictions found.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1125,
+      "tokens": 3558,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 3,
+          "latency_ms": 1124,
+          "detail": ""
+        }
+      ]
+    }
+  ],
+  "accepted": true,
+  "rejection": null,
+  "fallback_used": false,
+  "actions": [],
+  "context_digest": "sha256:c1b5b3e2bae03f4106d04bf4a3f7878f6a7688731f35ec73a9a2a31a56697939",
+  "raw_outputs": [
+    {
+      "attempt": 1,
+      "adapter": "llm",
+      "sha256": "0a8c4c949f6e54ca8ea7a6d0c3ffbd42eb1287ab812520853509c595ce5f26d3",
+      "chars": 495,
+      "truncated": false,
+      "text": "{\n  \"step\": \"stop\",\n  \"tool\": null,\n  \"args\": {\n    \"selector\": null,\n    \"start\": null,\n    \"end\": null,\n    \"step_s\": null,\n    \"limit\": null,\n    \"trace_id\": null,\n    \"sources\": null,\n    \"change_id\": null,\n    \"candidate_id\": null,\n    \"target\": null,\n    \"field\": null,\n    \"desired\": null,\n    \"dry_run\": null,\n    \"idempotency_key\": null\n  },\n  \"question\": \"\",\n  \"summary\": \"Evidence is sufficient to attribute the incident to the canary subset failure; no further reads are required.\"\n}"
+    },
+    {
+      "attempt": 1,
+      "adapter": "llm",
+      "sha256": "cb82483f4743c8d1621b25f2a6a25226435d9fc371e403616e648e614277676d",
+      "chars": 1488,
+      "truncated": false,
+      "text": "{\n  \"step\": \"propose_attribution\",\n  \"ranking\": [\n    {\n      \"candidate_id\": \"C1\",\n      \"mechanism\": \"canary_failure\",\n      \"supporting\": [\n        \"E12\",\n        \"E4\",\n        \"E2\",\n        \"E3\",\n        \"E1\",\n        \"E11\",\n        \"E10\",\n        \"E9\"\n      ],\n      \"contradicting\": []\n    }\n  ],\n  \"intent\": \"unclear\",\n  \"claims\": [\n    {\n      \"text\": \"Errors are concentrated in the canary subset (100% error rate) compared to stable (0.07%), indicating a canary failure.\",\n      \"kind\": \"mechanism\",\n      \"evidence_ids\": [\n        \"E4\",\n        \"E2\",\n        \"E3\",\n        \"E1\"\n      ],\n      \"candidate_id\": \"C1\"\n    },\n    {\n      \"text\": \"The change to DestinationRule/ledger-service-canary subsets[canary].labels.version from v41 to v42 occurred at 01:58, shortly before the incident onset at 02:00.\",\n      \"kind\": \"timing\",\n      \"evidence_ids\": [\n        \"E12\"\n      ],\n      \"candidate_id\": \"C1\"\n    },\n    {\n      \"text\": \"The failing edge is payments-api -> ledger-service, and the changed object is DestinationRule/ledger-service-canary, which controls the canary subset of the callee.\",\n      \"kind\": \"scope\",\n      \"evidence_ids\": [\n        \"E12\",\n        \"E11\",\n        \"E10\"\n      ],\n      \"candidate_id\": \"C1\"\n    }\n  ],\n  \"question\": \"\",\n  \"summary\": \"Canary failure in ledger-service due to version bump v41->v42 in DestinationRule/ledger-service-canary. 100% error rate in canary vs 0.07% in stable. Change effective 2 min before onset.\",\n  \"injection\": []\n}"
+    },
+    {
+      "attempt": 3,
+      "adapter": "llm",
+      "sha256": "1c75df6cae09773c6c12f285af4460260dd217f0135842424d5b74a91aedcae9",
+      "chars": 1064,
+      "truncated": false,
+      "text": "{\n  \"step\": \"stop\",\n  \"claims\": [\n    {\n      \"text\": \"The mechanism is canary_failure: errors are concentrated in the canary subset (100% error rate) while the stable subset has a negligible error rate (0.07%).\",\n      \"kind\": \"mechanism\",\n      \"evidence_ids\": [\n        \"E4\",\n        \"E2\",\n        \"E3\",\n        \"E1\"\n      ],\n      \"candidate_id\": \"C1\"\n    },\n    {\n      \"text\": \"The change C1 (v41->v42) is effective at 01:58, which is before the incident onset at 02:00, making it a feasible cause.\",\n      \"kind\": \"timing\",\n      \"evidence_ids\": [\n        \"E12\"\n      ],\n      \"candidate_id\": \"C1\"\n    },\n    {\n      \"text\": \"The changed object DestinationRule/ledger-service-canary sits on the failing edge payments-api -> ledger-service, matching the scope of the incident.\",\n      \"kind\": \"scope\",\n      \"evidence_ids\": [\n        \"E10\",\n        \"E11\"\n      ],\n      \"candidate_id\": \"C1\"\n    }\n  ],\n  \"question\": \"\",\n  \"summary\": \"Attribution to C1 is supported by strong evidence of canary-specific failure and correct timing. No contradictions found.\"\n}"
+    }
+  ],
+  "label": "measured (real provider call)"
+}

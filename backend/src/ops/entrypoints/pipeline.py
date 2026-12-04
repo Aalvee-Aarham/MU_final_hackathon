@@ -16,7 +16,7 @@ from typing import Any
 from ops.adapters import config_yaml
 from ops.adapters.fixture import advanced, compact
 from ops.application import observe
-from ops.application.agent import attribute
+from ops.application.investigate import investigate
 from ops.domain.capabilities import Actor
 from ops.domain.facts import PRINCIPAL_KINDS
 from ops.entrypoints import composition
@@ -176,6 +176,9 @@ class Pipeline:
         )
         return {"observe": obs}
 
+    def _kill_switch(self) -> bool:
+        return _kill_switch_on(self.services.store)
+
     def attribute_stage(self, ctx: dict[str, Any]) -> dict[str, Any]:
         run_id, dataset, obs = ctx["run_id"], ctx["dataset"], ctx["observe"]
         incident_id = f"INC-{run_id.removeprefix('R-')}"  # deterministic: a re-claimed run inspects, never re-opens
@@ -222,7 +225,9 @@ class Pipeline:
 
         reasoning, fallback = _reasoners()
         corrections = _corrections(self.services.store)
-        run = attribute(
+        # R15: bounded triage (read-only tools) -> attributor -> verifier; the kill switch is read from the DB
+        # before every step and polled during a model call (an in-flight call is cancelled)
+        run = investigate(
             case,
             reasoning,
             policy=composition.guardrail_policy(),
@@ -230,6 +235,7 @@ class Pipeline:
             fallback=fallback,
             corrections=corrections,
             max_attempts=composition.max_attempts(),
+            kill_switch=self._kill_switch,
         )
         p = run.proposal
         stream = f"incident:{incident_id}"
@@ -288,6 +294,16 @@ class Pipeline:
                 AGENT,
             )
         return {"incident_id": incident_id}
+
+
+def _kill_switch_on(store: Any) -> bool:
+    try:
+        with store.transaction() as tx:
+            row = tx.read_control("kill_switch")
+    except Exception:
+        log.exception("kill switch unreadable; treating it as on")
+        return True
+    return bool(((row or {}).get("value") or {}).get("on"))
 
 
 def _reasoners() -> tuple[Any, Any]:

@@ -67,7 +67,8 @@ def test_application_imports_only_domain_and_stdlib():
             names = ([a.name for a in node.names] if isinstance(node, ast.Import) else
                      [node.module or ""] if isinstance(node, ast.ImportFrom) and node.level == 0 else [])
             bad |= {f"{path.name}: {n}" for n in names
-                    if n.split(".")[0] not in sys.stdlib_module_names and not n.startswith("ops.domain")}
+                    if n.split(".")[0] not in sys.stdlib_module_names
+                    and not n.startswith(("ops.domain", "ops.application"))}  # same layer is fine
     assert bad - KNOWN_APPLICATION_IMPORT_DEBT == set(), "new application -> adapter import"
     assert KNOWN_APPLICATION_IMPORT_DEBT <= bad, "debt entry is stale: remove it from KNOWN_APPLICATION_IMPORT_DEBT"
 

@@ -38,6 +38,12 @@ class AttributionRun:
                 "raw_outputs": self.raw_outputs}
 
 
+ATTRIBUTOR_TASK = (
+    "Role attributor. Rank every plausible candidate (best first) with its mechanism and the evidence aliases that "
+    "support or contradict it; add a \"ruled_out\" claim per rejected candidate. If the evidence cannot decide, use "
+    "step \"ask_operator\" with the specific gap. \"summary\": at most 200 characters (hard limit 280).")
+
+
 def _digest(obj: Any) -> str:
     return "sha256:" + hashlib.sha256(json.dumps(obj, sort_keys=True, default=str).encode()).hexdigest()
 
@@ -89,12 +95,15 @@ def _trajectory_step(n: int, role: str, adapter: str, ctx_digest: str, result: V
             "rejected_layer": result.layer if isinstance(result, Rejection) else None,
             "duration_ms": round((ended - started) * 1000),
             "tokens": meta.get("tokens") if meta.get("tokens") is not None else "unknown",
-            "model": meta.get("model"), "prompt_version": meta.get("prompt_version"), "stop_reason": stop}
+            "model": meta.get("model"), "prompt_version": meta.get("prompt_version"), "stop_reason": stop,
+            "provider_attempts": list(meta.get("provider_attempts") or [])}
 
 
 def attribute(case: Case, reasoning: Reasoning, *, policy: GuardrailPolicy, budget: BudgetLedger,
               fallback: Reasoning | None = None, corrections: Sequence[Mapping[str, Any]] = (),
-              clock: Callable[[], float] = time.monotonic, max_attempts: int = 2) -> AttributionRun:
+              clock: Callable[[], float] = time.monotonic, max_attempts: int = 2,
+              extra_context: Mapping[str, Any] | None = None, kill_switch: Callable[[], bool] | None = None,
+              call: Callable[[Reasoning, dict[str, Any]], str] | None = None) -> AttributionRun:
     """One attributor turn: input guard -> context -> model -> validator (retry once with the rejection reason) ->
     proposal under the Mechanism Signature Check. Adapter failure or repeated rejection falls back to the rules
     adapter, labelled; it is never presented as the AI result."""
@@ -104,21 +113,35 @@ def attribute(case: Case, reasoning: Reasoning, *, policy: GuardrailPolicy, budg
     pattern_hits = flag_injections(case)
     ctx = build_context(case, flagged=pattern_hits, corrections=corrections, budget=budget.remaining(clock()))
     ctx["question_hint"] = propose(case, None, adapter="analyzer", ai=False).question
+    ctx["task"] = ATTRIBUTOR_TASK
+    ctx.update(extra_context or {})
     ctx_digest = _digest(ctx)
+    killed = False
     adapter = getattr(reasoning, "name", type(reasoning).__name__)
     accepted: ValidStep | None = None
     rejection: Rejection | None = None
     degraded = False
     for attempt in range(1, max_attempts + 1):
+        if kill_switch is not None and kill_switch():
+            killed = True
+            trajectory.append(_trajectory_step(len(trajectory) + 1, "attributor", adapter, ctx_digest, None, {},
+                                               clock(), clock(), "kill_switch",
+                                               "kill switch on: no model call (L0 observe)"))
+            break
         reserve = budget.reserve_step(clock())
         if not reserve.ok:
             events.append({"type": "agent_budget_exceeded", "reason": reserve.reason})
             break
         started = clock()
         try:
-            raw = reasoning.step(ctx)
+            raw = call(reasoning, ctx) if call is not None else reasoning.step(ctx)
         except Exception as exc:  # noqa: BLE001 - any adapter failure is an outage for this turn (labelled)
             ended = clock()
+            if type(exc).__name__ == "Cancelled":  # the kill switch flipped during the call: discarded, no fallback
+                killed = True
+                trajectory.append(_trajectory_step(len(trajectory) + 1, "attributor", adapter, ctx_digest, None, {},
+                                                   started, ended, "kill_switch", str(exc)[:300]))
+                break
             meta = dict(getattr(reasoning, "last_meta", {}) or {})
             err = f"{type(exc).__name__}: {str(exc)[:200]}"
             trajectory.append(_trajectory_step(len(trajectory) + 1, "attributor", adapter, ctx_digest, None, meta,
@@ -128,6 +151,10 @@ def attribute(case: Case, reasoning: Reasoning, *, policy: GuardrailPolicy, budg
             break
         ended = clock()
         meta = dict(getattr(reasoning, "last_meta", {}) or {})
+        tried = meta.get("provider_attempts") or []
+        if len(tried) > 1 and tried[-1].get("outcome") == "answered":
+            events.append({"type": "provider_fallback", "from": tried[0].get("model"), "to": tried[-1].get("model"),
+                           "reason": tried[0].get("outcome"), "attempts": len(tried)})
         budget.record_tokens(meta.get("tokens"))
         raw_outputs.append(_raw_copy(attempt, adapter, raw))
         result = validate_step(raw, case.scope, policy, budget, now=clock(), role="attributor")
@@ -149,7 +176,7 @@ def attribute(case: Case, reasoning: Reasoning, *, policy: GuardrailPolicy, budg
         step_for_proposal = accepted.step
         meta = dict(getattr(reasoning, "last_meta", {}) or {})
         proposal_adapter, ai = adapter, bool(meta.get("ai"))
-    elif fallback is not None and fallback is not reasoning and budget.reserve_step(clock()).ok:
+    elif not killed and fallback is not None and fallback is not reasoning and budget.reserve_step(clock()).ok:
         fallback_used = True
         fb_name = getattr(fallback, "name", "rules")
         started = clock()

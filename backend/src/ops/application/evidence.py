@@ -414,6 +414,11 @@ def _window_metrics(bundle: TelemetryBundle, scope: RunScope, obs: Observations,
             obs.deployments[str(lbl["deployment"])] = ((value, spec, evs + (rec.alias,)) if name.endswith("ready")
                                                        else (ready, value, evs + (rec.alias,)))
         subset_key = next((k for k in _SUBSET_LABELS if lbl.get(k)), None)
+        if name in (_REQ_TOTAL, _REQ_ERRORS) and lbl.get("service") and not subset_key and "status" not in lbl:
+            errs, total, evs = obs.symptoms.get(str(lbl["service"]), (None, None, ()))
+            value = None if m.get("value") is None else float(m["value"])
+            obs.symptoms[str(lbl["service"])] = ((value, total, evs + (rec.alias,)) if name == _REQ_ERRORS
+                                                 else (errs, value, evs + (rec.alias,)))
         if name in (_REQ_TOTAL, _REQ_ERRORS) and subset_key and m.get("value") is not None:
             subset_totals.setdefault((subset_key, str(lbl[subset_key])), {})[name] = (float(m["value"]), rec.alias)
     for (key, value), seen in sorted(subset_totals.items()):

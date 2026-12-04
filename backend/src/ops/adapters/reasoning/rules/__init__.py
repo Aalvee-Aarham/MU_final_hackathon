@@ -21,6 +21,7 @@ def _empty(step: str, summary: str) -> dict[str, Any]:
 
 class RulesReasoning:
     name = "rules"
+    roles = ("attributor",)  # deterministic attribution only: no tool triage, no self-critique
 
     def __init__(self) -> None:
         self.last_meta: dict[str, Any] = {}

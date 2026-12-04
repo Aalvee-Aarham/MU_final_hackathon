@@ -213,13 +213,14 @@ class AttributionProposal:
     ai: bool = False
     model_disagreed: bool = False
     model_question: str | None = None  # the model's own question, kept and labelled; `question` is code-grounded
+    critic: dict[str, Any] | None = None  # verifier-as-critic verdict (R15), labelled; never changes the status
     status: str = "proposed"  # a proposal is never a confirmed cause
 
     def to_dict(self) -> dict[str, Any]:
         return {k: getattr(self, k) for k in (
             "candidates", "claims", "ruled_out", "missing", "question", "declined", "intent", "vetoes", "findings",
             "sources_searched", "injection_flagged", "corrections_applied", "adapter", "ai", "model_disagreed",
-            "model_question", "status")}
+            "model_question", "critic", "status")}
 
     @property
     def top(self) -> dict[str, Any] | None:

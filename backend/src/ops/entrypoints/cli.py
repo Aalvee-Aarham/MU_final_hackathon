@@ -144,12 +144,18 @@ def cmd_analyze(args: argparse.Namespace) -> int:
     return 0
 
 
-def _attribution_run(dataset: str, adapter_name: str, run_id: str, source: str | None = None):
+def _attribution_run(dataset: str, adapter_name: str, run_id: str, source: str | None = None,
+                     loop: bool = False):
     case = composition.build_case(dataset, run_id=run_id, source=source)
     adapter = composition.reasoning_adapter(adapter_name)
     fallback = composition.reasoning_adapter("rules") if adapter_name == "llm" else None
-    run = attribute(case, adapter, policy=composition.guardrail_policy(), budget=composition.budget_ledger(),
-                    fallback=fallback, max_attempts=composition.max_attempts())
+    if loop:  # R15: triage (read-only tools) -> attributor -> verifier, the same loop the worker runs
+        from ops.application.investigate import investigate
+        run = investigate(case, adapter, policy=composition.guardrail_policy(), budget=composition.budget_ledger(),
+                          fallback=fallback, max_attempts=composition.max_attempts())
+    else:
+        run = attribute(case, adapter, policy=composition.guardrail_policy(), budget=composition.budget_ledger(),
+                        fallback=fallback, max_attempts=composition.max_attempts())
     return case, run
 
 
@@ -176,21 +182,27 @@ def _brief(case, run) -> str:
     if p.declined:
         lines.append(f"  missing: {p.missing[:5]}")
     for t in run.trajectory:
-        lines.append(f"  step {t['n']} {t['adapter']} accepted={t['accepted']} layer={t['rejected_layer']} "
-                     f"tokens={t['tokens']} {t['duration_ms']}ms stop={t['stop_reason']}")
+        lines.append(f"  step {t['n']} {t['role']} {t['adapter']} {t.get('model') or ''} {t['step'] or ''} "
+                     f"{t['tool'] or ''} accepted={t['accepted']} layer={t['rejected_layer']} tokens={t['tokens']} "
+                     f"{t['duration_ms']}ms stop={t['stop_reason']}" + (f" read={t['result_ref'][:60]}"
+                                                                       if t.get("result_ref") else ""))
+    if p.critic:
+        lines.append(f"  critic ({p.critic['adapter']}): {p.critic['verdict']} {p.critic['summary'][:160]}")
     return "\n".join(lines)
 
 
 def cmd_attribute(args: argparse.Namespace) -> int:
     """Attribution for one dataset with one Reasoning adapter, through the production validator."""
     try:
-        case, run = _attribution_run(args.dataset, args.adapter, f"attr-{int(time.time())}", args.source)
+        case, run = _attribution_run(args.dataset, args.adapter, f"attr-{int(time.time())}", args.source,
+                                     loop=args.loop)
     except ReasoningUnavailable as exc:
         print(json.dumps({"ok": False, "error": str(exc)}))
         return 3
     doc = {"command": "attribute", "dataset": args.dataset, "adapter_requested": args.adapter, **run.to_dict(),
            "label": ("measured (real provider call)" if run.proposal.ai else "not an AI demonstration")}
-    path = _write_evidence(f"attribute-{args.adapter}-{args.dataset.replace('/', '-')}", doc)
+    kind = "investigate" if args.loop else "attribute"
+    path = _write_evidence(f"{kind}-{args.adapter}-{args.dataset.replace('/', '-')}", doc)
     print(_brief(case, run) if args.brief else json.dumps(doc, indent=2, default=str))
     print(f"evidence: {path.relative_to(REPO_ROOT)}")
     return 0
@@ -327,6 +339,7 @@ def main(argv: list[str] | None = None) -> int:
     t.add_argument("dataset")
     t.add_argument("--adapter", choices=["llm", "rules", "fault"], default="rules")
     t.add_argument("--brief", action="store_true")
+    t.add_argument("--loop", action="store_true", help="R15 multi-step loop (triage tools -> attributor -> verifier)")
     t.add_argument("--source", choices=["fixture", "live"], default=None, help="default: config/adapters.yaml")
     t.set_defaults(fn=cmd_attribute)
     d = sub.add_parser("decision-diff", help="same incident under several adapters")
