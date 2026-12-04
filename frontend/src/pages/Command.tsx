@@ -28,6 +28,11 @@ export function Command({ datasets, open }: { datasets?: Datasets; open: (id: st
         <div>
           <h1>{t("Is it really burning, why, and what is safe to do?")}</h1>
           <p className="muted">{t("Run a scenario: the worker replays its telemetry, measures the user-visible SLO, correlates metrics, logs, traces and changes, asks a real LLM for a fenced attribution, and opens an incident that waits for a human. Every action passes the guard chain in code.")}</p>
+          <ol className="start-here" aria-label={t("Start here")}>
+            <li><strong>{t("Run")}</strong> {t("a scenario below (try corrected/A first).")}</li>
+            <li><strong>{t("Open")}</strong> {t("the incident when it is ready.")}</li>
+            <li><strong>{t("Follow the Next step card")}</strong>: {t("it says what to decide and which role decides; a locked button offers to switch role.")}</li>
+          </ol>
         </div>
         <ol className="flow" aria-label={t("Pipeline")}>
           {["Observe", "Correlate", "Attribute (LLM)", "Human confirm", "Plan + guards", "Approve", "Act", "Verify", "Close"].map((s) => <li key={s}>{t(s)}</li>)}
@@ -62,9 +67,19 @@ function Launcher({ datasets, open }: { datasets?: Datasets; open: (id: string) 
   const all = datasets?.datasets ?? [];
   const pred = GROUPS.find((g) => g[0] === group)?.[2] ?? (() => true);
   const shown = all.filter(pred);
+  const mineId = (start.data?.data as Rec | undefined)?.run_id as string | undefined;
+  const mine = mineId ? (runs.data?.data.runs ?? []).find((r) => r.run_id === mineId) : undefined;
   return (
     <section className="panel">
       <h2>{t("Run a scenario")} <small className="muted">· {t("replay organizer fixtures")}</small></h2>
+      {mineId && (
+        <div className={`run-banner ${mine?.stage === "done" ? "ready" : ""}`} role="status">
+          {mine?.stage === "done" && mine.incident_id
+            ? <><span>✔ <code>{mine.dataset}</code> {t("is ready: an incident is waiting for you.")}</span>
+              <button className="primary" onClick={() => open(mine.incident_id!)}>{t("Open incident")} {mine.incident_id} →</button></>
+            : mine?.stage === "failed" ? <span>✘ <code>{mine.dataset}</code> {t("failed; see Recent runs.")}</span>
+            : <span>⟳ <code>{mine?.dataset ?? "…"}</code> {t("replaying telemetry, correlating evidence and asking the model. This takes about 10–40 s.")}</span>}
+        </div>)}
       <div className="chips" role="group" aria-label={t("Scenario group")}>
         {GROUPS.map(([k, label]) => <button key={k} aria-pressed={group === k} onClick={() => setGroup(k)}>{t(label)}</button>)}
       </div>
@@ -84,7 +99,7 @@ function Launcher({ datasets, open }: { datasets?: Datasets; open: (id: string) 
         {(runs.data?.data.runs ?? []).map((r) => (
           <tr key={r.run_id}>
             <td><code>{r.dataset}</code></td>
-            <td><Badge kind={r.stage}>{r.stage === "running" ? `⟳ ${t("running")}` : t(r.stage)}</Badge></td>
+            <td><Badge kind={r.stage === "failed" ? "fail" : r.stage}>{r.stage === "running" ? `⟳ ${t("running")}` : t(r.stage)}</Badge></td>
             <td className="muted">{ago(r.started_at)}</td>
             <td>{r.incident_id && r.stage === "done" ? <button onClick={() => open(r.incident_id!)}>{r.incident_id} →</button> : null}</td>
           </tr>))}

@@ -1,0 +1,324 @@
+{
+  "at": "2026-12-04T14:58:53.797Z",
+  "ui": "http://localhost:5174",
+  "api": "http://localhost:8080",
+  "rows": [
+    {
+      "dataset": "corrected/A",
+      "view": "R1 + R3",
+      "file": "corrected-A.jpg",
+      "severity": {
+        "level": "SEV-1",
+        "impact": "SEV-1",
+        "reason": "edge user-visible burn 142.00× → tier 1 provisional_page (assumption: sustained, App. C)",
+        "provisional": true
+      },
+      "ui_has_NaN_or_undefined": false,
+      "error_rate": 0.142,
+      "burn": 141.99999999999986,
+      "blast_services": [
+        "gateway-edge",
+        "ledger-service",
+        "payments-api"
+      ],
+      "load_amplification": 1,
+      "attempts_per_failed": 1
+    },
+    {
+      "dataset": "corrected/B",
+      "view": "R1 + R3",
+      "file": "corrected-B.jpg",
+      "severity": {
+        "level": "SEV-2",
+        "impact": "SEV-2",
+        "reason": "canary 100% failing (stable population 0.70×)",
+        "provisional": false
+      },
+      "ui_has_NaN_or_undefined": false,
+      "error_rate": 0.0006988120195667365,
+      "burn": 0.6988120195667359,
+      "blast_services": [
+        "ledger-service",
+        "payments-api",
+        "gateway-edge"
+      ],
+      "load_amplification": 1,
+      "attempts_per_failed": 1
+    },
+    {
+      "dataset": "corrected/C",
+      "view": "R1 + R3",
+      "file": "corrected-C.jpg",
+      "severity": {
+        "level": "SEV-2",
+        "impact": "SEV-2",
+        "reason": "edge user-visible burn 5.00× → tier 3 watch; mesh local limiter shed 30% of requests",
+        "provisional": false
+      },
+      "ui_has_NaN_or_undefined": false,
+      "error_rate": 0.005,
+      "burn": 4.999999999999996,
+      "blast_services": [
+        "gateway-edge"
+      ],
+      "load_amplification": 1,
+      "attempts_per_failed": 1
+    },
+    {
+      "dataset": "corrected/D",
+      "view": "R1 + R3",
+      "file": "corrected-D.jpg",
+      "severity": {
+        "level": "SEV-1",
+        "impact": "SEV-1",
+        "reason": "edge user-visible burn 40.00× → tier 1 provisional_page (assumption: sustained, App. C)",
+        "provisional": true
+      },
+      "ui_has_NaN_or_undefined": false,
+      "error_rate": 0.04,
+      "burn": 39.999999999999964,
+      "blast_services": [
+        "ledger-service",
+        "payments-api",
+        "gateway-edge"
+      ],
+      "load_amplification": 1.08,
+      "attempts_per_failed": 3
+    },
+    {
+      "dataset": "corrected/E",
+      "view": "R1 + R3",
+      "file": "corrected-E.jpg",
+      "severity": {
+        "level": "SEV-2",
+        "impact": "SEV-2",
+        "reason": "confined to pod payments-api-7d9f8c6b5-x4k2p, ready 5 of 6",
+        "provisional": false
+      },
+      "ui_has_NaN_or_undefined": false,
+      "error_rate": 0.0004,
+      "burn": 0.3999999999999997,
+      "blast_services": [
+        "payments-api",
+        "gateway-edge"
+      ],
+      "load_amplification": 1,
+      "attempts_per_failed": 1
+    },
+    {
+      "dataset": "advanced/I",
+      "view": "R8 72 h evaluator",
+      "file": "advanced-I.jpg",
+      "severity": {
+        "level": "SEV-2",
+        "impact": "SEV-2",
+        "reason": "merchant M-1007 page while the aggregate is healthy; 1468 503 UO rejections payments-api→ledger-service in 5 min (population unknown, not added)",
+        "provisional": false
+      },
+      "ui_has_NaN_or_undefined": false,
+      "no_data_firing": false,
+      "gaps": 1,
+      "latency_valid": true,
+      "triggers": [
+        "merchant:page",
+        "dependency:watch"
+      ]
+    },
+    {
+      "dataset": "advanced/J",
+      "view": "R8 72 h evaluator",
+      "file": "advanced-J.jpg",
+      "severity": {
+        "level": "SEV-2",
+        "impact": "SEV-2",
+        "reason": "merchant M-1007 page while the aggregate is healthy",
+        "provisional": false
+      },
+      "ui_has_NaN_or_undefined": false,
+      "no_data_firing": false,
+      "gaps": 1,
+      "latency_valid": true,
+      "triggers": [
+        "merchant:page"
+      ]
+    },
+    {
+      "dataset": "advanced/K",
+      "view": "R8 72 h evaluator",
+      "file": "advanced-K.jpg",
+      "severity": {
+        "level": "SEV-2",
+        "impact": "SEV-2",
+        "reason": "merchant M-1007 page while the aggregate is healthy; 988 503 - rejections payments-api→ledger-service in 5 min (population unknown, not added)",
+        "provisional": false
+      },
+      "ui_has_NaN_or_undefined": false,
+      "no_data_firing": false,
+      "gaps": 1,
+      "latency_valid": true,
+      "triggers": [
+        "merchant:page",
+        "dependency:watch"
+      ]
+    },
+    {
+      "dataset": "advanced/L",
+      "view": "R8 72 h evaluator",
+      "file": "advanced-L.jpg",
+      "severity": {
+        "level": "SEV-2",
+        "impact": "SEV-2",
+        "reason": "latency-only watch (availability none); merchant M-1007 page while the aggregate is healthy; 1317 503 - rejections payments-api→ledger-service in 5 min (population unknown, not added)",
+        "provisional": false
+      },
+      "ui_has_NaN_or_undefined": false,
+      "no_data_firing": false,
+      "gaps": 1,
+      "latency_valid": true,
+      "triggers": [
+        "latency:watch",
+        "merchant:page",
+        "dependency:watch"
+      ]
+    },
+    {
+      "dataset": "advanced/M",
+      "view": "R8 72 h evaluator",
+      "file": "advanced-M.jpg",
+      "severity": {
+        "level": "SEV-2",
+        "impact": "SEV-2",
+        "reason": "merchant M-1007 page while the aggregate is healthy; 1649 503 - rejections payments-api→ledger-service in 5 min (population unknown, not added)",
+        "provisional": false
+      },
+      "ui_has_NaN_or_undefined": false,
+      "no_data_firing": false,
+      "gaps": 1,
+      "latency_valid": true,
+      "triggers": [
+        "merchant:page",
+        "dependency:watch"
+      ]
+    },
+    {
+      "dataset": "advanced/N",
+      "view": "R8 72 h evaluator",
+      "file": "advanced-N.jpg",
+      "severity": {
+        "level": "SEV-2",
+        "impact": "SEV-2",
+        "reason": "latency-only watch (availability none); merchant M-1007 page while the aggregate is healthy",
+        "provisional": false
+      },
+      "ui_has_NaN_or_undefined": false,
+      "no_data_firing": false,
+      "gaps": 1,
+      "latency_valid": true,
+      "triggers": [
+        "latency:watch",
+        "merchant:page"
+      ]
+    },
+    {
+      "dataset": "advanced/O",
+      "view": "R8 72 h evaluator",
+      "file": "advanced-O.jpg",
+      "severity": {
+        "level": "SEV-2",
+        "impact": "SEV-2",
+        "reason": "merchant M-1007 page while the aggregate is healthy; 2435 503 UO rejections payments-api→ledger-service in 5 min (population unknown, not added)",
+        "provisional": false
+      },
+      "ui_has_NaN_or_undefined": false,
+      "no_data_firing": false,
+      "gaps": 1,
+      "latency_valid": true,
+      "triggers": [
+        "merchant:page",
+        "dependency:watch"
+      ]
+    },
+    {
+      "dataset": "advanced/P",
+      "view": "R8 72 h evaluator",
+      "file": "advanced-P.jpg",
+      "severity": {
+        "level": "SEV-2",
+        "impact": "SEV-2",
+        "reason": "merchant M-1007 page while the aggregate is healthy; 1138 503 UO rejections payments-api→ledger-service in 5 min (population unknown, not added)",
+        "provisional": false
+      },
+      "ui_has_NaN_or_undefined": false,
+      "no_data_firing": false,
+      "gaps": 1,
+      "latency_valid": true,
+      "triggers": [
+        "merchant:page",
+        "dependency:watch"
+      ]
+    },
+    {
+      "dataset": "advanced/Q",
+      "view": "R8 72 h evaluator",
+      "file": "advanced-Q.jpg",
+      "severity": {
+        "level": "SEV-2",
+        "impact": "SEV-2",
+        "reason": "merchant M-1007 page while the aggregate is healthy; 1477 503 UO rejections payments-api→ledger-service in 5 min (population unknown, not added)",
+        "provisional": false
+      },
+      "ui_has_NaN_or_undefined": false,
+      "no_data_firing": false,
+      "gaps": 1,
+      "latency_valid": true,
+      "triggers": [
+        "merchant:page",
+        "dependency:watch"
+      ]
+    }
+  ],
+  "phone_400px": {
+    "home": {
+      "scrollWidth": 400,
+      "innerWidth": 400,
+      "overflow": false,
+      "unlabelled": 0
+    },
+    "incidents": {
+      "scrollWidth": 400,
+      "innerWidth": 400,
+      "overflow": false,
+      "unlabelled": 0
+    },
+    "overview": {
+      "scrollWidth": 400,
+      "innerWidth": 400,
+      "overflow": false,
+      "unlabelled": 0
+    },
+    "agent": {
+      "scrollWidth": 400,
+      "innerWidth": 400,
+      "overflow": false,
+      "unlabelled": 0
+    },
+    "platform": {
+      "scrollWidth": 400,
+      "innerWidth": 400,
+      "overflow": false,
+      "unlabelled": 0
+    },
+    "learn": {
+      "scrollWidth": 400,
+      "innerWidth": 400,
+      "overflow": false,
+      "unlabelled": 0
+    },
+    "slo": {
+      "scrollWidth": 400,
+      "innerWidth": 400,
+      "overflow": false,
+      "unlabelled": 0
+    }
+  }
+}

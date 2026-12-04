@@ -44,6 +44,7 @@ export const ROLES: Record<Role, { name: string; user: string; mission: string; 
 export type Session = {
   role: Role; lang: Lang; identity: Record<string, string>;
   can: (c: Cap) => boolean; why: (c: Cap) => string; t: (en: string) => string;
+  setRole?: (r: Role) => void; // demo only: lets a locked control offer "switch to the role that can do this"
 };
 
 export function makeSession(role: Role, lang: Lang): Session {

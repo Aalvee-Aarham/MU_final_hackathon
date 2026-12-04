@@ -1,0 +1,80 @@
+{
+  "dataset": "corrected/G",
+  "started_at": "2026-12-04T15:04:21.200Z",
+  "steps": [
+    {
+      "step": "PLANNING",
+      "file": "01-planning.jpg"
+    },
+    {
+      "step": "PLANNING",
+      "file": "02-planning.jpg"
+    },
+    {
+      "step": "EXECUTING",
+      "file": "03-executing.jpg"
+    },
+    {
+      "step": "EXECUTING",
+      "file": "04-executing.jpg"
+    },
+    {
+      "step": "VERIFYING",
+      "file": "05-verifying.jpg"
+    },
+    {
+      "step": "RESOLVED",
+      "file": "06-resolved.jpg"
+    },
+    {
+      "step": "final",
+      "file": "07-final-resolved.jpg"
+    },
+    {
+      "step": "phone-400px",
+      "file": "08-phone-400px.jpg"
+    }
+  ],
+  "notes": [
+    "resumed the incident of an earlier UI run (REUSE=1): no new model call",
+    "guard refused the out-of-band rung; took the offered rung open_revert_pr from the UI"
+  ],
+  "via": "real UI (headless Chrome), role switched per step",
+  "incident_id": "INC-a6a5928e",
+  "took_offer": "open_revert_pr",
+  "final": "RESOLVED",
+  "lifecycle": [
+    "DETECTED",
+    "ATTRIBUTING",
+    "NEEDS_REVIEW",
+    "ATTRIBUTING",
+    "ATTRIBUTED",
+    "PLANNING",
+    "EXECUTING",
+    "VERIFYING",
+    "RESOLVED"
+  ],
+  "confirmed_cause": {
+    "target": "DestinationRule/ledger-service",
+    "mechanism": "http1_pool_overflow"
+  },
+  "plan_rung": "open_revert_pr",
+  "plan_result": "ALLOWED",
+  "verification": {
+    "cause_removed": true,
+    "symptom_resolved": true,
+    "hold": true,
+    "provenance": "simulated"
+  },
+  "closure": {
+    "actor": "alice.sre",
+    "role": "sre"
+  },
+  "severity": "SEV-1",
+  "phone_400px": {
+    "scrollWidth": 400,
+    "innerWidth": 400,
+    "overflow": false
+  },
+  "finished_at": "2026-12-04T15:04:59.587Z"
+}

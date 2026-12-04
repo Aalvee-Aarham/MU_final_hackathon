@@ -1,0 +1,70 @@
+{
+  "dataset": "advanced/variants/gitops-revert-conflict",
+  "started_at": "2026-12-04T15:12:16.639Z",
+  "steps": [
+    {
+      "step": "PLANNING",
+      "file": "01-planning.jpg"
+    },
+    {
+      "step": "AWAITING_APPROVAL",
+      "file": "02-awaiting_approval.jpg"
+    },
+    {
+      "step": "AWAITING_APPROVAL",
+      "file": "03-awaiting_approval.jpg"
+    },
+    {
+      "step": "EXECUTING",
+      "file": "04-executing.jpg"
+    },
+    {
+      "step": "EXECUTING",
+      "file": "05-executing.jpg"
+    },
+    {
+      "step": "EXECUTING",
+      "file": "06-executing.jpg"
+    },
+    {
+      "step": "final",
+      "file": "08-final-executing.jpg"
+    },
+    {
+      "step": "phone-400px",
+      "file": "09-phone-400px.jpg"
+    }
+  ],
+  "notes": [
+    "resumed the incident of an earlier UI run (REUSE=1): no new model call",
+    "guard refused the out-of-band rung; took the offered rung open_revert_pr from the UI",
+    "INVALID_TRANSITION: the PR for INC-3ad0540e:p2:open_revert_pr was already approved A PR review is recorded once."
+  ],
+  "via": "real UI (headless Chrome), role switched per step",
+  "incident_id": "INC-3ad0540e",
+  "took_offer": "open_revert_pr",
+  "final": "BLOCKED_BY_API",
+  "lifecycle": [
+    "DETECTED",
+    "ATTRIBUTING",
+    "ATTRIBUTED",
+    "PLANNING",
+    "AWAITING_APPROVAL",
+    "EXECUTING"
+  ],
+  "confirmed_cause": {
+    "target": "DestinationRule/ledger-service",
+    "mechanism": "http1_pool_overflow"
+  },
+  "plan_rung": "open_revert_pr",
+  "plan_result": "AWAITING_APPROVAL",
+  "verification": null,
+  "closure": null,
+  "severity": "SEV-2",
+  "phone_400px": {
+    "scrollWidth": 400,
+    "innerWidth": 400,
+    "overflow": false
+  },
+  "finished_at": "2026-12-04T15:13:11.837Z"
+}

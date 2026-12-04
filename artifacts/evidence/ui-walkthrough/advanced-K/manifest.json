@@ -1,0 +1,50 @@
+{
+  "dataset": "advanced/K",
+  "started_at": "2026-12-04T15:06:54.326Z",
+  "steps": [
+    {
+      "step": "ESCALATED",
+      "file": "01-escalated.jpg"
+    },
+    {
+      "step": "final",
+      "file": "02-final-escalated.jpg"
+    },
+    {
+      "step": "phone-400px",
+      "file": "03-phone-400px.jpg"
+    }
+  ],
+  "notes": [
+    "resumed the incident of an earlier UI run (REUSE=1): no new model call",
+    "escalated to humans: plan rung is escalate"
+  ],
+  "via": "real UI (headless Chrome), role switched per step",
+  "incident_id": "INC-98e5ed1c",
+  "final": "ESCALATED",
+  "lifecycle": [
+    "DETECTED",
+    "ATTRIBUTING",
+    "NEEDS_REVIEW",
+    "ATTRIBUTING",
+    "ATTRIBUTED",
+    "PLANNING",
+    "EXECUTING",
+    "ESCALATED"
+  ],
+  "confirmed_cause": {
+    "target": "FeatureFlag/ledger.strict-idempotency",
+    "mechanism": "upstream_error"
+  },
+  "plan_rung": "escalate",
+  "plan_result": "ALLOWED",
+  "verification": null,
+  "closure": null,
+  "severity": "SEV-2",
+  "phone_400px": {
+    "scrollWidth": 400,
+    "innerWidth": 400,
+    "overflow": false
+  },
+  "finished_at": "2026-12-04T15:07:04.566Z"
+}

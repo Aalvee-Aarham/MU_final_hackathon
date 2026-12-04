@@ -1,0 +1,60 @@
+{
+  "dataset": "corrected/H",
+  "started_at": "2026-12-04T16:38:01.177Z",
+  "steps": [
+    {
+      "step": "ESCALATED",
+      "file": "01-escalated.jpg"
+    },
+    {
+      "step": "PLANNING",
+      "file": "02-planning.jpg"
+    },
+    {
+      "step": "final",
+      "file": "03-final-planning.jpg"
+    },
+    {
+      "step": "phone-400px",
+      "file": "04-phone-400px.jpg"
+    }
+  ],
+  "notes": [
+    "resumed the incident of an earlier UI run (REUSE=1): no new model call",
+    "approval window expired (policy: on_timeout escalate); resumed planning from the UI",
+    "no state change for ~60 s in PLANNING: stopped here",
+    "CORRECTION (added 2026-12-04 by hand, from the incident history): the VERIFYING->ESCALATED step was a real verification_failed escalation ('recovery not verified: the restored configuration has no healthy upstream (UH); reverting again cannot help'), matching docs/06 H. The earlier driver resumed planning after it and labelled that as an approval expiry; that label was wrong and the driver now only resumes approval-timeout escalations."
+  ],
+  "via": "real UI (headless Chrome), role switched per step",
+  "incident_id": "INC-2466e546",
+  "resumed": true,
+  "final": "PLANNING",
+  "lifecycle": [
+    "DETECTED",
+    "ATTRIBUTING",
+    "NEEDS_REVIEW",
+    "ATTRIBUTING",
+    "ATTRIBUTED",
+    "PLANNING",
+    "AWAITING_APPROVAL",
+    "EXECUTING",
+    "VERIFYING",
+    "ESCALATED",
+    "PLANNING"
+  ],
+  "confirmed_cause": {
+    "target": "DestinationRule/ledger-service",
+    "mechanism": "config_capacity_limit"
+  },
+  "plan_rung": "roll_back",
+  "plan_result": "AWAITING_APPROVAL",
+  "verification": null,
+  "closure": null,
+  "severity": "SEV-1",
+  "phone_400px": {
+    "scrollWidth": 400,
+    "innerWidth": 400,
+    "overflow": false
+  },
+  "finished_at": "2026-12-04T16:38:44.033Z"
+}

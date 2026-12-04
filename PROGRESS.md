@@ -31,36 +31,45 @@ All statuses are NOT STARTED. This pack contains plans only. Integrator updates 
 | R16 | B/C | NOT STARTED | — | — | — |
 | R17 | C | IMPLEMENTED (in-process drills pass; LB drill BLOCKED) | branch `stream-3-durable-ops` | backend/tests/chaos/test_drills.py, artifacts/evidence/chaos-*/manifest.json | No PostgreSQL/Traefik on host: test_kill_api2 BLOCKED |
 
+UI walkthrough, 2026-12-04 (issue #4). Every row was driven through the real UI in headless Chrome by
+`tools/ui-walkthrough/walkthrough.cjs`, switching role per step. Each scenario's screenshots and `manifest.json` are in
+`artifacts/evidence/ui-walkthrough/<scenario>/`. Corrected A–H readings by default. Evidence-run setting: the hourly
+action quota was raised from 3 to 100 for these runs only, through a scratch `CHABAGAN_CONFIG` copy. The
+checked-in `config/policy.yaml` is unchanged; with it, the 4th execute in an hour is refused (`POLICY_REFUSED`), as
+designed. **Where the agent proposed a cause, the driver confirmed the top-ranked candidate without checking it
+against the docs/06 oracle.** Attribution correctness is tracked under Stream 2 (#5). R1/R3/R8 values:
+`artifacts/evidence/ui-walkthrough/_slo/manifest.json`.
+
 | Scenario | Status | Evidence / limitation |
 |---|---|---|
-| A | NOT STARTED | — |
-| B | NOT STARTED | — |
-| C | NOT STARTED | — |
-| D | NOT STARTED | — |
-| E | NOT STARTED | — |
-| F | NOT STARTED | — |
-| G | NOT STARTED | — |
-| H | NOT STARTED | — |
-| I | NOT STARTED | — |
-| J | NOT STARTED | — |
-| K | NOT STARTED | — |
-| L | NOT STARTED | — |
-| M | NOT STARTED | — |
-| N | NOT STARTED | — |
-| O | NOT STARTED | — |
-| P | NOT STARTED | — |
-| Q | NOT STARTED | — |
-| R | NOT STARTED | — |
-| latency-queueing | NOT STARTED | — |
-| stats-missing | NOT STARTED | — |
-| http2 | NOT STARTED | — |
-| ambient-waypoint | NOT STARTED | — |
-| outlier-partial | NOT STARTED | — |
-| outlier-full | NOT STARTED | — |
-| gitops-revert-conflict | NOT STARTED | — |
-| gitops-sync-window | NOT STARTED | — |
-| gitops-flux-slow | NOT STARTED | — |
-| authorship-ambiguity | NOT STARTED | — |
+| A | VERIFIED (UI end to end) | `ui-walkthrough/corrected-A/`: confirm → roll_back → platform approval (human recency + autonomy) → execute → verify → human close (RESOLVED). R1 14.2%, 142×, SEV-1 match docs/06 (`_slo/`). |
+| B | PARTIAL | `corrected-B/`: agent declined; operator entered the canary DestinationRule in the new **Correct the cause** form → roll_back → executed → `verification_failed`, back to planning. R1 0.0699%, 0.70× matches docs/06. Limitation: verification of the canary rollback fails (Stream 3, #6). |
+| C | PARTIAL | `corrected-C/`: EnvoyFilter local_rate_limit → roll_back → executed → `verification_failed`, back to planning. R1 0.5%, 5× matches. Limitation: verification (Stream 3). |
+| D | PARTIAL | `corrected-D/`: VirtualService retry_exhaustion → circuit_break → executed → `verification_failed`. R1 4%, 40×, 3 attempts per failure, 1.08× amplification match docs/06. Limitation: verification (Stream 3). |
+| E | PARTIAL | `corrected-E/`: agent declined; operator entered Pod `payments-api-7d9f8c6b5-x4k2p` / pod_crash in the form → **quarantine** planned, approved, executed; verification pending (no post-action samples). SEV-2, 0.04%, 0.4× match. |
+| F | VERIFIED (UI end to end) | `corrected-F/`: emergency + human-recency approval by platform → execute → verify → close (RESOLVED). |
+| G | VERIFIED (UI end to end) | `corrected-G/`: out-of-band roll_back REFUSED by self_heal_ownership → offered rung `open_revert_pr` → platform approves digest → PR saga (open, review, CI, merge, sync) → close (RESOLVED). |
+| H | VERIFIED (escalation path) | `corrected-H/`: agent declined; operator correction via the form → roll_back → executed → `verification_failed` → **ESCALATED**: "restored configuration has no healthy upstream (UH); reverting again cannot help", matching docs/06 H. The manifest records that the old driver then resumed planning (corrected note inside). |
+| I | PARTIAL | `advanced-I/`: confirm → roll_back → approval expired (escalated by policy) → resumed → re-proposed → approved → executed; verification pending: no post-action samples in Part II replays. Not checked here: fx-rates-cache decoy and the 30:00 recency edge (Stream 2/3 tests). |
+| J | PARTIAL | `advanced-J/`: same path as I; verification pending (no post-action samples). |
+| K | PARTIAL | `advanced-K/`: cause FeatureFlag `ledger.strict-idempotency`, rung `escalate` → ESCALATED (no fabricated Git commit). Four-source search not checked in the UI run. |
+| L | PARTIAL | `advanced-L/`: agent declined with no candidate (no invented config revision). The DB-dependency cause was not entered; a human can enter it with the form. |
+| M | PARTIAL | `advanced-M/`: executed; verification pending. The "cause removed but symptom persists" branch is not reached without post-action samples. |
+| N | PARTIAL | `advanced-N/`: agent declined. R8: aggregate availability `none` on all tiers, latency `watch`, merchant M-1007 `page` (hidden-by-aggregate trap, R8 text). |
+| O | PARTIAL | `advanced-O/`: one incident opened and executed; verification pending. Grouping of many alerts not inspected in the UI run. |
+| P | VERIFIED (abstain) | `advanced-P/`: agent abstained (NEEDS_REVIEW, no candidate, missing evidence listed); no automatic action. |
+| Q | PARTIAL | `advanced-Q/`: injection flagged panel shown on the Cause tab; executed; verification pending. |
+| R | PARTIAL | No replay dataset. Fault brain shown in the AI tab Decision Diff; chaos evidence in `artifacts/evidence/chaos-agent_runaway/`. |
+| latency-queueing | PARTIAL | `advanced-variants-latency-queueing/`: executed; verification pending. |
+| stats-missing | PARTIAL | `advanced-variants-stats-missing/`: executed; verification pending. |
+| http2 | PARTIAL | `advanced-variants-http2/`: http2_stream_limit → roll_back → executed; verification pending. |
+| ambient-waypoint | PARTIAL | `advanced-variants-ambient-waypoint/`: executed; verification pending. |
+| outlier-partial | PARTIAL | `advanced-variants-outlier-partial/`: outlier_partial_ejection → executed; verification pending. |
+| outlier-full | PARTIAL | `advanced-variants-outlier-full/`: outlier_full_ejection → executed; verification pending. |
+| gitops-revert-conflict | PARTIAL | `advanced-variants-gitops-revert-conflict/`: roll_back refused by self-heal → `open_revert_pr` → saga ran; verification pending. |
+| gitops-sync-window | VERIFIED (hold) | `advanced-variants-gitops-sync-window/`: execute refused `HOLD_ACTIVE`: deny sync window for argocd; plan HELD, no write. |
+| gitops-flux-slow | PARTIAL | `advanced-variants-gitops-flux-slow/`: executed; verification pending. |
+| authorship-ambiguity | PARTIAL | `advanced-variants-authorship-ambiguity/`: executed; verification pending. |
 
 ## Cross-cutting gates
 - [ ] Rulebook, AI-use permission and freeze confirmed by leader
@@ -189,3 +198,17 @@ Add timestamp, owner, task, branch/commit, test command and status, evidence fil
   - Live trace search (Tempo) returned a subset about 15 min after a replay once; reloading the dataset restored it (contract tests then 6/6).
   - Qwen on Groq fails Groq's own strict-JSON check on some contexts (G, L); the chain retries once, then `gpt-oss-120b` answers. The model's `intent` reading is labelled and never overrides a guard.
   - Not committed (repo rule: leave changes uncommitted). 39 pre-existing files still fail `ruff format --check`.
+
+### 2026-12-04 UTC — Issue #4 (Stream 1): operator UI, walkthrough evidence, R1/R3/R8 checks
+
+- **Correct the cause form** (`frontend/src/pages/Incident.tsx`, `CorrectCause`): on a declined or weak proposal, a human enters target kind/name, mechanism (from `policy.yaml`), optional field before/after, evidence IDs (picked from the incident's evidence) and ruled-out alternatives. It posts the existing `decision: "correct"` command; no backend contract change. Proven in the UI on B, E and H. E's corrected `pod_crash` cause yields a **quarantine** plan; H reaches **ESCALATED** after failed verification.
+- **UX:** locked controls offer a one-click switch to the role that can act (the API still re-checks the role); after **Run**, a banner tracks that run and opens its incident; a 3-step "Start here"; disabled buttons explain that they need a rationale; actions show "Sending… / Accepted"; the step card resets per lifecycle step; the kill switch asks for confirmation; **Re-propose plan** appears after an expired approval was resumed; no page scrolls horizontally at 400 px and every input has a label (`_slo/manifest.json`, `phone_400px`).
+- **Worker fairness fix (Stream 3 file, flagged on #6):** `claim_outbox` ordered by `id`, so verification retries that reschedule every few seconds starved newer execute jobs (B/E/H stuck in EXECUTING). It now orders by `available_at, id`. Regression test `test_outbox_claim_serves_the_longest_waiting_row_first` fails on the old order and passes now; the in-memory store mirrors it.
+- **R1/R3/R8 in the UI:** A–E error rate, burn, attempts per failure and load amplification match docs/06; I–Q show the 72 h evaluator with explicit unknown/no-data values (no `NaN`/`undefined` on any page). Evidence: `artifacts/evidence/ui-walkthrough/_slo/`. Existing tests cover R8 (`tests/unit/test_counters.py`, `tests/api/test_api.py::test_preview_counters_n`).
+- **Demo script:** `docs/DEMO-SCRIPT.md`.
+- **Commands and results:** `npx tsc --noEmit` clean, `npm run build` ok; `DATABASE_URL=…/ops_test uv run pytest -q` 425 passed, 7 skipped; `uv run ruff check .` clean.
+- **Known gaps found (owners):**
+  - Part II replays have no post-action samples, so verification stays pending and those incidents cannot be closed (Stream 3).
+  - B, C and D fail verification after their rollback (Stream 3).
+  - Part II causes in the walkthrough are the agent's top candidate, not oracle-checked (Stream 2).
+  - `scripts/demo-up.sh` with `API1_PORT=8011` produced an LB config pointing at 8001; a stale process on 8001 then took half the traffic. Fixed by hand in `runtime/lb/dynamic.yml` (Stream 3).
