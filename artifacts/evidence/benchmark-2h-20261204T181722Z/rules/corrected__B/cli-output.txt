@@ -1,0 +1,5 @@
+adapter=rules ai=False accepted=True fallback=False declined=False model_disagreed=False
+  #1 C1 c0ffe42 DestinationRule/ledger-service-canary [version v41->v42] mechanism=canary_failure fit=strong model_rank=1 supporting=['E11', 'E10', 'E4', 'E2', 'E3', 'E1']
+  intent=unclear (not read by a model (rules fallback))
+  step 1 attributor rules  propose_attribution  accepted=True layer=None tokens=0 0ms stop=None
+evidence: artifacts/evidence/attribute-rules-corrected-B-20261204T184047Z/manifest.json

@@ -1,0 +1,10 @@
+adapter=rules ai=False accepted=False fallback=True declined=False model_disagreed=False
+  #1 C5 7f0d2c4 DestinationRule/ledger-service [http2MaxRequests 1000->50, maxConnections 200->100] mechanism=http2_stream_limit fit=strong model_rank=1 supporting=['E2', 'E14', 'E22', 'E23', 'E24', 'E28']
+  ruled out C4 merchant-portal.dark-mode: no mechanism fit: FeatureFlag/merchant-portal.dark-mode acts on merchant-portal, which is not the failing callee ledger-
+  ruled out C3 configmap/payments-feature-config@2026-12-02T16:05:00+06:00: no effective change: no effective change (read-only verb, skipped sync or same value)
+  ruled out C2 5be0a19: no mechanism fit: Application/notification has no known owner on the failing edge
+  ruled out C1 11aa0c3: no mechanism fit: DestinationRule/fx-rates-cache is not the callee of any failing edge (ledger-service)
+  intent=unclear (not read by a model (rules fallback))
+  step 1 attributor llm    accepted=False layer=None tokens=unknown 519ms stop=adapter_unavailable
+  step 2 attributor rules  propose_attribution  accepted=True layer=None tokens=0 0ms stop=fallback
+evidence: artifacts/evidence/attribute-llm-variant-http2-20261204T190114Z/manifest.json

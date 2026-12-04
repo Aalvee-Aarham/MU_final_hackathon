@@ -1,0 +1,32 @@
+{
+  "model": "gemini-3.5-flash",
+  "reasoning_effort": "low",
+  "status": 200,
+  "latency_ms": 32809,
+  "response": {
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "message": {
+          "content": "ok",
+          "extra_content": {
+            "google": {
+              "thought_signature": "EpwDCpkDAVjVB3vLExyb3d0zSwQqujoGZSIVgeWPiOrQ+GIm0JAeKv8zG8lTmUksoJ4cde0BqS06r0ucFE+2IFiyJzlfyZ+qBJOXzZuDP1FqpvGI5G9s71EJO93XVpt8+bJ0+Pw//KZ5nX2GYKuWIX19I7RQBcrcoJdsNGTCiG6lQFgspE7HbL7s26htH2AhIsD0RW8jRcgPaJhq5CC5nVFD/jdvcddoxcNlQC6kko2E4xYL19GcGti0DhaMc6acKKDifx0makOsD5lk+/ouLjs+LXVwagf543MFkkXaKlBj6N7ERNDiLh1v/rBO71Ffb+FWA7pvQ3LFlTkT+fi4B6vXloFrGn+JpdRQCTlKYQQXc0HbwCHqrURZQi/lywhh6NCt60Ep8TR9Ty8oAssMspmst1tOr9mgPoP3Rz1g/gtTiE/aKKc8WiOD1JDEypT1tPnUcl6mwFQs+q9SoX5pcoCzquJzK6xjLWR0YtS9Ow60l/ntkL9gOPXtdngqwi/o0dcMlEqj2Hxh+R9KkiaJWDYZ/R31celTTOvyqWVu0g=="
+            }
+          },
+          "role": "assistant"
+        }
+      }
+    ],
+    "created": 1796409347,
+    "id": "4gcTa8qKOonf694PrcigmQI",
+    "model": "gemini-3.5-flash",
+    "object": "chat.completion",
+    "usage": {
+      "completion_tokens": 1,
+      "prompt_tokens": 8,
+      "total_tokens": 66
+    }
+  }
+}

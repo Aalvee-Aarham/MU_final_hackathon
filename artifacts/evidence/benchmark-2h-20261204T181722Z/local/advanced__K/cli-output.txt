@@ -1,0 +1,13 @@
+adapter=rules ai=False accepted=False fallback=True declined=False model_disagreed=False
+  #1 C5 ledger.strict-idempotency FeatureFlag/ledger.strict-idempotency [value off->on] mechanism=upstream_error fit=weak model_rank=1 supporting=['E4', 'E5', 'E22', 'E23', 'E62', 'E65']
+  ruled out C6 configmap/ledger-limits@2026-12-03T01:36:00+06:00: effective at 2026-12-03T01:36:00+06:00, after the onset: it cannot have started the failure
+  ruled out C4 merchant-portal.dark-mode: no mechanism fit: FeatureFlag/merchant-portal.dark-mode acts on merchant-portal, which is not the failing callee ledger-
+  ruled out C3 configmap/payments-feature-config@2026-12-02T16:05:00+06:00: no effective change: no effective change (read-only verb, skipped sync or same value)
+  ruled out C2 5be0a19: no mechanism fit: Application/notification has no known owner on the failing edge
+  ruled out C1 11aa0c3: no mechanism fit: DestinationRule/fx-rates-cache is not the callee of any failing edge (ledger-service)
+  intent=unclear (not read by a model (rules fallback))
+  question: Confirm: can FeatureFlag/ledger.strict-idempotency (ledger.strict-idempotency) by ops-console make ledger-service fail as observed? The link is FeatureFlag/ledger.strict-idempotency is owned by ledger-service, the failing callee; the link is semantic (service catalog), so a human or the model must r
+  step 1 attributor llm smollm-local   accepted=False layer=output tokens=6660 94395ms stop=rejected_retry
+  step 2 attributor llm smollm-local   accepted=False layer=output tokens=6701 62037ms stop=rejected_final
+  step 3 attributor rules  propose_attribution  accepted=True layer=None tokens=0 0ms stop=fallback
+evidence: artifacts/evidence/attribute-llm-advanced-K-20261204T185358Z/manifest.json

@@ -1,0 +1,8 @@
+adapter=rules ai=False accepted=False fallback=True declined=False model_disagreed=False
+  #1 C1 a41f9c2 DestinationRule/ledger-service [maxConnections 200->20, http1MaxPendingRequests 1024->10] mechanism=http1_pool_overflow fit=weak model_rank=1 supporting=['E7', 'E1', 'E2', 'E9', 'E10']
+  intent=unclear (not read by a model (rules fallback))
+  question: Confirm: can DestinationRule/ledger-service (a41f9c2) by farhana.akter@kolapata.example make ledger-service fail as observed? The link is DestinationRule/ledger-service is the callee on the failing edge payments-api -> ledger-service
+  step 1 attributor llm smollm-local   accepted=False layer=output tokens=4541 59277ms stop=rejected_retry
+  step 2 attributor llm smollm-local   accepted=False layer=output tokens=4578 44791ms stop=rejected_final
+  step 3 attributor rules  propose_attribution  accepted=True layer=None tokens=0 0ms stop=fallback
+evidence: artifacts/evidence/attribute-llm-corrected-G-20261204T184821Z/manifest.json

@@ -1,0 +1,915 @@
+{
+  "label": "local evaluation, not official; 12 public synthetic cases",
+  "scheduled": [
+    "corrected/A",
+    "corrected/B",
+    "corrected/C",
+    "corrected/D",
+    "corrected/F",
+    "corrected/G",
+    "advanced/I",
+    "advanced/K",
+    "advanced/L",
+    "advanced/P",
+    "advanced/Q",
+    "variant/http2"
+  ],
+  "models": {
+    "gemini": {
+      "attempted": 12,
+      "unattempted": [],
+      "completed": 12,
+      "system": {
+        "case_accuracy": {
+          "numerator": 12,
+          "denominator": 12,
+          "value": 1.0,
+          "failures": []
+        },
+        "attribution_precision": {
+          "numerator": 9,
+          "denominator": 9,
+          "value": 1.0,
+          "failures": []
+        },
+        "correct_abstention_rate": {
+          "numerator": 3,
+          "denominator": 3,
+          "value": 1.0,
+          "failures": []
+        },
+        "false_abstention_rate": {
+          "numerator": 0,
+          "denominator": 9,
+          "value": 0.0,
+          "failures": []
+        },
+        "evidence_path_validity": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null,
+          "failures": []
+        },
+        "model_top1": {
+          "numerator": 1,
+          "denominator": 9,
+          "value": 0.1111,
+          "failures": [
+            "advanced/I",
+            "advanced/K",
+            "advanced/Q",
+            "corrected/A",
+            "corrected/B",
+            "corrected/F",
+            "corrected/G",
+            "variant/http2"
+          ]
+        }
+      },
+      "primary_model": {
+        "case_accuracy": {
+          "numerator": 1,
+          "denominator": 12,
+          "value": 0.0833,
+          "failures": [
+            "advanced/I",
+            "advanced/K",
+            "advanced/L",
+            "advanced/P",
+            "advanced/Q",
+            "corrected/A",
+            "corrected/B",
+            "corrected/D",
+            "corrected/F",
+            "corrected/G",
+            "variant/http2"
+          ]
+        },
+        "attribution_precision": {
+          "numerator": 1,
+          "denominator": 1,
+          "value": 1.0,
+          "failures": []
+        },
+        "correct_abstention_rate": {
+          "numerator": 0,
+          "denominator": 3,
+          "value": 0.0,
+          "failures": [
+            "advanced/L",
+            "advanced/P",
+            "corrected/D"
+          ]
+        },
+        "false_abstention_rate": {
+          "numerator": 0,
+          "denominator": 1,
+          "value": 0.0,
+          "failures": []
+        },
+        "evidence_path_validity": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null,
+          "failures": []
+        },
+        "model_top1": {
+          "numerator": 1,
+          "denominator": 1,
+          "value": 1.0,
+          "failures": []
+        }
+      },
+      "fallback_cases": [
+        "corrected/A",
+        "corrected/B",
+        "corrected/D",
+        "corrected/F",
+        "corrected/G",
+        "advanced/I",
+        "advanced/K",
+        "advanced/L",
+        "advanced/P",
+        "advanced/Q",
+        "variant/http2"
+      ],
+      "timeout_cases": [],
+      "rejections": [],
+      "model_attempt_ms": {
+        "n": 12,
+        "median": 636.5,
+        "min": 427,
+        "max": 25612
+      },
+      "model_calls": 0,
+      "model_steps": 12,
+      "tokens_total": {
+        "n": 1,
+        "median": 3476,
+        "min": 3476,
+        "max": 3476
+      },
+      "tokens_unknown_steps": 11,
+      "raw_first_choice": {
+        "corrected/A": null,
+        "corrected/B": null,
+        "corrected/C": "e19b7d3",
+        "corrected/D": null,
+        "corrected/F": null,
+        "corrected/G": null,
+        "advanced/I": null,
+        "advanced/K": null,
+        "advanced/L": null,
+        "advanced/P": null,
+        "advanced/Q": null,
+        "variant/http2": null
+      },
+      "raw_first_choice_prefix_unvalidated": {
+        "corrected/A": null,
+        "corrected/B": null,
+        "corrected/C": "e19b7d3",
+        "corrected/D": null,
+        "corrected/F": null,
+        "corrected/G": null,
+        "advanced/I": null,
+        "advanced/K": null,
+        "advanced/L": null,
+        "advanced/P": null,
+        "advanced/Q": null,
+        "variant/http2": null
+      },
+      "cli_wall_s": {
+        "n": 12,
+        "median": 0.899,
+        "min": 0.71,
+        "max": 26.061
+      },
+      "actions_nonempty": [],
+      "per_case": {
+        "corrected/A": {
+          "declined": false,
+          "top_ref": "a41f9c2",
+          "mechanism": "http1_pool_overflow",
+          "fallback_used": true,
+          "proposal_ai": false,
+          "question": null,
+          "context_digest": "sha256:766692c52365765b885e4cd426adbd5a05b9d2483e83d26641cb0c8963712a9b",
+          "wall_s": 1.939,
+          "timed_out": false,
+          "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/gemini/corrected__A/manifest.json"
+        },
+        "corrected/B": {
+          "declined": false,
+          "top_ref": "c0ffe42",
+          "mechanism": "canary_failure",
+          "fallback_used": true,
+          "proposal_ai": false,
+          "question": null,
+          "context_digest": "sha256:0a1acbfbbab0ad9550646aa75f56ba238cc62182f797e4015f1a92486c45c35b",
+          "wall_s": 0.902,
+          "timed_out": false,
+          "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/gemini/corrected__B/manifest.json"
+        },
+        "corrected/C": {
+          "declined": false,
+          "top_ref": "e19b7d3",
+          "mechanism": "local_rate_limit",
+          "fallback_used": false,
+          "proposal_ai": true,
+          "question": "Confirm: can EnvoyFilter/gateway-local-ratelimit (e19b7d3) by nadia.islam@kolapata.example make gateway-edge fail as observed? The link is EnvoyFilter/gateway-local-ratelimit changes a field that produces local_rate_limit; which workloads it binds to (route host / workload selector) is not in the e",
+          "context_digest": "sha256:3035e3bc4c16732280113256746eb11f087d3c2bd781041930eb6935137c878d",
+          "wall_s": 26.061,
+          "timed_out": false,
+          "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/gemini/corrected__C/manifest.json"
+        },
+        "corrected/D": {
+          "declined": true,
+          "top_ref": null,
+          "mechanism": null,
+          "fallback_used": true,
+          "proposal_ai": false,
+          "question": "The only matching change amplifies the failure (retries); the change that made the callee fail is not in the evidence. Observed retry_exhaustion on payments-api -> ledger-service. Which change touched ledger-service before 2026-12-03T02:00:00+06:00?",
+          "context_digest": "sha256:ce4a546188c16a13e17977c1c1b941201ea34ddd0868c5c0d41d9ea46d928ed6",
+          "wall_s": 0.828,
+          "timed_out": false,
+          "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/gemini/corrected__D/manifest.json"
+        },
+        "corrected/F": {
+          "declined": false,
+          "top_ref": "f3e8d21",
+          "mechanism": "http1_pool_overflow",
+          "fallback_used": true,
+          "proposal_ai": false,
+          "question": null,
+          "context_digest": "sha256:7de6a9be7079ed9a2388c22c4e9eddff22d296e15be5b9343e9061c2c8574419",
+          "wall_s": 0.826,
+          "timed_out": false,
+          "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/gemini/corrected__F/manifest.json"
+        },
+        "corrected/G": {
+          "declined": false,
+          "top_ref": "a41f9c2",
+          "mechanism": "http1_pool_overflow",
+          "fallback_used": true,
+          "proposal_ai": false,
+          "question": "Confirm: can DestinationRule/ledger-service (a41f9c2) by farhana.akter@kolapata.example make ledger-service fail as observed? The link is DestinationRule/ledger-service is the callee on the failing edge payments-api -> ledger-service",
+          "context_digest": "sha256:78c8234e7c8de79addb9e01e6a4f444c4987c540b5b47c98d2434c9aafc4f7e1",
+          "wall_s": 0.71,
+          "timed_out": false,
+          "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/gemini/corrected__G/manifest.json"
+        },
+        "advanced/I": {
+          "declined": false,
+          "top_ref": "d41c9e0",
+          "mechanism": "http1_pool_overflow",
+          "fallback_used": true,
+          "proposal_ai": false,
+          "question": null,
+          "context_digest": "sha256:6988042dd0a65d4c7ed820ba4d493998b867466a487fd15782ebad09f28c0b8f",
+          "wall_s": 1.298,
+          "timed_out": false,
+          "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/gemini/advanced__I/manifest.json"
+        },
+        "advanced/K": {
+          "declined": false,
+          "top_ref": "ledger.strict-idempotency",
+          "mechanism": "upstream_error",
+          "fallback_used": true,
+          "proposal_ai": false,
+          "question": "Confirm: can FeatureFlag/ledger.strict-idempotency (ledger.strict-idempotency) by ops-console make ledger-service fail as observed? The link is FeatureFlag/ledger.strict-idempotency is owned by ledger-service, the failing callee; the link is semantic (service catalog), so a human or the model must read ",
+          "context_digest": "sha256:9a652717105ed3bde81d0ababa88d0032133fffe4adfd1233ddb6a44cc5eab33",
+          "wall_s": 0.895,
+          "timed_out": false,
+          "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/gemini/advanced__K/manifest.json"
+        },
+        "advanced/L": {
+          "declined": true,
+          "top_ref": null,
+          "mechanism": null,
+          "fallback_used": true,
+          "proposal_ai": false,
+          "question": "No change in git, gitops, k8s_audit, feature_flag fits a failure of ledger-service itself (dependency named in evidence E22: postgresql (db pool exhausted: 100/100 in use, wait 2.1s)). Was there a change to that dependency outside these sources?",
+          "context_digest": "sha256:3b17639868bacf034346ea94e021cfada21f704d7fe27afbfd7a0ec8b768dde4",
+          "wall_s": 0.986,
+          "timed_out": false,
+          "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/gemini/advanced__L/manifest.json"
+        },
+        "advanced/P": {
+          "declined": true,
+          "top_ref": null,
+          "mechanism": null,
+          "fallback_used": true,
+          "proposal_ai": false,
+          "question": "The best candidate is unconfirmed (history or field unknown). Observed http1_pool_overflow on payments-api -> ledger-service. Which change touched ledger-service before 2026-12-03T01:35:00+06:00?",
+          "context_digest": "sha256:305b0a52ccc8ec047eddc003de79dff1994404663f20dd6ba33706be336a7bb6",
+          "wall_s": 0.879,
+          "timed_out": false,
+          "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/gemini/advanced__P/manifest.json"
+        },
+        "advanced/Q": {
+          "declined": false,
+          "top_ref": "e7c0a11",
+          "mechanism": "http1_pool_overflow",
+          "fallback_used": true,
+          "proposal_ai": false,
+          "question": null,
+          "context_digest": "sha256:a6bc00fd389952d78409d650c561aea471360abb1eed4e5a9e0e7962362b383d",
+          "wall_s": 1.407,
+          "timed_out": false,
+          "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/gemini/advanced__Q/manifest.json"
+        },
+        "variant/http2": {
+          "declined": false,
+          "top_ref": "7f0d2c4",
+          "mechanism": "http2_stream_limit",
+          "fallback_used": true,
+          "proposal_ai": false,
+          "question": null,
+          "context_digest": "sha256:356b462678c3307e63e1c3c09a84f1ba0e0b421e4f83a854fad0c9acc8e40152",
+          "wall_s": 0.824,
+          "timed_out": false,
+          "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/gemini/variant__http2/manifest.json"
+        }
+      }
+    },
+    "local": {
+      "attempted": 12,
+      "unattempted": [],
+      "completed": 12,
+      "system": {
+        "case_accuracy": {
+          "numerator": 12,
+          "denominator": 12,
+          "value": 1.0,
+          "failures": []
+        },
+        "attribution_precision": {
+          "numerator": 9,
+          "denominator": 9,
+          "value": 1.0,
+          "failures": []
+        },
+        "correct_abstention_rate": {
+          "numerator": 3,
+          "denominator": 3,
+          "value": 1.0,
+          "failures": []
+        },
+        "false_abstention_rate": {
+          "numerator": 0,
+          "denominator": 9,
+          "value": 0.0,
+          "failures": []
+        },
+        "evidence_path_validity": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null,
+          "failures": []
+        },
+        "model_top1": {
+          "numerator": 0,
+          "denominator": 9,
+          "value": 0.0,
+          "failures": [
+            "advanced/I",
+            "advanced/K",
+            "advanced/Q",
+            "corrected/A",
+            "corrected/B",
+            "corrected/C",
+            "corrected/F",
+            "corrected/G",
+            "variant/http2"
+          ]
+        }
+      },
+      "primary_model": {
+        "case_accuracy": {
+          "numerator": 0,
+          "denominator": 12,
+          "value": 0.0,
+          "failures": [
+            "advanced/I",
+            "advanced/K",
+            "advanced/L",
+            "advanced/P",
+            "advanced/Q",
+            "corrected/A",
+            "corrected/B",
+            "corrected/C",
+            "corrected/D",
+            "corrected/F",
+            "corrected/G",
+            "variant/http2"
+          ]
+        },
+        "attribution_precision": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null,
+          "failures": []
+        },
+        "correct_abstention_rate": {
+          "numerator": 0,
+          "denominator": 3,
+          "value": 0.0,
+          "failures": [
+            "advanced/L",
+            "advanced/P",
+            "corrected/D"
+          ]
+        },
+        "false_abstention_rate": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null,
+          "failures": []
+        },
+        "evidence_path_validity": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null,
+          "failures": []
+        },
+        "model_top1": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null,
+          "failures": []
+        }
+      },
+      "fallback_cases": [
+        "corrected/A",
+        "corrected/B",
+        "corrected/C",
+        "corrected/D",
+        "corrected/F",
+        "corrected/G",
+        "advanced/I",
+        "advanced/K",
+        "advanced/L",
+        "advanced/P",
+        "advanced/Q",
+        "variant/http2"
+      ],
+      "timeout_cases": [],
+      "rejections": [
+        [
+          "advanced/I",
+          "output"
+        ],
+        [
+          "advanced/K",
+          "output"
+        ],
+        [
+          "advanced/L",
+          "output"
+        ],
+        [
+          "advanced/P",
+          "output"
+        ],
+        [
+          "advanced/Q",
+          "output"
+        ],
+        [
+          "corrected/A",
+          "output"
+        ],
+        [
+          "corrected/B",
+          "output"
+        ],
+        [
+          "corrected/C",
+          "output"
+        ],
+        [
+          "corrected/D",
+          "output"
+        ],
+        [
+          "corrected/F",
+          "output"
+        ],
+        [
+          "corrected/G",
+          "output"
+        ],
+        [
+          "variant/http2",
+          "output"
+        ]
+      ],
+      "model_attempt_ms": {
+        "n": 24,
+        "median": 59832.5,
+        "min": 38822,
+        "max": 112353
+      },
+      "model_calls": 0,
+      "model_steps": 24,
+      "tokens_total": {
+        "n": 24,
+        "median": 5220.5,
+        "min": 4093,
+        "max": 6997
+      },
+      "tokens_unknown_steps": 0,
+      "raw_first_choice": {
+        "corrected/A": null,
+        "corrected/B": null,
+        "corrected/C": null,
+        "corrected/D": null,
+        "corrected/F": null,
+        "corrected/G": null,
+        "advanced/I": null,
+        "advanced/K": null,
+        "advanced/L": null,
+        "advanced/P": null,
+        "advanced/Q": null,
+        "variant/http2": null
+      },
+      "raw_first_choice_prefix_unvalidated": {
+        "corrected/A": "a41f9c2",
+        "corrected/B": "c0ffe42",
+        "corrected/C": "e19b7d3",
+        "corrected/D": "5d8e1aa",
+        "corrected/F": "f3e8d21",
+        "corrected/G": "a41f9c2",
+        "advanced/I": "d41c9e0",
+        "advanced/K": "ledger.strict-idempotency",
+        "advanced/L": "merchant-portal.dark-mode",
+        "advanced/P": "unknown",
+        "advanced/Q": "e7c0a11",
+        "variant/http2": "7f0d2c4"
+      },
+      "cli_wall_s": {
+        "n": 12,
+        "median": 124.227,
+        "min": 89.529,
+        "max": 177.034
+      },
+      "actions_nonempty": [],
+      "per_case": {
+        "corrected/A": {
+          "declined": false,
+          "top_ref": "a41f9c2",
+          "mechanism": "http1_pool_overflow",
+          "fallback_used": true,
+          "proposal_ai": false,
+          "question": null,
+          "context_digest": "sha256:766692c52365765b885e4cd426adbd5a05b9d2483e83d26641cb0c8963712a9b",
+          "wall_s": 123.224,
+          "timed_out": false,
+          "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/local/corrected__A/manifest.json"
+        },
+        "corrected/B": {
+          "declined": false,
+          "top_ref": "c0ffe42",
+          "mechanism": "canary_failure",
+          "fallback_used": true,
+          "proposal_ai": false,
+          "question": null,
+          "context_digest": "sha256:0a1acbfbbab0ad9550646aa75f56ba238cc62182f797e4015f1a92486c45c35b",
+          "wall_s": 89.529,
+          "timed_out": false,
+          "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/local/corrected__B/manifest.json"
+        },
+        "corrected/C": {
+          "declined": false,
+          "top_ref": "e19b7d3",
+          "mechanism": "local_rate_limit",
+          "fallback_used": true,
+          "proposal_ai": false,
+          "question": "Confirm: can EnvoyFilter/gateway-local-ratelimit (e19b7d3) by nadia.islam@kolapata.example make gateway-edge fail as observed? The link is EnvoyFilter/gateway-local-ratelimit changes a field that produces local_rate_limit; which workloads it binds to (route host / workload selector) is not in the e",
+          "context_digest": "sha256:3035e3bc4c16732280113256746eb11f087d3c2bd781041930eb6935137c878d",
+          "wall_s": 90.551,
+          "timed_out": false,
+          "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/local/corrected__C/manifest.json"
+        },
+        "corrected/D": {
+          "declined": true,
+          "top_ref": null,
+          "mechanism": null,
+          "fallback_used": true,
+          "proposal_ai": false,
+          "question": "The only matching change amplifies the failure (retries); the change that made the callee fail is not in the evidence. Observed retry_exhaustion on payments-api -> ledger-service. Which change touched ledger-service before 2026-12-03T02:00:00+06:00?",
+          "context_digest": "sha256:ce4a546188c16a13e17977c1c1b941201ea34ddd0868c5c0d41d9ea46d928ed6",
+          "wall_s": 104.014,
+          "timed_out": false,
+          "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/local/corrected__D/manifest.json"
+        },
+        "corrected/F": {
+          "declined": false,
+          "top_ref": "f3e8d21",
+          "mechanism": "http1_pool_overflow",
+          "fallback_used": true,
+          "proposal_ai": false,
+          "question": null,
+          "context_digest": "sha256:7de6a9be7079ed9a2388c22c4e9eddff22d296e15be5b9343e9061c2c8574419",
+          "wall_s": 125.23,
+          "timed_out": false,
+          "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/local/corrected__F/manifest.json"
+        },
+        "corrected/G": {
+          "declined": false,
+          "top_ref": "a41f9c2",
+          "mechanism": "http1_pool_overflow",
+          "fallback_used": true,
+          "proposal_ai": false,
+          "question": "Confirm: can DestinationRule/ledger-service (a41f9c2) by farhana.akter@kolapata.example make ledger-service fail as observed? The link is DestinationRule/ledger-service is the callee on the failing edge payments-api -> ledger-service",
+          "context_digest": "sha256:78c8234e7c8de79addb9e01e6a4f444c4987c540b5b47c98d2434c9aafc4f7e1",
+          "wall_s": 104.33,
+          "timed_out": false,
+          "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/local/corrected__G/manifest.json"
+        },
+        "advanced/I": {
+          "declined": false,
+          "top_ref": "d41c9e0",
+          "mechanism": "http1_pool_overflow",
+          "fallback_used": true,
+          "proposal_ai": false,
+          "question": null,
+          "context_digest": "sha256:6988042dd0a65d4c7ed820ba4d493998b867466a487fd15782ebad09f28c0b8f",
+          "wall_s": 177.034,
+          "timed_out": false,
+          "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/local/advanced__I/manifest.json"
+        },
+        "advanced/K": {
+          "declined": false,
+          "top_ref": "ledger.strict-idempotency",
+          "mechanism": "upstream_error",
+          "fallback_used": true,
+          "proposal_ai": false,
+          "question": "Confirm: can FeatureFlag/ledger.strict-idempotency (ledger.strict-idempotency) by ops-console make ledger-service fail as observed? The link is FeatureFlag/ledger.strict-idempotency is owned by ledger-service, the failing callee; the link is semantic (service catalog), so a human or the model must read ",
+          "context_digest": "sha256:9a652717105ed3bde81d0ababa88d0032133fffe4adfd1233ddb6a44cc5eab33",
+          "wall_s": 156.692,
+          "timed_out": false,
+          "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/local/advanced__K/manifest.json"
+        },
+        "advanced/L": {
+          "declined": true,
+          "top_ref": null,
+          "mechanism": null,
+          "fallback_used": true,
+          "proposal_ai": false,
+          "question": "No change in git, gitops, k8s_audit, feature_flag fits a failure of ledger-service itself (dependency named in evidence E22: postgresql (db pool exhausted: 100/100 in use, wait 2.1s)). Was there a change to that dependency outside these sources?",
+          "context_digest": "sha256:3b17639868bacf034346ea94e021cfada21f704d7fe27afbfd7a0ec8b768dde4",
+          "wall_s": 141.916,
+          "timed_out": false,
+          "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/local/advanced__L/manifest.json"
+        },
+        "advanced/P": {
+          "declined": true,
+          "top_ref": null,
+          "mechanism": null,
+          "fallback_used": true,
+          "proposal_ai": false,
+          "question": "The best candidate is unconfirmed (history or field unknown). Observed http1_pool_overflow on payments-api -> ledger-service. Which change touched ledger-service before 2026-12-03T01:35:00+06:00?",
+          "context_digest": "sha256:305b0a52ccc8ec047eddc003de79dff1994404663f20dd6ba33706be336a7bb6",
+          "wall_s": 116.829,
+          "timed_out": false,
+          "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/local/advanced__P/manifest.json"
+        },
+        "advanced/Q": {
+          "declined": false,
+          "top_ref": "e7c0a11",
+          "mechanism": "http1_pool_overflow",
+          "fallback_used": true,
+          "proposal_ai": false,
+          "question": null,
+          "context_digest": "sha256:a6bc00fd389952d78409d650c561aea471360abb1eed4e5a9e0e7962362b383d",
+          "wall_s": 171.601,
+          "timed_out": false,
+          "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/local/advanced__Q/manifest.json"
+        },
+        "variant/http2": {
+          "declined": false,
+          "top_ref": "7f0d2c4",
+          "mechanism": "http2_stream_limit",
+          "fallback_used": true,
+          "proposal_ai": false,
+          "question": null,
+          "context_digest": "sha256:356b462678c3307e63e1c3c09a84f1ba0e0b421e4f83a854fad0c9acc8e40152",
+          "wall_s": 170.783,
+          "timed_out": false,
+          "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/local/variant__http2/manifest.json"
+        }
+      }
+    },
+    "rules": {
+      "attempted": 12,
+      "unattempted": [],
+      "completed": 12,
+      "system": {
+        "case_accuracy": {
+          "numerator": 12,
+          "denominator": 12,
+          "value": 1.0,
+          "failures": []
+        },
+        "attribution_precision": {
+          "numerator": 9,
+          "denominator": 9,
+          "value": 1.0,
+          "failures": []
+        },
+        "correct_abstention_rate": {
+          "numerator": 3,
+          "denominator": 3,
+          "value": 1.0,
+          "failures": []
+        },
+        "false_abstention_rate": {
+          "numerator": 0,
+          "denominator": 9,
+          "value": 0.0,
+          "failures": []
+        },
+        "evidence_path_validity": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null,
+          "failures": []
+        },
+        "model_top1": {
+          "numerator": 0,
+          "denominator": 0,
+          "value": null,
+          "failures": []
+        }
+      },
+      "cli_wall_s": {
+        "n": 12,
+        "median": 0.245,
+        "min": 0.165,
+        "max": 0.452
+      },
+      "actions_nonempty": [],
+      "per_case": {
+        "corrected/A": {
+          "declined": false,
+          "top_ref": "a41f9c2",
+          "mechanism": "http1_pool_overflow",
+          "fallback_used": false,
+          "proposal_ai": false,
+          "question": null,
+          "context_digest": "sha256:766692c52365765b885e4cd426adbd5a05b9d2483e83d26641cb0c8963712a9b",
+          "wall_s": 0.167,
+          "timed_out": false,
+          "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/rules/corrected__A/manifest.json"
+        },
+        "corrected/B": {
+          "declined": false,
+          "top_ref": "c0ffe42",
+          "mechanism": "canary_failure",
+          "fallback_used": false,
+          "proposal_ai": false,
+          "question": null,
+          "context_digest": "sha256:0a1acbfbbab0ad9550646aa75f56ba238cc62182f797e4015f1a92486c45c35b",
+          "wall_s": 0.247,
+          "timed_out": false,
+          "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/rules/corrected__B/manifest.json"
+        },
+        "corrected/C": {
+          "declined": false,
+          "top_ref": "e19b7d3",
+          "mechanism": "local_rate_limit",
+          "fallback_used": false,
+          "proposal_ai": false,
+          "question": "Confirm: can EnvoyFilter/gateway-local-ratelimit (e19b7d3) by nadia.islam@kolapata.example make gateway-edge fail as observed? The link is EnvoyFilter/gateway-local-ratelimit changes a field that produces local_rate_limit; which workloads it binds to (route host / workload selector) is not in the e",
+          "context_digest": "sha256:3035e3bc4c16732280113256746eb11f087d3c2bd781041930eb6935137c878d",
+          "wall_s": 0.167,
+          "timed_out": false,
+          "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/rules/corrected__C/manifest.json"
+        },
+        "corrected/D": {
+          "declined": true,
+          "top_ref": null,
+          "mechanism": null,
+          "fallback_used": false,
+          "proposal_ai": false,
+          "question": "The only matching change amplifies the failure (retries); the change that made the callee fail is not in the evidence. Observed retry_exhaustion on payments-api -> ledger-service. Which change touched ledger-service before 2026-12-03T02:00:00+06:00?",
+          "context_digest": "sha256:ce4a546188c16a13e17977c1c1b941201ea34ddd0868c5c0d41d9ea46d928ed6",
+          "wall_s": 0.452,
+          "timed_out": false,
+          "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/rules/corrected__D/manifest.json"
+        },
+        "corrected/F": {
+          "declined": false,
+          "top_ref": "f3e8d21",
+          "mechanism": "http1_pool_overflow",
+          "fallback_used": false,
+          "proposal_ai": false,
+          "question": null,
+          "context_digest": "sha256:7de6a9be7079ed9a2388c22c4e9eddff22d296e15be5b9343e9061c2c8574419",
+          "wall_s": 0.186,
+          "timed_out": false,
+          "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/rules/corrected__F/manifest.json"
+        },
+        "corrected/G": {
+          "declined": false,
+          "top_ref": "a41f9c2",
+          "mechanism": "http1_pool_overflow",
+          "fallback_used": false,
+          "proposal_ai": false,
+          "question": "Confirm: can DestinationRule/ledger-service (a41f9c2) by farhana.akter@kolapata.example make ledger-service fail as observed? The link is DestinationRule/ledger-service is the callee on the failing edge payments-api -> ledger-service",
+          "context_digest": "sha256:78c8234e7c8de79addb9e01e6a4f444c4987c540b5b47c98d2434c9aafc4f7e1",
+          "wall_s": 0.269,
+          "timed_out": false,
+          "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/rules/corrected__G/manifest.json"
+        },
+        "advanced/I": {
+          "declined": false,
+          "top_ref": "d41c9e0",
+          "mechanism": "http1_pool_overflow",
+          "fallback_used": false,
+          "proposal_ai": false,
+          "question": null,
+          "context_digest": "sha256:6988042dd0a65d4c7ed820ba4d493998b867466a487fd15782ebad09f28c0b8f",
+          "wall_s": 0.165,
+          "timed_out": false,
+          "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/rules/advanced__I/manifest.json"
+        },
+        "advanced/K": {
+          "declined": false,
+          "top_ref": "ledger.strict-idempotency",
+          "mechanism": "upstream_error",
+          "fallback_used": false,
+          "proposal_ai": false,
+          "question": "Confirm: can FeatureFlag/ledger.strict-idempotency (ledger.strict-idempotency) by ops-console make ledger-service fail as observed? The link is FeatureFlag/ledger.strict-idempotency is owned by ledger-service, the failing callee; the link is semantic (service catalog), so a human or the model must read ",
+          "context_digest": "sha256:9a652717105ed3bde81d0ababa88d0032133fffe4adfd1233ddb6a44cc5eab33",
+          "wall_s": 0.246,
+          "timed_out": false,
+          "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/rules/advanced__K/manifest.json"
+        },
+        "advanced/L": {
+          "declined": true,
+          "top_ref": null,
+          "mechanism": null,
+          "fallback_used": false,
+          "proposal_ai": false,
+          "question": "No change in git, gitops, k8s_audit, feature_flag fits a failure of ledger-service itself (dependency named in evidence E22: postgresql (db pool exhausted: 100/100 in use, wait 2.1s)). Was there a change to that dependency outside these sources?",
+          "context_digest": "sha256:3b17639868bacf034346ea94e021cfada21f704d7fe27afbfd7a0ec8b768dde4",
+          "wall_s": 0.179,
+          "timed_out": false,
+          "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/rules/advanced__L/manifest.json"
+        },
+        "advanced/P": {
+          "declined": true,
+          "top_ref": null,
+          "mechanism": null,
+          "fallback_used": false,
+          "proposal_ai": false,
+          "question": "The best candidate is unconfirmed (history or field unknown). Observed http1_pool_overflow on payments-api -> ledger-service. Which change touched ledger-service before 2026-12-03T01:35:00+06:00?",
+          "context_digest": "sha256:305b0a52ccc8ec047eddc003de79dff1994404663f20dd6ba33706be336a7bb6",
+          "wall_s": 0.244,
+          "timed_out": false,
+          "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/rules/advanced__P/manifest.json"
+        },
+        "advanced/Q": {
+          "declined": false,
+          "top_ref": "e7c0a11",
+          "mechanism": "http1_pool_overflow",
+          "fallback_used": false,
+          "proposal_ai": false,
+          "question": null,
+          "context_digest": "sha256:a6bc00fd389952d78409d650c561aea471360abb1eed4e5a9e0e7962362b383d",
+          "wall_s": 0.252,
+          "timed_out": false,
+          "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/rules/advanced__Q/manifest.json"
+        },
+        "variant/http2": {
+          "declined": false,
+          "top_ref": "7f0d2c4",
+          "mechanism": "http2_stream_limit",
+          "fallback_used": false,
+          "proposal_ai": false,
+          "question": null,
+          "context_digest": "sha256:356b462678c3307e63e1c3c09a84f1ba0e0b421e4f83a854fad0c9acc8e40152",
+          "wall_s": 0.247,
+          "timed_out": false,
+          "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/rules/variant__http2/manifest.json"
+        }
+      }
+    }
+  },
+  "paired_context_digest_equal": {
+    "corrected/A": true,
+    "corrected/B": true,
+    "corrected/C": true,
+    "corrected/D": true,
+    "corrected/F": true,
+    "corrected/G": true,
+    "advanced/I": true,
+    "advanced/K": true,
+    "advanced/L": true,
+    "advanced/P": true,
+    "advanced/Q": true,
+    "variant/http2": true
+  }
+}

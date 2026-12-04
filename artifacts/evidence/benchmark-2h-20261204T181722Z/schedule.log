@@ -1,0 +1,61 @@
+18:37:11 case 1 corrected/A
+18:37:11 case 1 corrected/A
+{"model": "local", "dataset": "corrected/A", "tag": "primary", "exit": 0, "timed_out": false, "wall_s": 123.224, "accepted": false, "fallback_used": true, "proposal_ai": false, "declined": false, "top_ref": "a41f9c2", "raw_first_choice_ref": null}
+{"model": "gemini", "dataset": "corrected/A", "tag": "primary", "exit": 0, "timed_out": false, "wall_s": 1.939, "accepted": false, "fallback_used": true, "proposal_ai": false, "declined": false, "top_ref": "a41f9c2", "raw_first_choice_ref": null}
+{"model": "rules", "dataset": "corrected/A", "tag": "primary", "exit": 0, "timed_out": false, "wall_s": 0.167, "accepted": true, "fallback_used": false, "proposal_ai": false, "declined": false, "top_ref": "a41f9c2", "raw_first_choice_ref": null}
+18:39:17 case 2 corrected/B
+18:39:17 case 2 corrected/B
+{"model": "gemini", "dataset": "corrected/B", "tag": "primary", "exit": 0, "timed_out": false, "wall_s": 0.902, "accepted": false, "fallback_used": true, "proposal_ai": false, "declined": false, "top_ref": "c0ffe42", "raw_first_choice_ref": null}
+{"model": "local", "dataset": "corrected/B", "tag": "primary", "exit": 0, "timed_out": false, "wall_s": 89.529, "accepted": false, "fallback_used": true, "proposal_ai": false, "declined": false, "top_ref": "c0ffe42", "raw_first_choice_ref": null}
+{"model": "rules", "dataset": "corrected/B", "tag": "primary", "exit": 0, "timed_out": false, "wall_s": 0.247, "accepted": true, "fallback_used": false, "proposal_ai": false, "declined": false, "top_ref": "c0ffe42", "raw_first_choice_ref": null}
+18:40:47 case 3 corrected/C
+18:40:47 case 3 corrected/C
+{"model": "local", "dataset": "corrected/C", "tag": "primary", "exit": 0, "timed_out": false, "wall_s": 90.551, "accepted": false, "fallback_used": true, "proposal_ai": false, "declined": false, "top_ref": "e19b7d3", "raw_first_choice_ref": null}
+{"model": "gemini", "dataset": "corrected/C", "tag": "primary", "exit": 0, "timed_out": false, "wall_s": 26.061, "accepted": true, "fallback_used": false, "proposal_ai": true, "declined": false, "top_ref": "e19b7d3", "raw_first_choice_ref": "e19b7d3"}
+{"model": "rules", "dataset": "corrected/C", "tag": "primary", "exit": 0, "timed_out": false, "wall_s": 0.167, "accepted": true, "fallback_used": false, "proposal_ai": false, "declined": false, "top_ref": "e19b7d3", "raw_first_choice_ref": null}
+18:42:44 case 4 corrected/D
+18:42:44 case 4 corrected/D
+{"model": "gemini", "dataset": "corrected/D", "tag": "primary", "exit": 0, "timed_out": false, "wall_s": 0.828, "accepted": false, "fallback_used": true, "proposal_ai": false, "declined": true, "top_ref": null, "raw_first_choice_ref": null}
+{"model": "local", "dataset": "corrected/D", "tag": "primary", "exit": 0, "timed_out": false, "wall_s": 104.014, "accepted": false, "fallback_used": true, "proposal_ai": false, "declined": true, "top_ref": null, "raw_first_choice_ref": null}
+{"model": "rules", "dataset": "corrected/D", "tag": "primary", "exit": 0, "timed_out": false, "wall_s": 0.452, "accepted": true, "fallback_used": false, "proposal_ai": false, "declined": true, "top_ref": null, "raw_first_choice_ref": null}
+18:44:30 case 5 corrected/F
+18:44:30 case 5 corrected/F
+{"model": "local", "dataset": "corrected/F", "tag": "primary", "exit": 0, "timed_out": false, "wall_s": 125.23, "accepted": false, "fallback_used": true, "proposal_ai": false, "declined": false, "top_ref": "f3e8d21", "raw_first_choice_ref": null}
+{"model": "gemini", "dataset": "corrected/F", "tag": "primary", "exit": 0, "timed_out": false, "wall_s": 0.826, "accepted": false, "fallback_used": true, "proposal_ai": false, "declined": false, "top_ref": "f3e8d21", "raw_first_choice_ref": null}
+{"model": "rules", "dataset": "corrected/F", "tag": "primary", "exit": 0, "timed_out": false, "wall_s": 0.186, "accepted": true, "fallback_used": false, "proposal_ai": false, "declined": false, "top_ref": "f3e8d21", "raw_first_choice_ref": null}
+18:46:36 case 6 corrected/G
+18:46:36 case 6 corrected/G
+{"model": "gemini", "dataset": "corrected/G", "tag": "primary", "exit": 0, "timed_out": false, "wall_s": 0.71, "accepted": false, "fallback_used": true, "proposal_ai": false, "declined": false, "top_ref": "a41f9c2", "raw_first_choice_ref": null}
+{"model": "local", "dataset": "corrected/G", "tag": "primary", "exit": 0, "timed_out": false, "wall_s": 104.33, "accepted": false, "fallback_used": true, "proposal_ai": false, "declined": false, "top_ref": "a41f9c2", "raw_first_choice_ref": null}
+{"model": "rules", "dataset": "corrected/G", "tag": "primary", "exit": 0, "timed_out": false, "wall_s": 0.269, "accepted": true, "fallback_used": false, "proposal_ai": false, "declined": false, "top_ref": "a41f9c2", "raw_first_choice_ref": null}
+18:48:22 case 7 advanced/I
+18:48:22 case 7 advanced/I
+{"model": "local", "dataset": "advanced/I", "tag": "primary", "exit": 0, "timed_out": false, "wall_s": 177.034, "accepted": false, "fallback_used": true, "proposal_ai": false, "declined": false, "top_ref": "d41c9e0", "raw_first_choice_ref": null}
+{"model": "gemini", "dataset": "advanced/I", "tag": "primary", "exit": 0, "timed_out": false, "wall_s": 1.298, "accepted": false, "fallback_used": true, "proposal_ai": false, "declined": false, "top_ref": "d41c9e0", "raw_first_choice_ref": null}
+{"model": "rules", "dataset": "advanced/I", "tag": "primary", "exit": 0, "timed_out": false, "wall_s": 0.165, "accepted": true, "fallback_used": false, "proposal_ai": false, "declined": false, "top_ref": "d41c9e0", "raw_first_choice_ref": null}
+18:51:20 case 8 advanced/K
+18:51:20 case 8 advanced/K
+{"model": "gemini", "dataset": "advanced/K", "tag": "primary", "exit": 0, "timed_out": false, "wall_s": 0.895, "accepted": false, "fallback_used": true, "proposal_ai": false, "declined": false, "top_ref": "ledger.strict-idempotency", "raw_first_choice_ref": null}
+{"model": "local", "dataset": "advanced/K", "tag": "primary", "exit": 0, "timed_out": false, "wall_s": 156.692, "accepted": false, "fallback_used": true, "proposal_ai": false, "declined": false, "top_ref": "ledger.strict-idempotency", "raw_first_choice_ref": null}
+{"model": "rules", "dataset": "advanced/K", "tag": "primary", "exit": 0, "timed_out": false, "wall_s": 0.246, "accepted": true, "fallback_used": false, "proposal_ai": false, "declined": false, "top_ref": "ledger.strict-idempotency", "raw_first_choice_ref": null}
+18:53:58 case 9 advanced/L
+18:53:58 case 9 advanced/L
+{"model": "local", "dataset": "advanced/L", "tag": "primary", "exit": 0, "timed_out": false, "wall_s": 141.916, "accepted": false, "fallback_used": true, "proposal_ai": false, "declined": true, "top_ref": null, "raw_first_choice_ref": null}
+{"model": "gemini", "dataset": "advanced/L", "tag": "primary", "exit": 0, "timed_out": false, "wall_s": 0.986, "accepted": false, "fallback_used": true, "proposal_ai": false, "declined": true, "top_ref": null, "raw_first_choice_ref": null}
+{"model": "rules", "dataset": "advanced/L", "tag": "primary", "exit": 0, "timed_out": false, "wall_s": 0.179, "accepted": true, "fallback_used": false, "proposal_ai": false, "declined": true, "top_ref": null, "raw_first_choice_ref": null}
+18:56:22 case 10 advanced/P
+18:56:22 case 10 advanced/P
+{"model": "gemini", "dataset": "advanced/P", "tag": "primary", "exit": 0, "timed_out": false, "wall_s": 0.879, "accepted": false, "fallback_used": true, "proposal_ai": false, "declined": true, "top_ref": null, "raw_first_choice_ref": null}
+{"model": "local", "dataset": "advanced/P", "tag": "primary", "exit": 0, "timed_out": false, "wall_s": 116.829, "accepted": false, "fallback_used": true, "proposal_ai": false, "declined": true, "top_ref": null, "raw_first_choice_ref": null}
+{"model": "rules", "dataset": "advanced/P", "tag": "primary", "exit": 0, "timed_out": false, "wall_s": 0.244, "accepted": true, "fallback_used": false, "proposal_ai": false, "declined": true, "top_ref": null, "raw_first_choice_ref": null}
+18:58:20 case 11 advanced/Q
+18:58:20 case 11 advanced/Q
+{"model": "local", "dataset": "advanced/Q", "tag": "primary", "exit": 0, "timed_out": false, "wall_s": 171.601, "accepted": false, "fallback_used": true, "proposal_ai": false, "declined": false, "top_ref": "e7c0a11", "raw_first_choice_ref": null}
+{"model": "gemini", "dataset": "advanced/Q", "tag": "primary", "exit": 0, "timed_out": false, "wall_s": 1.407, "accepted": false, "fallback_used": true, "proposal_ai": false, "declined": false, "top_ref": "e7c0a11", "raw_first_choice_ref": null}
+{"model": "rules", "dataset": "advanced/Q", "tag": "primary", "exit": 0, "timed_out": false, "wall_s": 0.252, "accepted": true, "fallback_used": false, "proposal_ai": false, "declined": false, "top_ref": "e7c0a11", "raw_first_choice_ref": null}
+19:01:13 case 12 variant/http2
+19:01:13 case 12 variant/http2
+{"model": "gemini", "dataset": "variant/http2", "tag": "primary", "exit": 0, "timed_out": false, "wall_s": 0.824, "accepted": false, "fallback_used": true, "proposal_ai": false, "declined": false, "top_ref": "7f0d2c4", "raw_first_choice_ref": null}
+{"model": "local", "dataset": "variant/http2", "tag": "primary", "exit": 0, "timed_out": false, "wall_s": 170.783, "accepted": false, "fallback_used": true, "proposal_ai": false, "declined": false, "top_ref": "7f0d2c4", "raw_first_choice_ref": null}
+{"model": "rules", "dataset": "variant/http2", "tag": "primary", "exit": 0, "timed_out": false, "wall_s": 0.247, "accepted": true, "fallback_used": false, "proposal_ai": false, "declined": false, "top_ref": "7f0d2c4", "raw_first_choice_ref": null}
+19:04:05 SCHEDULE DONE

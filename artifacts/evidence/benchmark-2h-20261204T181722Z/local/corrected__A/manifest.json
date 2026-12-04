@@ -1,0 +1,477 @@
+{
+  "command": "attribute",
+  "dataset": "corrected/A",
+  "adapter_requested": "llm",
+  "proposal": {
+    "candidates": [
+      {
+        "id": "C2",
+        "target": "DestinationRule/ledger-service",
+        "fields": [
+          {
+            "path": "trafficPolicy.connectionPool.tcp.maxConnections",
+            "before": "200",
+            "after": "20"
+          },
+          {
+            "path": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+            "before": "1024",
+            "after": "10"
+          }
+        ],
+        "change_ref": "a41f9c2",
+        "source": "git",
+        "effective_at": "2026-12-03T01:56:00+06:00",
+        "author": "farhana.akter@kolapata.example",
+        "merger": null,
+        "principal_kind": "human",
+        "mechanism": "http1_pool_overflow",
+        "fit": "strong",
+        "timing": "feasible",
+        "supporting": [
+          "E7",
+          "E4",
+          "E3",
+          "E9",
+          "E10",
+          "E14",
+          "E18",
+          "E19"
+        ],
+        "contradicting": [],
+        "model_supporting": [
+          "E7",
+          "E4",
+          "E3",
+          "E9",
+          "E10",
+          "E14",
+          "E18",
+          "E19"
+        ],
+        "model_rank": 1,
+        "model_mechanism": "http1_pool_overflow",
+        "change_evidence": [
+          "E18",
+          "E19"
+        ],
+        "reasons": [
+          "DestinationRule/ledger-service is the callee on the failing edge payments-api -> ledger-service"
+        ],
+        "field_fits": [
+          {
+            "path": "trafficPolicy.connectionPool.tcp.maxConnections",
+            "verdict": "fits",
+            "reason": "200->20 (decrease) produces http1_pool_overflow"
+          },
+          {
+            "path": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+            "verdict": "fits",
+            "reason": "1024->10 (decrease) produces http1_pool_overflow"
+          }
+        ]
+      }
+    ],
+    "claims": [
+      {
+        "text": "http1_pool_overflow on payments-api -> ledger-service (reporter=source): sidecar mode: the pool is per caller pod, so scaling the caller adds capacity; no rise of 5xx at reporter=destination for ledger-service: the callee did not fail the requests itself; the caller's proxy rejected them",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E7",
+          "E4",
+          "E3",
+          "E9",
+          "E10",
+          "E14"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      },
+      {
+        "candidate_id": "C2",
+        "evidence_ids": [
+          "E7",
+          "E4",
+          "E3",
+          "E9",
+          "E10",
+          "E14"
+        ],
+        "kind": "mechanism",
+        "text": "C2: DestinationRule/ledger-service is the callee on the failing edge payments-api -> ledger-service",
+        "source": "rules",
+        "vetoed": false
+      },
+      {
+        "candidate_id": "C1",
+        "evidence_ids": [
+          "E7",
+          "E4",
+          "E3"
+        ],
+        "kind": "ruled_out",
+        "text": "C1 ruled out: Mechanism Signature Check: 100->200 is an increase; only a decrease produces http1_pool_overflow",
+        "source": "rules",
+        "vetoed": false
+      }
+    ],
+    "ruled_out": [
+      {
+        "id": "C1",
+        "target": "DestinationRule/ledger-service",
+        "change_ref": "7c21e0b",
+        "reason": "Mechanism Signature Check: 100->200 is an increase; only a decrease produces http1_pool_overflow",
+        "model_reason": "C1 ruled out: Mechanism Signature Check: 100->200 is an increase; only a decrease produces http1_pool_overflow",
+        "evidence": [
+          "E17",
+          "E7",
+          "E4",
+          "E3"
+        ]
+      }
+    ],
+    "missing": [],
+    "question": null,
+    "declined": false,
+    "intent": {
+      "value": "unclear",
+      "label": "not read by a model (rules fallback)",
+      "adapter": "rules"
+    },
+    "vetoes": [],
+    "findings": [
+      {
+        "mechanism": "http1_pool_overflow",
+        "caller": "payments-api",
+        "callers": [
+          "payments-api"
+        ],
+        "callee": "ledger-service",
+        "reporter": "source",
+        "strength": "strong",
+        "supporting": [
+          "E7",
+          "E4",
+          "E3",
+          "E9",
+          "E10",
+          "E14"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "sidecar mode: the pool is per caller pod, so scaling the caller adds capacity",
+          "no rise of 5xx at reporter=destination for ledger-service: the callee did not fail the requests itself; the caller's proxy rejected them"
+        ],
+        "onset": null,
+        "subset": null,
+        "pod": null,
+        "invalid": []
+      }
+    ],
+    "sources_searched": {
+      "git": "found (3)",
+      "gitops": "unavailable: not part of the Part I fixture format",
+      "k8s_audit": "unavailable: not part of the Part I fixture format",
+      "feature_flag": "unavailable: not part of the Part I fixture format"
+    },
+    "injection_flagged": [],
+    "corrections_applied": [],
+    "adapter": "rules",
+    "ai": false,
+    "model_disagreed": false,
+    "model_question": null,
+    "critic": null,
+    "status": "proposed"
+  },
+  "trajectory": [
+    {
+      "n": 1,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:766692c52365765b885e4cd426adbd5a05b9d2483e83d26641cb0c8963712a9b",
+      "summary": "",
+      "step": null,
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": false,
+          "reason": "malformed JSON: Unterminated string starting at: line 1 column 1474 (char 1473)"
+        }
+      ],
+      "accepted": false,
+      "rejected_layer": "output",
+      "duration_ms": 76870,
+      "tokens": 5242,
+      "model": "smollm-local",
+      "prompt_version": "system_v2",
+      "stop_reason": "rejected_retry",
+      "provider_attempts": []
+    },
+    {
+      "n": 2,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:766692c52365765b885e4cd426adbd5a05b9d2483e83d26641cb0c8963712a9b",
+      "summary": "",
+      "step": null,
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": false,
+          "reason": "malformed JSON: Unterminated string starting at: line 1 column 1562 (char 1561)"
+        }
+      ],
+      "accepted": false,
+      "rejected_layer": "output",
+      "duration_ms": 45770,
+      "tokens": 5283,
+      "model": "smollm-local",
+      "prompt_version": "system_v2",
+      "stop_reason": "rejected_final",
+      "provider_attempts": []
+    },
+    {
+      "n": 3,
+      "role": "attributor",
+      "adapter": "rules",
+      "ai": false,
+      "input_digest": "sha256:766692c52365765b885e4cd426adbd5a05b9d2483e83d26641cb0c8963712a9b",
+      "summary": "[rules fallback - not an AI demonstration] top candidate C2 by mechanism score",
+      "step": "propose_attribution",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 0,
+      "tokens": 0,
+      "model": null,
+      "prompt_version": null,
+      "stop_reason": "fallback",
+      "provider_attempts": []
+    }
+  ],
+  "events": [
+    {
+      "type": "guard_rejected",
+      "layer": "output",
+      "reason": "malformed JSON: Unterminated string starting at: line 1 column 1474 (char 1473)",
+      "adapter": "llm",
+      "attempt": 1
+    },
+    {
+      "type": "guard_rejected",
+      "layer": "output",
+      "reason": "malformed JSON: Unterminated string starting at: line 1 column 1562 (char 1561)",
+      "adapter": "llm",
+      "attempt": 2
+    },
+    {
+      "type": "agent_step",
+      "n": 1,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:766692c52365765b885e4cd426adbd5a05b9d2483e83d26641cb0c8963712a9b",
+      "summary": "",
+      "step": null,
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": false,
+          "reason": "malformed JSON: Unterminated string starting at: line 1 column 1474 (char 1473)"
+        }
+      ],
+      "accepted": false,
+      "rejected_layer": "output",
+      "duration_ms": 76870,
+      "tokens": 5242,
+      "model": "smollm-local",
+      "prompt_version": "system_v2",
+      "stop_reason": "rejected_retry",
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 2,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:766692c52365765b885e4cd426adbd5a05b9d2483e83d26641cb0c8963712a9b",
+      "summary": "",
+      "step": null,
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "output",
+          "ok": false,
+          "reason": "malformed JSON: Unterminated string starting at: line 1 column 1562 (char 1561)"
+        }
+      ],
+      "accepted": false,
+      "rejected_layer": "output",
+      "duration_ms": 45770,
+      "tokens": 5283,
+      "model": "smollm-local",
+      "prompt_version": "system_v2",
+      "stop_reason": "rejected_final",
+      "provider_attempts": []
+    },
+    {
+      "type": "agent_step",
+      "n": 3,
+      "role": "attributor",
+      "adapter": "rules",
+      "ai": false,
+      "input_digest": "sha256:766692c52365765b885e4cd426adbd5a05b9d2483e83d26641cb0c8963712a9b",
+      "summary": "[rules fallback - not an AI demonstration] top candidate C2 by mechanism score",
+      "step": "propose_attribution",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 0,
+      "tokens": 0,
+      "model": null,
+      "prompt_version": null,
+      "stop_reason": "fallback",
+      "provider_attempts": []
+    },
+    {
+      "type": "cause_attributed",
+      "candidate": "C2",
+      "target": "DestinationRule/ledger-service",
+      "change_ref": "a41f9c2",
+      "mechanism": "http1_pool_overflow",
+      "fields": [
+        {
+          "path": "trafficPolicy.connectionPool.tcp.maxConnections",
+          "before": "200",
+          "after": "20"
+        },
+        {
+          "path": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+          "before": "1024",
+          "after": "10"
+        }
+      ],
+      "supporting": [
+        "E7",
+        "E4",
+        "E3",
+        "E9",
+        "E10",
+        "E14",
+        "E18",
+        "E19"
+      ],
+      "adapter": "rules",
+      "ai": false,
+      "status": "proposed"
+    }
+  ],
+  "accepted": false,
+  "rejection": {
+    "accepted": false,
+    "layer": "output",
+    "reason": "malformed JSON: Unterminated string starting at: line 1 column 1562 (char 1561)",
+    "verdicts": [
+      {
+        "layer": "output",
+        "ok": false,
+        "reason": "malformed JSON: Unterminated string starting at: line 1 column 1562 (char 1561)"
+      }
+    ],
+    "fingerprint": null
+  },
+  "fallback_used": true,
+  "actions": [],
+  "context_digest": "sha256:766692c52365765b885e4cd426adbd5a05b9d2483e83d26641cb0c8963712a9b",
+  "raw_outputs": [
+    {
+      "attempt": 1,
+      "adapter": "llm",
+      "sha256": "fc2831fbeb1a8276794316fac7ee90b1a0eb12100b858463775d5ba32abd9f4a",
+      "chars": 1479,
+      "truncated": false,
+      "text": "{\"step\": \"propose_attribution\", \"ranking\": [{\"candidate_id\": \"C2\", \"mechanism\": \"http1_pool_overflow\", \"supporting\": [\"E7\", \"E4\", \"E3\", \"E9\", \"E10\", \"E14\", \"E18\", \"E19\"], \"contradicting\": [\"E7\", \"E4\", \"E3\", \"E9\", \"E10\", \"E14\", \"E18\", \"E19\"]}, {\"candidate_id\": \"C1\", \"mechanism\": \"http1_pool_overflow\", \"supporting\": [\"E7\", \"E4\", \"E3\", \"E9\", \"E10\", \"E14\", \"E18\", \"E19\"], \"contradicting\": [\"E7\", \"E4\", \"E3\", \"E9\", \"E10\", \"E14\", \"E18\", \"E19\"]}, {\"candidate_id\": \"C2\", \"mechanism\": \"http1_pool_overflow\", \"supporting\": [\"E7\", \"E4\", \"E3\", \"E9\", \"E10\", \"E14\", \"E18\", \"E19\"], \"contradicting\": [\"E7\", \"E4\", \"E3\", \"E9\", \"E10\", \"E14\", \"E18\", \"E19\"]}, {\"candidate_id\": \"C1\", \"mechanism\": \"http1_pool_overflow\", \"supporting\": [\"E7\", \"E4\", \"E3\", \"E9\", \"E10\", \"E14\", \"E18\", \"E19\"], \"contradicting\": [\"E7\", \"E4\", \"E3\", \"E9\", \"E10\", \"E14\", \"E18\", \"E19\"]}, {\"candidate_id\": \"C2\", \"mechanism\": \"http1_pool_overflow\", \"supporting\": [\"E7\", \"E4\", \"E3\", \"E9\", \"E10\", \"E14\", \"E18\", \"E19\"], \"contradicting\": [\"E7\", \"E4\", \"E3\", \"E9\", \"E10\", \"E14\", \"E18\", \"E19\"]}, {\"candidate_id\": \"C1\", \"mechanism\": \"http1_pool_overflow\", \"supporting\": [\"E7\", \"E4\", \"E3\", \"E9\", \"E10\", \"E14\", \"E18\", \"E19\"], \"contradicting\": [\"E7\", \"E4\", \"E3\", \"E9\", \"E10\", \"E14\", \"E18\", \"E19\"]}, {\"candidate_id\": \"C2\", \"mechanism\": \"http1_pool_overflow\", \"supporting\": [\"E7\", \"E4\", \"E3\", \"E9\", \"E10\", \"E14\", \"E18\", \"E19\"], \"contradicting\": [\"E7\", \"E4\", \"E3\", \"E9\", \"E10\", \"E14\", \"E18\", \"E19\"]}, {\"candidate_id\": \"C1\", \"mechanism\": \"http1"
+    },
+    {
+      "attempt": 2,
+      "adapter": "llm",
+      "sha256": "3ae2442fd3ff12d10aa0b8ced2497f1e32645e031d8c2e8ae2aeb2c51d6bc281",
+      "chars": 1563,
+      "truncated": false,
+      "text": "{\"step\": \"propose_attribution\", \"ranking\": [{\"candidate_id\": \"C2\", \"mechanism\": \"http1_pool_overflow\", \"supporting\": [\"E7\", \"E4\", \"E3\", \"E9\", \"E10\", \"E14\"], \"contradicting\": [\"E7\", \"E4\", \"E3\", \"E9\", \"E10\", \"E14\"]}, {\"candidate_id\": \"C1\", \"mechanism\": \"http1_pool_overflow\", \"supporting\": [\"E7\", \"E4\", \"E3\", \"E9\", \"E10\", \"E14\"], \"contradicting\": [\"E7\", \"E4\", \"E3\", \"E9\", \"E10\", \"E14\"]}, {\"candidate_id\": \"C2\", \"mechanism\": \"http1_pool_overflow\", \"supporting\": [\"E7\", \"E4\", \"E3\", \"E9\", \"E10\", \"E14\"], \"contradicting\": [\"E7\", \"E4\", \"E3\", \"E9\", \"E10\", \"E14\"]}, {\"candidate_id\": \"C1\", \"mechanism\": \"http1_pool_overflow\", \"supporting\": [\"E7\", \"E4\", \"E3\", \"E9\", \"E10\", \"E14\"], \"contradicting\": [\"E7\", \"E4\", \"E3\", \"E9\", \"E10\", \"E14\"]}, {\"candidate_id\": \"C2\", \"mechanism\": \"http1_pool_overflow\", \"supporting\": [\"E7\", \"E4\", \"E3\", \"E9\", \"E10\", \"E14\"], \"contradicting\": [\"E7\", \"E4\", \"E3\", \"E9\", \"E10\", \"E14\"]}, {\"candidate_id\": \"C1\", \"mechanism\": \"http1_pool_overflow\", \"supporting\": [\"E7\", \"E4\", \"E3\", \"E9\", \"E10\", \"E14\"], \"contradicting\": [\"E7\", \"E4\", \"E3\", \"E9\", \"E10\", \"E14\"]}, {\"candidate_id\": \"C2\", \"mechanism\": \"http1_pool_overflow\", \"supporting\": [\"E7\", \"E4\", \"E3\", \"E9\", \"E10\", \"E14\"], \"contradicting\": [\"E7\", \"E4\", \"E3\", \"E9\", \"E10\", \"E14\"]}, {\"candidate_id\": \"C1\", \"mechanism\": \"http1_pool_overflow\", \"supporting\": [\"E7\", \"E4\", \"E3\", \"E9\", \"E10\", \"E14\"], \"contradicting\": [\"E7\", \"E4\", \"E3\", \"E9\", \"E10\", \"E14\"]}, {\"candidate_id\": \"C2\", \"mechanism\": \"http1_pool_overflow\", \"supporting\": [\"E7\", \"E4\", \"E3\", \"E9\", \"E10\", \"E14\"], \"contradicting\": [\"E7\", \"E4\", \"E3\", \"E"
+    },
+    {
+      "attempt": 3,
+      "adapter": "rules",
+      "sha256": "2295f54aef892f26c1901a95c8e00ef363ffcf31c618d05977e2d99ffbf31c6c",
+      "chars": 1046,
+      "truncated": false,
+      "text": "{\"args\": {\"candidate_id\": null, \"change_id\": null, \"desired\": null, \"dry_run\": null, \"end\": null, \"field\": null, \"idempotency_key\": null, \"limit\": null, \"selector\": null, \"sources\": null, \"start\": null, \"step_s\": null, \"target\": null, \"trace_id\": null}, \"claims\": [{\"candidate_id\": \"C2\", \"evidence_ids\": [\"E7\", \"E4\", \"E3\", \"E9\", \"E10\", \"E14\"], \"kind\": \"mechanism\", \"text\": \"C2: DestinationRule/ledger-service is the callee on the failing edge payments-api -> ledger-service\"}, {\"candidate_id\": \"C1\", \"evidence_ids\": [\"E7\", \"E4\", \"E3\"], \"kind\": \"ruled_out\", \"text\": \"C1 ruled out: Mechanism Signature Check: 100->200 is an increase; only a decrease produces http1_pool_overflow\"}], \"injection\": [], \"intent\": \"unclear\", \"plan\": [], \"question\": \"\", \"ranking\": [{\"candidate_id\": \"C2\", \"contradicting\": [], \"mechanism\": \"http1_pool_overflow\", \"supporting\": [\"E7\", \"E4\", \"E3\", \"E9\", \"E10\", \"E14\", \"E18\", \"E19\"]}], \"step\": \"propose_attribution\", \"summary\": \"[rules fallback - not an AI demonstration] top candidate C2 by mechanism score\", \"tool\": null}"
+    }
+  ],
+  "context_corrections": [],
+  "label": "not an AI demonstration"
+}

@@ -29,12 +29,12 @@ EXP = Path(__file__).resolve().parents[1]
 REPO = EXP.parents[2]
 BACKEND = REPO / "backend"
 RUNTIME = REPO / "runtime" / "benchmark-2h" / EXP.name.removeprefix("benchmark-2h-")
-OUTER_LIMIT_S = 90
+OUTER_LIMIT_S = int(os.environ.get("BENCH_OUTER_S", "90"))  # plan: 90 s; a ledgered ruling may raise it for both
 COMMON = {  # identical for both models (plan Task 2/3); response format may be switched for BOTH by a ledgered ruling
     "LLM_RESPONSE_FORMAT": os.environ.get("BENCH_RESPONSE_FORMAT", "json_schema"),
     "LLM_SCHEMA_IN_PROMPT": "1",
     "LLM_MAX_TOKENS": "768",
-    "LLM_TIMEOUT_SECONDS": "45",
+    "LLM_TIMEOUT_SECONDS": os.environ.get("BENCH_TIMEOUT_S", "45"),
     "LLM_REASONING_EFFORT": os.environ.get("BENCH_REASONING_EFFORT", ""),
 }
 
@@ -157,7 +157,7 @@ def main() -> int:
     m = re.findall(r"(?:evidence: |\"evidence_path\": \")(artifacts/evidence/[^\s\"]+/manifest\.json)", out)
     row = {"utc_start": started_utc, "model": model, "command": command, "dataset": dataset, "tag": tag,
            "order": order, "loop": loop, "cli": " ".join(cli), "exit": proc.returncode, "timed_out": timed_out,
-           "wall_s": wall_s, "settings": {k: env.get(k) for k in ("LLM_BASE_URL", "LLM_MODEL", *COMMON)}
+           "wall_s": wall_s, "outer_limit_s": OUTER_LIMIT_S, "settings": {k: env.get(k) for k in ("LLM_BASE_URL", "LLM_MODEL", *COMMON)}
            if model != "rules" else {"CHABAGAN_REASONING": "rules"}}
     if m:
         src = REPO / m[-1]
