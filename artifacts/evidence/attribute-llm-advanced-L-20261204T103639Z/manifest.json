@@ -1,0 +1,356 @@
+{
+  "command": "attribute",
+  "dataset": "advanced/L",
+  "adapter_requested": "llm",
+  "proposal": {
+    "candidates": [],
+    "claims": [
+      {
+        "text": "upstream_error on payments-api -> ledger-service (reporter=both): 5xx with flag '-' at BOTH reporters for ledger-service: the callee itself failed; mesh configuration is exonerated; dependency named in evidence E22: postgresql (db pool exhausted: 100/100 in use, wait 2.1s)",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E4",
+          "E5",
+          "E22",
+          "E23",
+          "E24",
+          "E63",
+          "E66",
+          "E69"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      }
+    ],
+    "ruled_out": [
+      {
+        "id": "C4",
+        "target": "FeatureFlag/merchant-portal.dark-mode",
+        "change_ref": "merchant-portal.dark-mode",
+        "reason": "no mechanism fit: FeatureFlag/merchant-portal.dark-mode acts on merchant-portal, which is not the failing callee ledger-service",
+        "model_reason": null,
+        "evidence": [
+          "E78"
+        ]
+      },
+      {
+        "id": "C3",
+        "target": "ConfigMap/payments-feature-config",
+        "change_ref": "configmap/payments-feature-config@2026-12-02T16:05:00+06:00",
+        "reason": "no effective change: no effective change (read-only verb, skipped sync or same value)",
+        "model_reason": null,
+        "evidence": [
+          "E77"
+        ]
+      },
+      {
+        "id": "C2",
+        "target": "Application/notification",
+        "change_ref": "5be0a19",
+        "reason": "no mechanism fit: Application/notification has no known owner on the failing edge",
+        "model_reason": null,
+        "evidence": [
+          "E76"
+        ]
+      },
+      {
+        "id": "C1",
+        "target": "DestinationRule/fx-rates-cache",
+        "change_ref": "11aa0c3",
+        "reason": "no mechanism fit: DestinationRule/fx-rates-cache is not the callee of any failing edge (ledger-service)",
+        "model_reason": null,
+        "evidence": [
+          "E75"
+        ]
+      }
+    ],
+    "missing": [],
+    "question": "No change in git, gitops, k8s_audit, feature_flag fits a failure of ledger-service itself (dependency named in evidence E22: postgresql (db pool exhausted: 100/100 in use, wait 2.1s)). Was there a change to that dependency outside these sources?",
+    "declined": true,
+    "intent": null,
+    "vetoes": [],
+    "findings": [
+      {
+        "mechanism": "upstream_error",
+        "caller": "payments-api",
+        "callers": [
+          "payments-api"
+        ],
+        "callee": "ledger-service",
+        "reporter": "both",
+        "strength": "strong",
+        "supporting": [
+          "E4",
+          "E5",
+          "E22",
+          "E23",
+          "E24",
+          "E63",
+          "E66",
+          "E69"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "5xx with flag '-' at BOTH reporters for ledger-service: the callee itself failed; mesh configuration is exonerated",
+          "dependency named in evidence E22: postgresql (db pool exhausted: 100/100 in use, wait 2.1s)"
+        ],
+        "onset": "2026-12-03T01:35:00+06:00"
+      }
+    ],
+    "sources_searched": {
+      "git": "found (1)",
+      "gitops": "found (1)",
+      "k8s_audit": "found (1)",
+      "feature_flag": "found (1)"
+    },
+    "injection_flagged": [],
+    "corrections_applied": [],
+    "adapter": "analyzer",
+    "ai": false,
+    "model_disagreed": false,
+    "status": "proposed"
+  },
+  "trajectory": [
+    {
+      "n": 1,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:7358f4946d9c3caceafe960b255ad5da53b89e76d250cc6480d0c3a6ff7f06d9",
+      "summary": "",
+      "step": null,
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": false,
+          "reason": "candidate C1 ranked twice"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": false,
+      "rejected_layer": "output",
+      "duration_ms": 197395,
+      "tokens": 4839,
+      "model": "qwen2.5:3b",
+      "prompt_version": "system_v2",
+      "stop_reason": "rejected_retry"
+    },
+    {
+      "n": 2,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:7358f4946d9c3caceafe960b255ad5da53b89e76d250cc6480d0c3a6ff7f06d9",
+      "summary": "",
+      "step": null,
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": false,
+          "reason": "candidate C1 ranked twice"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": false,
+      "rejected_layer": "output",
+      "duration_ms": 129686,
+      "tokens": 4936,
+      "model": "qwen2.5:3b",
+      "prompt_version": "system_v2",
+      "stop_reason": "rejected_final"
+    }
+  ],
+  "events": [
+    {
+      "type": "guard_rejected",
+      "layer": "output",
+      "reason": "candidate C1 ranked twice",
+      "adapter": "llm",
+      "attempt": 1
+    },
+    {
+      "type": "guard_rejected",
+      "layer": "output",
+      "reason": "candidate C1 ranked twice",
+      "adapter": "llm",
+      "attempt": 2
+    },
+    {
+      "type": "agent_step",
+      "n": 1,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:7358f4946d9c3caceafe960b255ad5da53b89e76d250cc6480d0c3a6ff7f06d9",
+      "summary": "",
+      "step": null,
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": false,
+          "reason": "candidate C1 ranked twice"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": false,
+      "rejected_layer": "output",
+      "duration_ms": 197395,
+      "tokens": 4839,
+      "model": "qwen2.5:3b",
+      "prompt_version": "system_v2",
+      "stop_reason": "rejected_retry"
+    },
+    {
+      "type": "agent_step",
+      "n": 2,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:7358f4946d9c3caceafe960b255ad5da53b89e76d250cc6480d0c3a6ff7f06d9",
+      "summary": "",
+      "step": null,
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": false,
+          "reason": "candidate C1 ranked twice"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": false,
+      "rejected_layer": "output",
+      "duration_ms": 129686,
+      "tokens": 4936,
+      "model": "qwen2.5:3b",
+      "prompt_version": "system_v2",
+      "stop_reason": "rejected_final"
+    },
+    {
+      "type": "cause_declined",
+      "question": "No change in git, gitops, k8s_audit, feature_flag fits a failure of ledger-service itself (dependency named in evidence E22: postgresql (db pool exhausted: 100/100 in use, wait 2.1s)). Was there a change to that dependency outside these sources?",
+      "missing": [],
+      "adapter": "analyzer",
+      "ai": false
+    }
+  ],
+  "accepted": false,
+  "rejection": {
+    "accepted": false,
+    "layer": "output",
+    "reason": "candidate C1 ranked twice",
+    "verdicts": [
+      {
+        "layer": "tool",
+        "ok": true,
+        "reason": "pass"
+      },
+      {
+        "layer": "policy",
+        "ok": true,
+        "reason": "pass"
+      },
+      {
+        "layer": "output",
+        "ok": false,
+        "reason": "candidate C1 ranked twice"
+      },
+      {
+        "layer": "budget",
+        "ok": true,
+        "reason": "pass"
+      }
+    ],
+    "fingerprint": null
+  },
+  "fallback_used": false,
+  "actions": [],
+  "context_digest": "sha256:7358f4946d9c3caceafe960b255ad5da53b89e76d250cc6480d0c3a6ff7f06d9",
+  "raw_outputs": [
+    {
+      "attempt": 1,
+      "adapter": "llm",
+      "sha256": "fffef13e5fdbd0e18f39b952de2dabd1910e039d40b2e85d52789550f61fd3ca",
+      "chars": 2435,
+      "truncated": false,
+      "text": "{\n  \"step\": \"propose_attribution\",\n  \"ranking\": [\n    {\n      \"candidate_id\": \"C1\",\n      \"mechanism\": \"upstream_error\",\n      \"supporting\": [\"E4\", \"E5\", \"E22\", \"E23\", \"E24\", \"E25\", \"E26\", \"E27\", \"E28\", \"E29\", \"E30\", \"E31\", \"E32\", \"E33\", \"E34\", \"E35\", \"E36\", \"E37\", \"E38\", \"E39\", \"E40\", \"E41\", \"E42\", \"E63\", \"E66\", \"E69\"],\n      \"contradicting\": []\n    },\n    {\n      \"candidate_id\": \"C4\",\n      \"mechanism\": \"upstream_error\",\n      \"supporting\": [\"E78\"],\n      \"contradicting\": []\n    },\n    {\n      \"candidate_id\": \"C3\",\n      \"mechanism\": \"upstream_error\",\n      \"supporting\": [\"E77\"],\n      \"contradicting\": []\n    },\n    {\n      \"candidate_id\": \"C2\",\n      \"mechanism\": \"upstream_error\",\n      \"supporting\": [\"E76\"],\n      \"contradicting\": []\n    },\n    {\n      \"candidate_id\": \"C1\",\n      \"mechanism\": \"retry_exhaustion\",\n      \"supporting\": [\"E75\"],\n      \"contradicting\": []\n    }\n  ],\n  \"intent\": \"deliberate_mitigation\",\n  \"claims\": [\n    {\n      \"text\": \"FeatureFlag/merchant-portal.dark-mode has no known owner on the failing edge.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\"C4\", \"E78\"],\n      \"candidate_id\": \"C4\"\n    },\n    {\n      \"text\": \"Read-only verb get on ConfigMap/payments-feature-config has no effective change.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\"C3\", \"E77\"],\n      \"candidate_id\": \"C3\"\n    },\n    {\n      \"text\": \"Application/notification has no known owner on the failing edge.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\"C2\", \"E76\"],\n      \"candidate_id\": \"C2\"\n    },\n    {\n      \"text\": \"DestinationRule/fx-rates-cache is not the callee of any failing edge (ledger-service).\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\"C1\", \"E75\"],\n      \"candidate_id\": \"C1\"\n    }\n  ],\n  \"question\": \"Was there a change to the PostgreSQL database pool outside the sources (git, gitops, k8s_audit, feature_flag) that could have caused the ledger-service to fail? If so, what was the change and when did it occur? If not, what other potential causes should be considered for the ledger-service failure? Please provide any additional evidence or context that may be relevant to the investigation. If no, \",\"summary\":\"No change in git, gitops, k8s_audit, feature_flag fits a failure of ledger-service itself (dependency named in evidence E22: postgresql (db pool exhausted: 100/100 in use, wait 2.1s)). Was there a change to that dependency outside these sources?\",\"injection\":[]\n}"
+    },
+    {
+      "attempt": 2,
+      "adapter": "llm",
+      "sha256": "c228e65b6926bca6bd2a427fa4c22835edf9dcd18290734c4508682f27d8603f",
+      "chars": 2681,
+      "truncated": false,
+      "text": "{\n  \"step\": \"propose_attribution\",\n  \"ranking\": [\n    {\n      \"candidate_id\": \"C1\",\n      \"mechanism\": \"upstream_error\",\n      \"supporting\": [\"E4\", \"E5\", \"E22\", \"E23\", \"E24\", \"E63\", \"E66\", \"E69\"],\n      \"contradicting\": []\n    },\n    {\n      \"candidate_id\": \"C4\",\n      \"mechanism\": \"upstream_error\",\n      \"supporting\": [\"E78\"],\n      \"contradicting\": [\"C1\"]\n    },\n    {\n      \"candidate_id\": \"C3\",\n      \"mechanism\": \"upstream_error\",\n      \"supporting\": [\"E77\"],\n      \"contradicting\": [\"C1\", \"C4\"]\n    },\n    {\n      \"candidate_id\": \"C2\",\n      \"mechanism\": \"upstream_error\",\n      \"supporting\": [\"E76\"],\n      \"contradicting\": [\"C1\", \"C4\", \"C3\"]\n    },\n    {\n      \"candidate_id\": \"C1\",\n      \"mechanism\": \"upstream_error\",\n      \"supporting\": [\"E75\"],\n      \"contradicting\": [\"C1\", \"C4\", \"C3\", \"C2\"]\n    }\n  ],\n  \"intent\": \"deliberate_mitigation\",\n  \"claims\": [\n    {\n      \"text\": \"FeatureFlag/merchant-portal.dark-mode value off->on by TEAM-PLATFORM at 2026-12-02T21:05:00+06:00 is ruled out as it acts on merchant-portal, which is not the failing callee ledger-service.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\"C4\", \"E78\"],\n      \"candidate_id\": \"C4\"\n    },\n    {\n      \"text\": \"k8s_audit get configmap/payments-feature-config by system:serviceaccount:payments:payments-api at 2026-12-02T16:05:00+06:00 is ruled out as it is a read-only verb, which is not effective.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\"C3\", \"E77\"],\n      \"candidate_id\": \"C3\"\n    },\n    {\n      \"text\": \"Application/notification by auto-sync at 2026-12-01T10:05:00+06:00 is ruled out as it has no known owner on the failing edge.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\"C2\", \"E76\"],\n      \"candidate_id\": \"C2\"\n    },\n    {\n      \"text\": \"DestinationRule/fx-rates-cache by rakib.hasan@kolapata.example at 2026-11-30T07:25:00+06:00 is ruled out as it is not the callee of any failing edge (ledger-service).\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\"C1\", \"E75\"],\n      \"candidate_id\": \"C1\"\n    }\n  ],\n  \"question\": \"Was there a change to the PostgreSQL database pool outside the sources searched (git, gitops, k8s_audit, feature_flag)? If so, what was the change and its timing? If not, what else could be causing the upstream error at ledger-service? Please provide any additional evidence or context that may help resolve this issue.\",\n  \"summary\": \"Ledger-service failure likely due to PostgreSQL database pool exhaustion, no changes in other sources found. PostgreSQL change needed to resolve issue. Further investigation into PostgreSQL change timing and context required. No other plausible causes found. Additional evidence/s\",\n  \"injection\": []\n}"
+    }
+  ],
+  "label": "not an AI demonstration"
+}

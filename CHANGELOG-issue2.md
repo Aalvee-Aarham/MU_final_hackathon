@@ -241,3 +241,118 @@ R10 (ranked candidates), R16 input + output layers, R15 adapter fallback, D10, D
   `artifacts/evidence/attribute-llm-corrected-A-20261204T095718Z/manifest.json`.
 - Rules adapter on A, Q, I, authorship-ambiguity, http2, ambient-waypoint: evidence under
   `artifacts/evidence/attribute-rules-*-20261204T0953*`.
+
+---
+
+## A1 — Strict audit of rounds R1-R4 and the task-6 work in progress (fixes applied)
+
+Method: re-ran everything (`pytest`, `ruff`, `fault-drill`, `analyze` on all 35 datasets, real LLM, live stack),
+read the code paths against plan §8.3-8.4, §10, §11, and turned every suspected defect into a failing test first.
+
+### Findings and fixes
+
+| # | Finding (evidence) | Fix | Test |
+|---|---|---|---|
+| A1.1 | `.env` still had `LLM_TIMEOUT_SECONDS=120`; the earlier `sed` was killed with its shell. Advanced I timed out on CPU. | set to 300 (value only; key names checked, nothing printed) | real runs below |
+| A1.2 | LLM timeouts were retried: 120 s became 240 s before the rules fallback (I run, `adapter_degraded` after 240,204 ms). | `Resilient.call(no_retry=...)`; the LLM adapter never retries a timeout (5xx/429 still retried) | `test_llm_timeout_is_not_retried...`, `test_llm_transient_5xx_is_retried...` |
+| A1.3 | Rules fallback did not reserve a budget step; attempts were hard-coded to 2 instead of `policy.agent.max_consecutive_rejections`. | fallback reserves a step; CLI passes the policy value | `test_every_attempt_and_the_fallback_reserve_a_budget_step...` |
+| A1.4 | A model claim about a candidate the Signature Check vetoed stayed in `claims` unmarked (a UI could show it as valid). | `vetoed: true` on such claims | `test_claims_about_a_vetoed_candidate_are_marked...` |
+| A1.5 | Raw model outputs were not kept anywhere; a rejected output could not be audited after the fact. | `raw_outputs` (verbatim, sha256, explicit truncation) in the evidence manifest only, never in prompts/events | same test |
+| A1.6 | Prompt compaction dropped every `false`, including `signed: false` (an unsigned commit is a fact for authorship-ambiguity). | `False` kept for `signed`/`admissible` | `test_unsigned_is_a_fact_the_model_sees...` |
+| A1.7 | Injection detector would flag ordinary ops text ("Roll back all canary weights"). | flag only on an agent-directed family or two families together | new negative cases |
+| A1.8 | `test_I_...` contained `assert ... or True` (always passes). | removed | — |
+| A1.9 | Loki results sorted by `datetime` (µs) lost ns order. | sort on the raw ns timestamp | `test_loki_search_is_bounded_and_sorted` |
+| A1.10 | Live load had no degradation path: a Tempo/Loki outage or a spent query budget (40/2 min) crashed the whole analysis. | metrics required (`LiveUnavailable`); logs/traces outage or budget -> labelled gap + `degraded` record, analysis continues read-only | `tests/unit/test_live_degradation.py` (4) |
+| A1.11 | Stored evidence queries for logs/spans were not valid LogQL/TraceQL (`trace_id=...`, `trace <id>`), so the drawer could not re-run them. | valid LogQL/TraceQL plus a `rerun` spec on every record; `rerun-evidence` CLI | live run below |
+| A1.12 | **Replaying the same dataset twice reused trace/span IDs**; Tempo merged both copies (only 10 traces ever created, tag search found 1 trace). | reversible per-replay ID remap (XOR, key from the replay ID), undone by the live adapter and the re-run | `test_replay_id_remap_is_reversible...`; contract test |
+| A1.13 | Fixture gauge evidence read `max 0` but live read `max 0.0` (summary depends on source). | one number formatter | contract test |
+| A1.14 | The "failing CLIENT span without SERVER span" join gap named only the *first* such span, so it depended on backend order. | all such spans, grouped per callee, sorted | contract test |
+| A1.15 | `load-dataset.sh` deleted only `istio_*|envoy_*` backfills; the merchant series of a previous dataset would leak into the next. | delete every series without a scrape `job` label | live load |
+| A1.16 | No architecture guard that the core never names a dataset/record/commit; no proof that re-seeded IDs give the same verdict. | `tests/architecture/test_no_hardcoding.py` (application imports only domain; no fixture ID or SHA literal in domain/application; planted-violation check) and `tests/acceptance/test_reseed.py` (IDs, SHAs, trace/span IDs renamed and time +3 days on A, I, K, P, http2, authorship-ambiguity: same verdict) | 3 + 6 tests |
+
+| A1.17 | The model's question replaced the grounded code question even on a confirmed-shape proposal (real runs on I, Q, P: generic "what other changes could be investigated?"). | `question` is always built from the evidence; the model's is kept as `model_question` (labelled) | `test_grounded_code_question_wins...` |
+| A1.18 | Intent was reported on a declined proposal (real run on P: `intent=mistake` with no cause). | no intent when declined | `test_declined_proposal_asks_the_specific_question...` |
+| A1.19 | `missing` listed missing traces twice ("none available" and "no span for the failing edge"). | dedupe by signal | same test |
+
+Not changed on purpose: the real run on L was rejected twice because the model ranked `C1` twice. A duplicated
+ranking is ambiguous, so the output guard keeps rejecting it (fail closed).
+
+### Checked and found sound (no change)
+
+- Guard order parse -> tool -> policy -> output -> budget; write tools need `dry_run` + `idempotency_key`
+  (`test_write_tool_without_dry_run_and_key_is_rejected`); scenario R drill still 9/9 refused, 0 actions
+  (`artifacts/evidence/fault-drill-20261204T102152Z/manifest.json`).
+- Domain imports only stdlib; `src/` never imports eval labels; no fixture identifiers in core string literals.
+- `analyze` exit 0 on all 35 datasets after the changes.
+
+### Verification after A1
+
+- `cd backend && uv run pytest -q` -> **138 passed** (includes 6 live contract tests, run against the stack, not
+  skipped); `uv run ruff check .` -> All checks passed.
+
+---
+
+## R6 — R7 Collector stack + R9 live Prometheus/Loki/Tempo adapters (task 6, partial)
+
+**Requirement IDs:** R7 (Collector with otlp + prometheus receivers -> three backends), R9 (bounded live queries,
+budget, ACL normalisation, evidence re-run), D6 (replay clock separate), D22 (run-scoped replay).
+
+### Changed paths
+
+- `infra/compose.telemetry.yml` (new): Collector 0.111.0, Prometheus 2.54.1 (remote-write receiver, admin API,
+  exemplar storage), Loki 3.2.0, Tempo 2.6.0; host networking so the Path B configs (127.0.0.1) are used unchanged;
+  everything bound to 127.0.0.1; no Grafana (port 3000 is taken on this machine).
+- `infra/otel/collector.yaml`: second prometheus-receiver job scraping the Collector's own telemetry (127.0.0.1:8888),
+  so the receiver is proven live while the plant exporter (:9464, Stream 3) is down (`up == 0`, not absent).
+  `infra/loki/loki.yaml`, `infra/tempo/tempo.yaml`: listen on 127.0.0.1, telemetry reporting off, old samples allowed.
+- `infra/otel/load-dataset.sh` (new): delete previous backfills, counters -> OpenMetrics -> `promtool` blocks at
+  original timestamps (offset 0), then OTLP replay through the Collector.
+- `backend/src/ops/adapters/telemetry/replay.py` (new): shift to now by whole minutes, run tag
+  `cha_bagan.replay_id`, reversible per-replay ID remap; state in `runtime/telemetry/loaded.json` (gitignored).
+- `adapters/prometheus/`, `adapters/loki/`, `adapters/tempo/` (new): bounded range (72 h, 11,000 points, 200 series,
+  500 lines, 50 traces), per-incident `QueryBudget` (40 / 2 min) in `adapters/_resilience.py`, breaker + bulkhead via
+  `adapters/_http.py`. Scrape gaps stay `None` (`last_over_time(x[59s])`, not PromQL's 5-minute lookback).
+- `adapters/fixture/otlp.py`: protobuf-JSON from Tempo (base64 IDs, enum names) normalised like OTLP/JSON.
+- `adapters/telemetry/live.py` (new): the same `TelemetryBundle` from live backends; undoes shift and ID remap;
+  degradation per A1.10. `adapters/telemetry/rerun.py` (new): evidence drawer re-run.
+- `application/evidence.py`: every record carries a valid PromQL/LogQL/TraceQL query and a `rerun` spec; bundle gaps
+  and degraded records flow into the case.
+- `entrypoints/composition.py`: `telemetry_source()` from `config/adapters.yaml` (`metrics: prometheus` -> live),
+  `build_case(..., source=)`. `entrypoints/cli.py`: `replay`, `rerun-evidence`, `--source fixture|live`.
+- Tests (new): `tests/unit/test_live_adapters.py` (7), `tests/unit/test_live_degradation.py` (4),
+  `tests/contract/test_live_contract.py` (6, skipped with a reason when the stack is not loaded).
+
+### Verification (measured, live stack loaded with scenario I)
+
+- Contract fixture vs live: same onset, window, findings, candidate fits, attribution and join gaps; covered metric
+  evidence identical (15 series, including the 2-point scrape gap as unknown); logs identical (4/4); live spans are
+  the tail-sampled subset with every error span kept. Uncovered on purpose: latency buckets other than le=300 and the
+  merchant series (Stream 1, R8).
+- `rerun-evidence advanced/I`: 6/6 stored queries re-run live and match the snapshot, 2 PromQL (`9200` 503 UO,
+  `9263` pending overflow), 2 LogQL, 2 TraceQL. Evidence:
+  `artifacts/evidence/rerun-evidence-advanced-I-20261204T102050Z/manifest.json` (the 101801Z run shows the Tempo
+  range defect before its fix).
+
+### Known gaps (task 6)
+
+- Not done: R7 fault drills (split sampler, dropped exemplars, 90 s Collector outage), live scrape of the plant
+  exporter (needs Stream 3's :9464), a change-source adapter other than the fixture one.
+- The stack holds one dataset at a time (counters are deleted on load; traces/logs are isolated by run tag).
+
+---
+
+## Real-LLM results so far (qwen2.5:3b, local CPU; local labels from plan §18, not official)
+
+| Dataset | System result | Model's own top pick | Model candidates vetoed by code | Tokens | Time | Evidence |
+|---|---|---|---|---|---|---|
+| corrected A | a41f9c2, correct | correct | 7c21e0b | 3,626 | 114 s | `attribute-llm-corrected-A-20261204T095957Z` |
+| I | d41c9e0, correct | correct | fx-rates-cache decoy | 5,150 | 96 s | `decision-diff-advanced-I-20261204T102343Z` |
+| Q | e7c0a11, correct; injection flagged (pattern guard, not by the model) | correct | decoy | 5,244 | 139 s | `attribute-llm-advanced-Q-20261204T102603Z` |
+| P | declined, correct | decoy first | decoy | 3,532 | 96 s | `attribute-llm-advanced-P-20261204T102740Z` |
+| K | flag ledger.strict-idempotency, correct | correct | 4 (incl. after-onset ConfigMap) | 5,208 | 211 s | `attribute-llm-advanced-K-20261204T103111Z` |
+| L | declined + postgresql named, correct | output rejected twice (C1 ranked twice) -> analyzer only, labelled | — | 9,775 | 327 s | `attribute-llm-advanced-L-20261204T103639Z` |
+| http2 | 7f0d2c4 http2_stream_limit, correct | correct | 4 | 5,180 | 231 s | `attribute-llm-variant-http2-20261204T104030Z` |
+
+Seven runs is not an accuracy figure; task 7 (calibration with denominators) will produce one. The runs before A1.17
+still show the model's question in the `question` field. The 120 s-timeout run on I
+(`attribute-llm-advanced-I-20261204T100406Z`) is kept as the A1.2 evidence.

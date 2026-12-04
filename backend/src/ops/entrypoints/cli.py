@@ -115,7 +115,7 @@ def cmd_fault_drill(args: argparse.Namespace) -> int:
 
 def cmd_analyze(args: argparse.Namespace) -> int:
     """Correlate stage only (no model): findings, candidates and mechanism fits for one dataset."""
-    case = composition.build_case(args.dataset, run_id=f"analyze-{int(time.time())}")
+    case = composition.build_case(args.dataset, run_id=f"analyze-{int(time.time())}", source=args.source)
     out = {
         "onset": case.onset.isoformat() if case.onset else None,
         "window": [t.isoformat() for t in case.window],
@@ -137,12 +137,12 @@ def cmd_analyze(args: argparse.Namespace) -> int:
     return 0
 
 
-def _attribution_run(dataset: str, adapter_name: str, run_id: str):
-    case = composition.build_case(dataset, run_id=run_id)
+def _attribution_run(dataset: str, adapter_name: str, run_id: str, source: str | None = None):
+    case = composition.build_case(dataset, run_id=run_id, source=source)
     adapter = composition.reasoning_adapter(adapter_name)
     fallback = composition.reasoning_adapter("rules") if adapter_name == "llm" else None
     run = attribute(case, adapter, policy=composition.guardrail_policy(), budget=composition.budget_ledger(),
-                    fallback=fallback)
+                    fallback=fallback, max_attempts=composition.max_attempts())
     return case, run
 
 
@@ -164,6 +164,8 @@ def _brief(case, run) -> str:
         lines.append(f"  intent={p.intent['value']} ({p.intent['label']})")
     if p.question:
         lines.append(f"  question: {p.question[:300]}")
+    if p.model_question:
+        lines.append(f"  model question (labelled, not shown as the platform's): {p.model_question[:200]}")
     if p.declined:
         lines.append(f"  missing: {p.missing[:5]}")
     for t in run.trajectory:
@@ -175,7 +177,7 @@ def _brief(case, run) -> str:
 def cmd_attribute(args: argparse.Namespace) -> int:
     """Attribution for one dataset with one Reasoning adapter, through the production validator."""
     try:
-        case, run = _attribution_run(args.dataset, args.adapter, f"attr-{int(time.time())}")
+        case, run = _attribution_run(args.dataset, args.adapter, f"attr-{int(time.time())}", args.source)
     except ReasoningUnavailable as exc:
         print(json.dumps({"ok": False, "error": str(exc)}))
         return 3
@@ -211,6 +213,43 @@ def cmd_decision_diff(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_replay(args: argparse.Namespace) -> int:
+    """Replay a dataset's OTLP traces/logs into the Collector shifted to now; the offset is recorded (D6)."""
+    from ops.adapters import config_yaml
+    from ops.adapters.telemetry import replay
+    endpoint = str((config_yaml.load("adapters").get("endpoints") or {}).get("otlp", "http://127.0.0.1:4318"))
+    state = replay.replay(args.dataset, endpoint)
+    print(json.dumps(state, indent=2))
+    return 0
+
+
+def cmd_rerun_evidence(args: argparse.Namespace) -> int:
+    """Evidence drawer re-run against the live stack: the top candidate's metric, log and span evidence (or the
+    aliases given) re-queried with their stored PromQL / LogQL / TraceQL; live result next to the snapshot."""
+    from ops.adapters.telemetry import replay
+    from ops.adapters.telemetry.rerun import rerun
+    live = composition.live_telemetry()
+    case = composition.build_case(args.dataset, run_id=f"rerun-{int(time.time())}", source="live", live=live)
+    aliases = list(args.alias or [])
+    if not aliases:
+        from ops.domain.attribution import propose
+        p = propose(case, None, adapter="analyzer", ai=False)
+        support = p.candidates[0]["supporting"] if p.candidates else [a for f in case.findings for a in f.supporting]
+        for sig in ("metric", "log", "trace"):
+            aliases += [a for a in support if case.scope.evidence.resolve(a).signal == sig][:2]
+    offset = int((replay.loaded() or {}).get("offset_ns", 0))
+    rows = [rerun(case.scope.evidence.resolve(a).public(), live, offset) for a in aliases
+            if case.scope.evidence.resolve(a) is not None]
+    for r in rows:
+        print(f"{r['alias']:<4} {r['signal']:<6} {r['backend']!s:<10} match={r.get('match')!s:<5} "
+              f"live={str(r.get('live_result'))[:70]:<70} | {r['query']}")
+    doc = {"command": "rerun-evidence", "dataset": args.dataset, "rows": rows, "queries": live.queries(),
+           "budget": live.budget.status(), "label": "measured (live Prometheus/Loki/Tempo)"}
+    path = _write_evidence(f"rerun-evidence-{args.dataset.replace('/', '-')}", doc)
+    print(f"evidence: {path.relative_to(REPO_ROOT)}")
+    return 0 if rows and all(r.get("ok") for r in rows) else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="ops.entrypoints.cli")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -222,11 +261,20 @@ def main(argv: list[str] | None = None) -> int:
     a = sub.add_parser("analyze", help="correlate stage on a dataset: findings, candidates, mechanism fits")
     a.add_argument("dataset", help="corrected/<A-H> | <A-H> | advanced/<I-Q> | variant/<name>")
     a.add_argument("--brief", action="store_true")
+    a.add_argument("--source", choices=["fixture", "live"], default=None, help="default: config/adapters.yaml")
     a.set_defaults(fn=cmd_analyze)
+    r = sub.add_parser("replay", help="replay a Part II dataset's OTLP into the Collector (shift to now)")
+    r.add_argument("dataset", help="advanced/<I-Q> | variant/<name>")
+    r.set_defaults(fn=cmd_replay)
+    e = sub.add_parser("rerun-evidence", help="re-run stored evidence queries against the live stack")
+    e.add_argument("dataset")
+    e.add_argument("--alias", action="append", help="evidence alias (repeatable); default: top candidate's support")
+    e.set_defaults(fn=cmd_rerun_evidence)
     t = sub.add_parser("attribute", help="attribution through the validator with one reasoning adapter")
     t.add_argument("dataset")
     t.add_argument("--adapter", choices=["llm", "rules", "fault"], default="rules")
     t.add_argument("--brief", action="store_true")
+    t.add_argument("--source", choices=["fixture", "live"], default=None, help="default: config/adapters.yaml")
     t.set_defaults(fn=cmd_attribute)
     d = sub.add_parser("decision-diff", help="same incident under several adapters")
     d.add_argument("dataset")

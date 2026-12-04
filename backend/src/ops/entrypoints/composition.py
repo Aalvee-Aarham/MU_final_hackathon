@@ -40,6 +40,11 @@ def budget_ledger(started_at: float | None = None) -> BudgetLedger:
                         started_at=time.monotonic() if started_at is None else started_at)
 
 
+def max_attempts() -> int:
+    """Bounded retry after a guard rejection (config/policy.yaml agent.max_consecutive_rejections)."""
+    return int((config_yaml.load("policy").get("agent") or {}).get("max_consecutive_rejections", 2))
+
+
 def directory() -> Directory:
     return Directory.from_config(config_yaml.load("topology"))
 
@@ -48,11 +53,24 @@ def tuning() -> Tuning:
     return Tuning.from_config(config_yaml.load("topology"))
 
 
-def build_case(dataset: str, run_id: str, incident_id: str | None = None) -> Case:
-    """Fixture dataset -> Correlate-stage case (evidence, findings, candidates, fits)."""
+def telemetry_source() -> str:
+    """`live` when config/adapters.yaml routes metrics to prometheus (logs/traces follow), else `fixture`."""
+    return "live" if str(config_yaml.load("adapters").get("metrics", "fixture")) == "prometheus" else "fixture"
+
+
+def live_telemetry() -> Any:
+    from ops.adapters.telemetry.live import LiveTelemetry
+    return LiveTelemetry(dict(config_yaml.load("adapters").get("endpoints") or {}))
+
+
+def build_case(dataset: str, run_id: str, incident_id: str | None = None, source: str | None = None,
+               live: Any = None) -> Case:
+    """Dataset -> Correlate-stage case (evidence, findings, candidates, fits) from the fixture file or the live
+    Prometheus/Loki/Tempo stack (`source`, default from config/adapters.yaml)."""
     from ops.adapters.fixture import datasets
-    return assemble_case(datasets.load(dataset), run_id=run_id, directory=directory(), tuning=tuning(),
-                         incident_id=incident_id)
+    src = source or telemetry_source()
+    bundle = (live or live_telemetry()).load(dataset) if src == "live" else datasets.load(dataset)
+    return assemble_case(bundle, run_id=run_id, directory=directory(), tuning=tuning(), incident_id=incident_id)
 
 
 def llm_configured() -> bool:

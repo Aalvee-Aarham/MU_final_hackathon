@@ -6,11 +6,45 @@ Old and new semantic-convention names are both kept in `attrs` (raw preserved); 
 """
 from __future__ import annotations
 
+import base64
+import binascii
 from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import Any
 
 KIND = {1: "INTERNAL", 2: "SERVER", 3: "CLIENT", 4: "PRODUCER", 5: "CONSUMER"}
+_HEX = set("0123456789abcdefABCDEF")
+
+
+def _id(value: Any) -> str | None:
+    """OTLP/JSON IDs are hex; protobuf-JSON (Tempo) encodes the same bytes as base64. Normalise to lower hex."""
+    if not value:
+        return None
+    v = str(value)
+    if len(v) in (16, 32) and set(v) <= _HEX:
+        return v.lower()
+    try:
+        return base64.b64decode(v, validate=True).hex()
+    except (binascii.Error, ValueError):
+        return v
+
+
+def _kind(value: Any) -> str:
+    if isinstance(value, str) and not value.isdigit():
+        return value.replace("SPAN_KIND_", "").upper()
+    try:
+        return KIND.get(int(value or 0), str(value))
+    except (TypeError, ValueError):
+        return str(value)
+
+
+def _status(value: Any) -> int | None:
+    if isinstance(value, str) and not value.isdigit():
+        return {"STATUS_CODE_UNSET": 0, "STATUS_CODE_OK": 1, "STATUS_CODE_ERROR": 2}.get(value)
+    try:
+        return int(value) if value is not None else None
+    except (TypeError, ValueError):
+        return None
 
 
 def _value(v: Mapping[str, Any]) -> Any:
@@ -48,17 +82,17 @@ def spans_from_otlp(doc: Mapping[str, Any]) -> list[dict[str, Any]]:
     out = []
     for rs in doc.get("resourceSpans", []) or []:
         res = attrs((rs.get("resource") or {}).get("attributes"))
-        for ss in rs.get("scopeSpans", []) or []:
+        for ss in (rs.get("scopeSpans") or rs.get("instrumentationLibrarySpans") or []):
             for sp in ss.get("spans", []) or []:
                 a = attrs(sp.get("attributes"))
                 start, end = _ts(sp.get("startTimeUnixNano")), _ts(sp.get("endTimeUnixNano"))
-                kind = KIND.get(int(sp.get("kind", 0) or 0), str(sp.get("kind")))
+                kind = _kind(sp.get("kind"))
                 out.append({
-                    "trace_id": sp.get("traceId"), "span_id": sp.get("spanId"),
-                    "parent_span_id": sp.get("parentSpanId") or None, "name": sp.get("name"),
+                    "trace_id": _id(sp.get("traceId")), "span_id": _id(sp.get("spanId")),
+                    "parent_span_id": _id(sp.get("parentSpanId")), "name": sp.get("name"),
                     "service": res.get("service.name"), "kind": kind, "start": start, "end": end,
                     "duration_ms": (end - start).total_seconds() * 1000 if start and end else None,
-                    "status": status_code(a), "otel_status": (sp.get("status") or {}).get("code"),
+                    "status": status_code(a), "otel_status": _status((sp.get("status") or {}).get("code")),
                     "flags": a.get("response_flags"), "peer": a.get("server.address"),
                     "upstream_cluster": a.get("upstream_cluster"), "attrs": a, "resource": res,
                     "orphan": kind == "CLIENT" and not sp.get("parentSpanId"), "raw": sp})

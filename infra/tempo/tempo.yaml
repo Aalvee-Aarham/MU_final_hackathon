@@ -1,6 +1,7 @@
 # OTLP gRPC on 4417 so it does not clash with the Collector's 4317 on one host.
 stream_over_http_enabled: true
-server: { http_listen_port: 3200, grpc_listen_port: 9095 }
+server: { http_listen_address: 127.0.0.1, http_listen_port: 3200, grpc_listen_address: 127.0.0.1, grpc_listen_port: 9095 }
+usage_report: { reporting_enabled: false }
 distributor:
   receivers: { otlp: { protocols: { grpc: { endpoint: 127.0.0.1:4417 } } } }
 storage:
