@@ -1,4 +1,40 @@
-# Native stack binaries (Path B on Linux)
+# Native binaries (plan.md §14.2 Path B)
+
+Downloaded into `tools/bin/` (gitignored); the archive and its checksum file stay in `tools/dl/` (gitignored).
+Every row is verified against the release's own `sha256sums.txt` before use. Add a row for each new binary.
+
+| Component | Version | Asset | SHA256 (archive) | Verified | Extracted |
+|---|---|---|---|---|---|
+| Prometheus + promtool | 2.54.1 (D4) | https://github.com/prometheus/prometheus/releases/download/v2.54.1/prometheus-2.54.1.windows-amd64.zip | `f94b88724a6deaab5a3c3b9f93baba655e93607f5319477bfede05bbf86d192c` | 2026-12-04, matches `sha256sums.txt` | `tools/bin/prometheus.exe`, `tools/bin/promtool.exe` |
+
+Still to add (owners per plan.md §16): otelcol-contrib 0.111.0, Loki 3.2.0, Tempo 2.6.0, Traefik v3.
+
+Re-download and verify (Git Bash):
+
+```bash
+mkdir -p tools/dl/prometheus tools/bin && cd tools/dl/prometheus
+curl -sSLfO https://github.com/prometheus/prometheus/releases/download/v2.54.1/prometheus-2.54.1.windows-amd64.zip
+curl -sSLfO https://github.com/prometheus/prometheus/releases/download/v2.54.1/sha256sums.txt
+grep " prometheus-2.54.1.windows-amd64.zip$" sha256sums.txt | sha256sum -c -
+unzip -o -j prometheus-2.54.1.windows-amd64.zip "*/promtool.exe" "*/prometheus.exe" -d ../../bin
+```
+
+`uv run pytest tests/unit/test_counters.py` then runs `promtool check rules` on the exported SLO rules.
+
+## Local PostgreSQL without admin rights
+
+The `postgresql-x64-17` Windows service needs an elevated shell to start (plan.md §14.2 step 1). For development
+without admin rights, a user-owned cluster works the same way (data in `runtime/pgdata`, gitignored):
+
+```bash
+initdb -D runtime/pgdata -U chabagan -A scram-sha-256 --pwprompt -E UTF8      # password: see .env.example
+postgres -D runtime/pgdata -p 5433 -c listen_addresses=127.0.0.1              # keep running
+createdb -h 127.0.0.1 -p 5433 -U chabagan chabagan
+psql -h 127.0.0.1 -p 5433 -U chabagan -d chabagan -f backend/migrations/001_init.sql
+export DATABASE_URL=postgresql://chabagan:change-me@127.0.0.1:5433/chabagan
+```
+
+## Path B on Linux (Stream 3B scripts)
 
 `plan.md` §14.5 describes Path B for Windows (`.ps1`). This branch was built on a Linux host, so it ships `scripts/*.sh` twins with the same names and behaviour:
 
@@ -11,14 +47,14 @@ The binaries live in `tools/bin/`, which git ignores. Download each one from its
 | `tools/bin/` name | Project | Source | Used for |
 |---|---|---|---|
 | `otelcol-contrib` | OpenTelemetry Collector Contrib | github.com/open-telemetry/opentelemetry-collector-releases/releases | R7/R13 telemetry in, plant scrape |
-| `prometheus` | Prometheus 2.54.x | github.com/prometheus/prometheus/releases | metrics, SLI queries |
+| `prometheus` | Prometheus 2.54.1 (as above; Linux asset) | github.com/prometheus/prometheus/releases | metrics, SLI queries |
 | `tempo` | Grafana Tempo | github.com/grafana/tempo/releases | traces |
 | `loki` | Grafana Loki | github.com/grafana/loki/releases (rename `loki-linux-amd64`) | logs |
 | `traefik` | Traefik v3 | github.com/traefik/traefik/releases | R17 active health-checked LB |
 | — (system) | PostgreSQL 17 | distribution package | shared store (`DATABASE_URL`) |
 | — (system) | git ≥ 2.40 | distribution package | R11 PR saga (local bare repo) |
 
-## Status on the build host (2026-12-04)
+### Status on the build host (2026-12-04)
 
 | Component | Present | Consequence |
 |---|---|---|
@@ -27,7 +63,7 @@ The binaries live in `tools/bin/`, which git ignores. Download each one from its
 | Docker daemon | no | Path A (`infra/compose.override.yml`, HAProxy) was not written, because it can't be tested here |
 | Traefik, otelcol-contrib, Prometheus, Tempo, Loki | no | `tests/chaos/test_stack.py` is skipped (BLOCKED); `/platform/status` reports the telemetry exporter as degraded |
 
-## Recovery (run once the binaries and PostgreSQL exist)
+### Recovery (run once the binaries and PostgreSQL exist)
 
 ```bash
 export DATABASE_URL=postgresql://ops:ops@127.0.0.1:5432/ops   # disposable database

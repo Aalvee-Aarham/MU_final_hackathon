@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from ops.domain.errors import DomainError
-from ops.domain.slo import Request
+from ops.domain.slo import MetricSample, Request
 
 from ..paths import FIXTURES_DIR
 
@@ -27,6 +27,18 @@ class Dataset:
     requests: list[Request]
     edge_services: frozenset[str]
     doc: dict[str, Any]  # metric_series, log_lines, trace_spans, config_revisions, context: raw, untouched
+
+    @property
+    def reading(self) -> str:
+        """Corrected (default) or the Part I legacy reading, which must always be labelled as such."""
+        return "corrected" if self.name.startswith("corrected/") else "legacy"
+
+    @property
+    def metrics(self) -> list[MetricSample]:
+        return [
+            MetricSample(m["id"], m["name"], {k: str(v) for k, v in m["labels"].items()}, m.get("value"))
+            for m in self.doc.get("metric_series", [])
+        ]
 
     @property
     def data_minutes(self) -> int:

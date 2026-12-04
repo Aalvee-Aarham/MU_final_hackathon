@@ -1,1 +1,2 @@
-"""Use cases: commands, queries, projections and the domain-event bus. Depends only on `ops.domain`."""
+"""Application layer: use cases (commands, queries, projections, the domain-event bus) and orchestration.
+Depends only on `ops.domain`; adapters are injected."""

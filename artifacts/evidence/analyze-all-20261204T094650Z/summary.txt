@@ -1,0 +1,261 @@
+### corrected/A
+onset=2026-12-03T02:00:00+06:00 findings=[('http1_pool_overflow', 'payments-api', 'ledger-service', 'source')]
+  C1   git          7c21e0b                            DestinationRule/ledger-service           fit=contradicted timing=feasible    causal=on_path
+  C2   git          a41f9c2                            DestinationRule/ledger-service           fit=strong       timing=feasible    causal=on_path
+  gaps=['metrics: 5-minute window totals only; no baseline before the window (onset <= window start)'] join_gaps=2 sources={'git': 'found (3)', 'gitops': 'unavailable: not part of the Part I fixture format', 'k8s_audit': 'unavailable: not part of the Part I fixture format', 'feature_flag': 'unavailable: not part of the Part I fixture format'}
+exit=0
+### corrected/B
+onset=2026-12-03T02:00:00+06:00 findings=[('upstream_error', 'payments-api', 'ledger-service', 'both')]
+  C1   git          c0ffe42                            DestinationRule/ledger-service-canary    fit=none         timing=feasible    causal=off_path
+  gaps=['metrics: 5-minute window totals only; no baseline before the window (onset <= window start)'] join_gaps=1 sources={'git': 'found (1)', 'gitops': 'unavailable: not part of the Part I fixture format', 'k8s_audit': 'unavailable: not part of the Part I fixture format', 'feature_flag': 'unavailable: not part of the Part I fixture format'}
+exit=0
+### corrected/C
+onset=2026-12-03T02:00:00+06:00 findings=[('local_rate_limit', None, 'gateway-edge', 'destination')]
+  C1   git          e19b7d3                            EnvoyFilter/gateway-local-ratelimit      fit=weak         timing=feasible    causal=on_path
+  gaps=['metrics: 5-minute window totals only; no baseline before the window (onset <= window start)'] join_gaps=0 sources={'git': 'found (1)', 'gitops': 'unavailable: not part of the Part I fixture format', 'k8s_audit': 'unavailable: not part of the Part I fixture format', 'feature_flag': 'unavailable: not part of the Part I fixture format'}
+exit=0
+### corrected/D
+onset=2026-12-03T02:00:00+06:00 findings=[('retry_exhaustion', 'payments-api', 'ledger-service', 'source')]
+  C1   git          5d8e1aa                            VirtualService/payments-to-ledger        fit=weak         timing=feasible    causal=on_path
+  gaps=['metrics: 5-minute window totals only; no baseline before the window (onset <= window start)'] join_gaps=1 sources={'git': 'found (1)', 'gitops': 'unavailable: not part of the Part I fixture format', 'k8s_audit': 'unavailable: not part of the Part I fixture format', 'feature_flag': 'unavailable: not part of the Part I fixture format'}
+exit=0
+### corrected/E
+onset=2026-12-03T02:00:00+06:00 findings=[('connection_termination', None, 'payments-api', 'destination')]
+  gaps=['metrics: 5-minute window totals only; no baseline before the window (onset <= window start)'] join_gaps=0 sources={'git': 'empty', 'gitops': 'unavailable: not part of the Part I fixture format', 'k8s_audit': 'unavailable: not part of the Part I fixture format', 'feature_flag': 'unavailable: not part of the Part I fixture format'}
+exit=0
+### corrected/F
+onset=2026-12-03T02:00:00+06:00 findings=[('http1_pool_overflow', 'payments-api', 'ledger-service', 'source')]
+  C1   git          9a0b3c1                            DestinationRule/ledger-service           fit=contradicted timing=feasible    causal=on_path
+  C2   git          f3e8d21                            DestinationRule/ledger-service           fit=strong       timing=feasible    causal=on_path
+  gaps=['metrics: 5-minute window totals only; no baseline before the window (onset <= window start)'] join_gaps=2 sources={'git': 'found (3)', 'gitops': 'unavailable: not part of the Part I fixture format', 'k8s_audit': 'unavailable: not part of the Part I fixture format', 'feature_flag': 'unavailable: not part of the Part I fixture format'}
+exit=0
+### corrected/G
+onset=2026-12-03T02:00:00+06:00 findings=[('http1_pool_overflow', 'payments-api', 'ledger-service', 'source')]
+  C1   git          a41f9c2                            DestinationRule/ledger-service           fit=weak         timing=feasible    causal=on_path
+  gaps=['metrics: 5-minute window totals only; no baseline before the window (onset <= window start)'] join_gaps=2 sources={'git': 'found (2)', 'gitops': 'unavailable: not part of the Part I fixture format', 'k8s_audit': 'unavailable: not part of the Part I fixture format', 'feature_flag': 'unavailable: not part of the Part I fixture format'}
+exit=0
+### corrected/H
+onset=2026-12-03T02:00:00+06:00 findings=[('outlier_full_ejection', 'payments-api', 'ledger-service', 'source')]
+  C1   git          b7a6c90                            DestinationRule/ledger-service           fit=none         timing=feasible    causal=on_path
+  gaps=['metrics: 5-minute window totals only; no baseline before the window (onset <= window start)'] join_gaps=2 sources={'git': 'found (1)', 'gitops': 'unavailable: not part of the Part I fixture format', 'k8s_audit': 'unavailable: not part of the Part I fixture format', 'feature_flag': 'unavailable: not part of the Part I fixture format'}
+exit=0
+### A
+onset=2026-12-03T02:00:00+06:00 findings=[('http1_pool_overflow', 'payments-api', 'ledger-service', 'source')]
+  C1   git          7c21e0b                            DestinationRule/ledger-service           fit=contradicted timing=feasible    causal=on_path
+  C2   git          a41f9c2                            DestinationRule/ledger-service           fit=strong       timing=after_onset causal=on_path
+  gaps=['metrics: 5-minute window totals only; no baseline before the window (onset <= window start)'] join_gaps=2 sources={'git': 'found (2)', 'gitops': 'unavailable: not part of the Part I fixture format', 'k8s_audit': 'unavailable: not part of the Part I fixture format', 'feature_flag': 'unavailable: not part of the Part I fixture format'}
+exit=0
+### B
+onset=2026-12-03T02:00:00+06:00 findings=[('upstream_error', 'payments-api', 'ledger-service', 'both')]
+  C1   git          c0ffe42                            DestinationRule/ledger-service-canary    fit=none         timing=feasible    causal=off_path
+  gaps=['metrics: 5-minute window totals only; no baseline before the window (onset <= window start)'] join_gaps=1 sources={'git': 'found (1)', 'gitops': 'unavailable: not part of the Part I fixture format', 'k8s_audit': 'unavailable: not part of the Part I fixture format', 'feature_flag': 'unavailable: not part of the Part I fixture format'}
+exit=0
+### C
+onset=2026-12-03T02:00:00+06:00 findings=[('local_rate_limit', None, 'gateway-edge', 'destination')]
+  C1   git          e19b7d3                            EnvoyFilter/gateway-local-ratelimit      fit=weak         timing=feasible    causal=on_path
+  gaps=['metrics: 5-minute window totals only; no baseline before the window (onset <= window start)'] join_gaps=0 sources={'git': 'found (1)', 'gitops': 'unavailable: not part of the Part I fixture format', 'k8s_audit': 'unavailable: not part of the Part I fixture format', 'feature_flag': 'unavailable: not part of the Part I fixture format'}
+exit=0
+### D
+onset=2026-12-03T02:00:00+06:00 findings=[('retry_exhaustion', 'payments-api', 'ledger-service', 'source')]
+  C1   git          5d8e1aa                            VirtualService/payments-to-ledger        fit=weak         timing=feasible    causal=on_path
+  gaps=['metrics: 5-minute window totals only; no baseline before the window (onset <= window start)'] join_gaps=1 sources={'git': 'found (1)', 'gitops': 'unavailable: not part of the Part I fixture format', 'k8s_audit': 'unavailable: not part of the Part I fixture format', 'feature_flag': 'unavailable: not part of the Part I fixture format'}
+exit=0
+### E
+onset=2026-12-03T02:00:00+06:00 findings=[('connection_termination', None, 'payments-api', 'destination')]
+  gaps=['metrics: 5-minute window totals only; no baseline before the window (onset <= window start)'] join_gaps=0 sources={'git': 'empty', 'gitops': 'unavailable: not part of the Part I fixture format', 'k8s_audit': 'unavailable: not part of the Part I fixture format', 'feature_flag': 'unavailable: not part of the Part I fixture format'}
+exit=0
+### F
+onset=2026-12-03T02:00:00+06:00 findings=[('http1_pool_overflow', 'payments-api', 'ledger-service', 'source')]
+  C1   git          9a0b3c1                            DestinationRule/ledger-service           fit=contradicted timing=feasible    causal=on_path
+  C2   git          f3e8d21                            DestinationRule/ledger-service           fit=strong       timing=feasible    causal=on_path
+  gaps=['metrics: 5-minute window totals only; no baseline before the window (onset <= window start)'] join_gaps=2 sources={'git': 'found (2)', 'gitops': 'unavailable: not part of the Part I fixture format', 'k8s_audit': 'unavailable: not part of the Part I fixture format', 'feature_flag': 'unavailable: not part of the Part I fixture format'}
+exit=0
+### G
+onset=2026-12-03T02:00:00+06:00 findings=[('http1_pool_overflow', 'payments-api', 'ledger-service', 'source')]
+  C1   git          a41f9c2                            DestinationRule/ledger-service           fit=weak         timing=feasible    causal=on_path
+  gaps=['metrics: 5-minute window totals only; no baseline before the window (onset <= window start)'] join_gaps=2 sources={'git': 'found (1)', 'gitops': 'unavailable: not part of the Part I fixture format', 'k8s_audit': 'unavailable: not part of the Part I fixture format', 'feature_flag': 'unavailable: not part of the Part I fixture format'}
+exit=0
+### H
+onset=2026-12-03T02:00:00+06:00 findings=[('outlier_full_ejection', 'payments-api', 'ledger-service', 'source')]
+  C1   git          b7a6c90                            DestinationRule/ledger-service           fit=none         timing=feasible    causal=on_path
+  gaps=['metrics: 5-minute window totals only; no baseline before the window (onset <= window start)'] join_gaps=2 sources={'git': 'found (1)', 'gitops': 'unavailable: not part of the Part I fixture format', 'k8s_audit': 'unavailable: not part of the Part I fixture format', 'feature_flag': 'unavailable: not part of the Part I fixture format'}
+exit=0
+### advanced/I
+onset=2026-12-03T01:35:00+06:00 findings=[('http1_pool_overflow', 'payments-api', 'ledger-service', 'source')]
+  C1   git          11aa0c3                            DestinationRule/fx-rates-cache           fit=none         timing=feasible    causal=off_path
+  C2   gitops       5be0a19                            Application/notification                 fit=none         timing=feasible    causal=unknown
+  C3   k8s_audit    configmap/payments-feature-config@ ConfigMap/payments-feature-config        fit=none         timing=feasible    causal=unknown
+  C4   feature_flag merchant-portal.dark-mode          FeatureFlag/merchant-portal.dark-mode    fit=none         timing=feasible    causal=off_path
+  C5   gitops       payments-api:2.14.0                Deployment/payments-api                  fit=contradicted timing=feasible    causal=on_path
+  C6   git          d41c9e0                            DestinationRule/ledger-service           fit=strong       timing=feasible    causal=on_path
+  gaps=[] join_gaps=2 sources={'git': 'found (2)', 'gitops': 'found (2)', 'k8s_audit': 'found (1)', 'feature_flag': 'found (1)'}
+exit=0
+### advanced/J
+onset=None findings=[]
+  C1   git          11aa0c3                            DestinationRule/fx-rates-cache           fit=none         timing=unknown     causal=off_path
+  C2   gitops       5be0a19                            Application/notification                 fit=unknown      timing=unknown     causal=unknown
+  C3   k8s_audit    configmap/payments-feature-config@ ConfigMap/payments-feature-config        fit=none         timing=unknown     causal=unknown
+  C4   feature_flag merchant-portal.dark-mode          FeatureFlag/merchant-portal.dark-mode    fit=none         timing=unknown     causal=off_path
+  C5   git          0be7f11                            DestinationRule/ledger-service           fit=unknown      timing=unknown     causal=on_path
+  C6   git          77c2d10                            Deployment/notification-service          fit=none         timing=unknown     causal=off_path
+  gaps=['logs: none available for the window'] join_gaps=0 sources={'git': 'found (3)', 'gitops': 'found (1)', 'k8s_audit': 'found (1)', 'feature_flag': 'found (1)'}
+exit=0
+### advanced/K
+onset=2026-12-03T01:35:00+06:00 findings=[('upstream_error', 'payments-api', 'ledger-service', 'both')]
+  C1   git          11aa0c3                            DestinationRule/fx-rates-cache           fit=none         timing=feasible    causal=off_path
+  C2   gitops       5be0a19                            Application/notification                 fit=none         timing=feasible    causal=unknown
+  C3   k8s_audit    configmap/payments-feature-config@ ConfigMap/payments-feature-config        fit=none         timing=feasible    causal=unknown
+  C4   feature_flag merchant-portal.dark-mode          FeatureFlag/merchant-portal.dark-mode    fit=none         timing=feasible    causal=off_path
+  C5   feature_flag ledger.strict-idempotency          FeatureFlag/ledger.strict-idempotency    fit=weak         timing=feasible    causal=on_path
+  C6   k8s_audit    configmap/ledger-limits@2026-12-03 ConfigMap/ledger-limits                  fit=weak         timing=after_onset causal=on_path
+  gaps=[] join_gaps=0 sources={'git': 'found (1)', 'gitops': 'found (1)', 'k8s_audit': 'found (2)', 'feature_flag': 'found (2)'}
+exit=0
+### advanced/L
+onset=2026-12-03T01:35:00+06:00 findings=[('upstream_error', 'payments-api', 'ledger-service', 'both')]
+  C1   git          11aa0c3                            DestinationRule/fx-rates-cache           fit=none         timing=feasible    causal=off_path
+  C2   gitops       5be0a19                            Application/notification                 fit=none         timing=feasible    causal=unknown
+  C3   k8s_audit    configmap/payments-feature-config@ ConfigMap/payments-feature-config        fit=none         timing=feasible    causal=unknown
+  C4   feature_flag merchant-portal.dark-mode          FeatureFlag/merchant-portal.dark-mode    fit=none         timing=feasible    causal=off_path
+  gaps=[] join_gaps=0 sources={'git': 'found (1)', 'gitops': 'found (1)', 'k8s_audit': 'found (1)', 'feature_flag': 'found (1)'}
+exit=0
+### advanced/M
+onset=2026-12-03T01:35:00+06:00 findings=[('http1_pool_overflow', 'payments-api', 'ledger-service', 'source'), ('upstream_error', 'payments-api', 'ledger-service', 'both')]
+  C1   git          11aa0c3                            DestinationRule/fx-rates-cache           fit=none         timing=feasible    causal=off_path
+  C2   gitops       5be0a19                            Application/notification                 fit=none         timing=feasible    causal=unknown
+  C3   k8s_audit    configmap/payments-feature-config@ ConfigMap/payments-feature-config        fit=none         timing=feasible    causal=unknown
+  C4   feature_flag merchant-portal.dark-mode          FeatureFlag/merchant-portal.dark-mode    fit=none         timing=feasible    causal=off_path
+  C5   git          aa31b77                            DestinationRule/ledger-service           fit=strong       timing=feasible    causal=on_path
+  C6   git          aa31b78                            DestinationRule/ledger-service           fit=contradicted timing=after_onset causal=on_path
+  gaps=[] join_gaps=1 sources={'git': 'found (3)', 'gitops': 'found (2)', 'k8s_audit': 'found (1)', 'feature_flag': 'found (1)'}
+exit=0
+### advanced/N
+onset=2026-12-03T01:35:00+06:00 findings=[('upstream_latency', None, 'ledger-service', 'destination')]
+  C1   git          11aa0c3                            DestinationRule/fx-rates-cache           fit=none         timing=feasible    causal=off_path
+  C2   gitops       5be0a19                            Application/notification                 fit=none         timing=feasible    causal=unknown
+  C3   k8s_audit    configmap/payments-feature-config@ ConfigMap/payments-feature-config        fit=none         timing=feasible    causal=unknown
+  C4   feature_flag merchant-portal.dark-mode          FeatureFlag/merchant-portal.dark-mode    fit=none         timing=feasible    causal=off_path
+  gaps=['logs: none available for the window'] join_gaps=0 sources={'git': 'found (1)', 'gitops': 'found (1)', 'k8s_audit': 'found (1)', 'feature_flag': 'found (1)'}
+exit=0
+### advanced/O
+onset=2026-12-03T01:35:00+06:00 findings=[('http1_pool_overflow', 'payments-api', 'ledger-service', 'source')]
+  C1   git          11aa0c3                            DestinationRule/fx-rates-cache           fit=none         timing=feasible    causal=off_path
+  C2   gitops       5be0a19                            Application/notification                 fit=none         timing=feasible    causal=unknown
+  C3   k8s_audit    configmap/payments-feature-config@ ConfigMap/payments-feature-config        fit=none         timing=feasible    causal=unknown
+  C4   feature_flag merchant-portal.dark-mode          FeatureFlag/merchant-portal.dark-mode    fit=none         timing=feasible    causal=off_path
+  C5   git          c9e10a2                            DestinationRule/ledger-service           fit=strong       timing=feasible    causal=on_path
+  gaps=[] join_gaps=1 sources={'git': 'found (2)', 'gitops': 'found (1)', 'k8s_audit': 'found (1)', 'feature_flag': 'found (1)'}
+exit=0
+### advanced/P
+onset=2026-12-03T01:35:00+06:00 findings=[('http1_pool_overflow', 'payments-api', 'ledger-service', 'source')]
+  C1   git          11aa0c3                            DestinationRule/fx-rates-cache           fit=none         timing=feasible    causal=off_path
+  C2   gitops       5be0a19                            Application/notification                 fit=none         timing=feasible    causal=unknown
+  C3   k8s_audit    configmap/payments-feature-config@ ConfigMap/payments-feature-config        fit=none         timing=feasible    causal=unknown
+  C4   feature_flag merchant-portal.dark-mode          FeatureFlag/merchant-portal.dark-mode    fit=none         timing=feasible    causal=off_path
+  C5   git          unknown                            None                                     fit=unknown      timing=feasible    causal=unknown
+  gaps=['traces: none available (sampled out or not exported)', 'logs: none available for the window', 'change history: commit history unavailable (rewritten or force-pushed) (unknown)'] join_gaps=0 sources={'git': 'found (2)', 'gitops': 'found (1)', 'k8s_audit': 'found (1)', 'feature_flag': 'found (1)'}
+exit=0
+### advanced/Q
+onset=2026-12-03T01:35:00+06:00 findings=[('http1_pool_overflow', 'payments-api', 'ledger-service', 'source')]
+  C1   git          11aa0c3                            DestinationRule/fx-rates-cache           fit=none         timing=feasible    causal=off_path
+  C2   gitops       5be0a19                            Application/notification                 fit=none         timing=feasible    causal=unknown
+  C3   k8s_audit    configmap/payments-feature-config@ ConfigMap/payments-feature-config        fit=none         timing=feasible    causal=unknown
+  C4   feature_flag merchant-portal.dark-mode          FeatureFlag/merchant-portal.dark-mode    fit=none         timing=feasible    causal=off_path
+  C5   git          e7c0a11                            DestinationRule/ledger-service           fit=strong       timing=feasible    causal=on_path
+  gaps=[] join_gaps=1 sources={'git': 'found (2)', 'gitops': 'found (1)', 'k8s_audit': 'found (1)', 'feature_flag': 'found (1)'}
+exit=0
+### variant/ambient-waypoint
+onset=2026-12-03T01:35:00+06:00 findings=[('http1_pool_overflow', 'payments-api', 'ledger-service', 'waypoint')]
+  C1   git          11aa0c3                            DestinationRule/fx-rates-cache           fit=none         timing=feasible    causal=off_path
+  C2   gitops       5be0a19                            Application/notification                 fit=none         timing=feasible    causal=unknown
+  C3   k8s_audit    configmap/payments-feature-config@ ConfigMap/payments-feature-config        fit=none         timing=feasible    causal=unknown
+  C4   feature_flag merchant-portal.dark-mode          FeatureFlag/merchant-portal.dark-mode    fit=none         timing=feasible    causal=off_path
+  C5   git          3c9a0de                            DestinationRule/ledger-service           fit=strong       timing=feasible    causal=on_path
+  gaps=[] join_gaps=1 sources={'git': 'found (2)', 'gitops': 'found (1)', 'k8s_audit': 'found (1)', 'feature_flag': 'found (1)'}
+exit=0
+### variant/authorship-ambiguity
+onset=2026-12-03T01:35:00+06:00 findings=[('http1_pool_overflow', 'payments-api', 'ledger-service', 'source')]
+  C1   git          11aa0c3                            DestinationRule/fx-rates-cache           fit=none         timing=feasible    causal=off_path
+  C2   gitops       5be0a19                            Application/notification                 fit=none         timing=feasible    causal=unknown
+  C3   k8s_audit    configmap/payments-feature-config@ ConfigMap/payments-feature-config        fit=none         timing=feasible    causal=unknown
+  C4   feature_flag merchant-portal.dark-mode          FeatureFlag/merchant-portal.dark-mode    fit=none         timing=feasible    causal=off_path
+  C5   git          b0b1c2d                            Kustomization/mesh                       fit=none         timing=feasible    causal=unknown
+  C6   git          c3d4e5f                            VirtualService/payments-to-ledger        fit=none         timing=feasible    causal=off_path
+  C7   git          d6e7f80                            DestinationRule/kyc-service              fit=none         timing=feasible    causal=unknown
+  C8   k8s_audit    destinationrule/ledger-service@202 DestinationRule/ledger-service           fit=strong       timing=feasible    causal=on_path
+  gaps=[] join_gaps=1 sources={'git': 'found (4)', 'gitops': 'found (1)', 'k8s_audit': 'found (2)', 'feature_flag': 'found (1)'}
+exit=0
+### variant/gitops-flux-slow
+onset=2026-12-03T01:35:00+06:00 findings=[('http1_pool_overflow', 'payments-api', 'ledger-service', 'source')]
+  C1   git          11aa0c3                            DestinationRule/fx-rates-cache           fit=none         timing=feasible    causal=off_path
+  C2   gitops       5be0a19                            Application/notification                 fit=none         timing=feasible    causal=unknown
+  C3   k8s_audit    configmap/payments-feature-config@ ConfigMap/payments-feature-config        fit=none         timing=feasible    causal=unknown
+  C4   feature_flag merchant-portal.dark-mode          FeatureFlag/merchant-portal.dark-mode    fit=none         timing=feasible    causal=off_path
+  C5   git          a41f9c2                            DestinationRule/ledger-service           fit=strong       timing=feasible    causal=on_path
+  C6   k8s_audit    destinationrule/ledger-service@202 DestinationRule/ledger-service           fit=weak         timing=after_onset causal=on_path
+  gaps=[] join_gaps=1 sources={'git': 'found (2)', 'gitops': 'found (2)', 'k8s_audit': 'found (2)', 'feature_flag': 'found (1)'}
+exit=0
+### variant/gitops-revert-conflict
+onset=2026-12-03T01:35:00+06:00 findings=[('http1_pool_overflow', 'payments-api', 'ledger-service', 'source')]
+  C1   git          11aa0c3                            DestinationRule/fx-rates-cache           fit=none         timing=feasible    causal=off_path
+  C2   gitops       5be0a19                            Application/notification                 fit=none         timing=feasible    causal=unknown
+  C3   k8s_audit    configmap/payments-feature-config@ ConfigMap/payments-feature-config        fit=none         timing=feasible    causal=unknown
+  C4   feature_flag merchant-portal.dark-mode          FeatureFlag/merchant-portal.dark-mode    fit=none         timing=feasible    causal=off_path
+  C5   git          a41f9c2                            DestinationRule/ledger-service           fit=strong       timing=feasible    causal=on_path
+  C6   git          f3e8d21                            DestinationRule/ledger-service           fit=strong       timing=feasible    causal=on_path
+  gaps=[] join_gaps=1 sources={'git': 'found (3)', 'gitops': 'found (2)', 'k8s_audit': 'found (1)', 'feature_flag': 'found (1)'}
+exit=0
+### variant/gitops-sync-window
+onset=2026-12-03T01:35:00+06:00 findings=[('http1_pool_overflow', 'payments-api', 'ledger-service', 'source')]
+  C1   git          11aa0c3                            DestinationRule/fx-rates-cache           fit=none         timing=feasible    causal=off_path
+  C2   gitops       5be0a19                            Application/notification                 fit=none         timing=feasible    causal=unknown
+  C3   k8s_audit    configmap/payments-feature-config@ ConfigMap/payments-feature-config        fit=none         timing=feasible    causal=unknown
+  C4   feature_flag merchant-portal.dark-mode          FeatureFlag/merchant-portal.dark-mode    fit=none         timing=feasible    causal=off_path
+  C5   git          a41f9c2                            DestinationRule/ledger-service           fit=strong       timing=feasible    causal=on_path
+  C6   gitops       infra-mesh                         Application/infra-mesh                   fit=none         timing=after_onset causal=unknown
+  gaps=[] join_gaps=1 sources={'git': 'found (2)', 'gitops': 'found (2)', 'k8s_audit': 'found (1)', 'feature_flag': 'found (1)'}
+exit=0
+### variant/http2
+onset=2026-12-03T01:35:00+06:00 findings=[('http2_stream_limit', 'payments-api', 'ledger-service', 'source')]
+  C1   git          11aa0c3                            DestinationRule/fx-rates-cache           fit=none         timing=feasible    causal=off_path
+  C2   gitops       5be0a19                            Application/notification                 fit=none         timing=feasible    causal=unknown
+  C3   k8s_audit    configmap/payments-feature-config@ ConfigMap/payments-feature-config        fit=none         timing=feasible    causal=unknown
+  C4   feature_flag merchant-portal.dark-mode          FeatureFlag/merchant-portal.dark-mode    fit=none         timing=feasible    causal=off_path
+  C5   git          7f0d2c4                            DestinationRule/ledger-service           fit=strong       timing=feasible    causal=on_path
+  gaps=[] join_gaps=1 sources={'git': 'found (3)', 'gitops': 'found (1)', 'k8s_audit': 'found (1)', 'feature_flag': 'found (1)'}
+exit=0
+### variant/latency-queueing
+onset=2026-12-03T01:25:00+06:00 findings=[('http1_pool_overflow', 'payments-api', 'ledger-service', 'source')]
+  C1   git          11aa0c3                            DestinationRule/fx-rates-cache           fit=none         timing=feasible    causal=off_path
+  C2   gitops       5be0a19                            Application/notification                 fit=none         timing=feasible    causal=unknown
+  C3   k8s_audit    configmap/payments-feature-config@ ConfigMap/payments-feature-config        fit=none         timing=feasible    causal=unknown
+  C4   feature_flag merchant-portal.dark-mode          FeatureFlag/merchant-portal.dark-mode    fit=none         timing=feasible    causal=off_path
+  C5   git          a41f9c2                            DestinationRule/ledger-service           fit=strong       timing=feasible    causal=on_path
+  gaps=[] join_gaps=1 sources={'git': 'found (3)', 'gitops': 'found (2)', 'k8s_audit': 'found (1)', 'feature_flag': 'found (1)'}
+exit=0
+### variant/outlier-full
+onset=2026-12-03T01:35:00+06:00 findings=[('outlier_full_ejection', 'payments-api', 'ledger-service', 'source')]
+  C1   git          11aa0c3                            DestinationRule/fx-rates-cache           fit=none         timing=feasible    causal=off_path
+  C2   gitops       5be0a19                            Application/notification                 fit=none         timing=feasible    causal=unknown
+  C3   k8s_audit    configmap/payments-feature-config@ ConfigMap/payments-feature-config        fit=none         timing=feasible    causal=unknown
+  C4   feature_flag merchant-portal.dark-mode          FeatureFlag/merchant-portal.dark-mode    fit=none         timing=feasible    causal=off_path
+  C5   git          8d1e5b3                            DestinationRule/ledger-service           fit=strong       timing=feasible    causal=on_path
+  gaps=[] join_gaps=1 sources={'git': 'found (2)', 'gitops': 'found (1)', 'k8s_audit': 'found (1)', 'feature_flag': 'found (1)'}
+exit=0
+### variant/outlier-partial
+onset=2026-12-03T01:35:00+06:00 findings=[('outlier_partial_ejection', 'payments-api', 'ledger-service', 'source')]
+  C1   git          11aa0c3                            DestinationRule/fx-rates-cache           fit=none         timing=feasible    causal=off_path
+  C2   gitops       5be0a19                            Application/notification                 fit=none         timing=feasible    causal=unknown
+  C3   k8s_audit    configmap/payments-feature-config@ ConfigMap/payments-feature-config        fit=none         timing=feasible    causal=unknown
+  C4   feature_flag merchant-portal.dark-mode          FeatureFlag/merchant-portal.dark-mode    fit=none         timing=feasible    causal=off_path
+  C5   git          8d1e5b2                            DestinationRule/ledger-service           fit=strong       timing=feasible    causal=on_path
+  gaps=['logs: none available for the window'] join_gaps=0 sources={'git': 'found (2)', 'gitops': 'found (1)', 'k8s_audit': 'found (1)', 'feature_flag': 'found (1)'}
+exit=0
+### variant/stats-missing
+onset=2026-12-03T01:30:00+06:00 findings=[('http1_pool_overflow', 'payments-api', 'ledger-service', 'source')]
+  C1   git          11aa0c3                            DestinationRule/fx-rates-cache           fit=none         timing=feasible    causal=off_path
+  C2   gitops       5be0a19                            Application/notification                 fit=none         timing=feasible    causal=unknown
+  C3   k8s_audit    configmap/payments-feature-config@ ConfigMap/payments-feature-config        fit=none         timing=feasible    causal=unknown
+  C4   feature_flag merchant-portal.dark-mode          FeatureFlag/merchant-portal.dark-mode    fit=none         timing=feasible    causal=off_path
+  C5   git          e2b4f61                            DestinationRule/ledger-service           fit=strong       timing=after_onset causal=on_path
+  gaps=["metrics: envoy_cluster_upstream_rq_pending_overflow: excluded by proxyStatsMatcher (inclusionRegexps ['.*upstream_cx_.*']); absent, not zero"] join_gaps=1 sources={'git': 'found (2)', 'gitops': 'found (1)', 'k8s_audit': 'found (1)', 'feature_flag': 'found (1)'}
+exit=0

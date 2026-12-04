@@ -1,0 +1,297 @@
+{
+  "command": "attribute",
+  "dataset": "corrected/A",
+  "adapter_requested": "llm",
+  "proposal": {
+    "candidates": [
+      {
+        "id": "C2",
+        "target": "DestinationRule/ledger-service",
+        "fields": [
+          {
+            "path": "trafficPolicy.connectionPool.tcp.maxConnections",
+            "before": "200",
+            "after": "20"
+          },
+          {
+            "path": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+            "before": "1024",
+            "after": "10"
+          }
+        ],
+        "change_ref": "a41f9c2",
+        "source": "git",
+        "effective_at": "2026-12-03T01:56:00+06:00",
+        "author": "farhana.akter@kolapata.example",
+        "merger": null,
+        "principal_kind": "human",
+        "mechanism": "http1_pool_overflow",
+        "fit": "strong",
+        "timing": "feasible",
+        "supporting": [
+          "E7",
+          "E4",
+          "E3",
+          "E9",
+          "E10",
+          "E14",
+          "E18",
+          "E19"
+        ],
+        "contradicting": [],
+        "model_supporting": [
+          "E7",
+          "E4",
+          "E3",
+          "E9",
+          "E10",
+          "E14",
+          "E18",
+          "E19"
+        ],
+        "model_rank": 1,
+        "model_mechanism": "http1_pool_overflow",
+        "change_evidence": [
+          "E18",
+          "E19"
+        ],
+        "reasons": [
+          "DestinationRule/ledger-service is the callee on the failing edge payments-api -> ledger-service"
+        ],
+        "field_fits": [
+          {
+            "path": "trafficPolicy.connectionPool.tcp.maxConnections",
+            "verdict": "fits",
+            "reason": "200->20 (decrease) produces http1_pool_overflow"
+          },
+          {
+            "path": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+            "verdict": "fits",
+            "reason": "1024->10 (decrease) produces http1_pool_overflow"
+          }
+        ]
+      }
+    ],
+    "claims": [
+      {
+        "text": "http1_pool_overflow on payments-api -> ledger-service (reporter=source): sidecar mode: the pool is per caller pod, so scaling the caller adds capacity; no rise of 5xx at reporter=destination for ledger-service: the callee did not fail the requests itself; the caller's proxy rejected them",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E7",
+          "E4",
+          "E3",
+          "E9",
+          "E10",
+          "E14"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      },
+      {
+        "text": "C1 is ruled out because the change to increase tcp.maxConnections from 100 to 200 contradicts the observed mechanism.",
+        "kind": "ruled_out",
+        "evidence_ids": [
+          "E17",
+          "E18",
+          "E19"
+        ],
+        "candidate_id": "C1",
+        "source": "llm"
+      }
+    ],
+    "ruled_out": [
+      {
+        "id": "C1",
+        "target": "DestinationRule/ledger-service",
+        "change_ref": "7c21e0b",
+        "reason": "Mechanism Signature Check: 100->200 is an increase; only a decrease produces http1_pool_overflow",
+        "model_reason": "C1 is ruled out because the change to increase tcp.maxConnections from 100 to 200 contradicts the observed mechanism.",
+        "evidence": [
+          "E17",
+          "E7",
+          "E4",
+          "E3"
+        ]
+      }
+    ],
+    "missing": [],
+    "question": "Is there any other plausible change that could have caused the observed issue that is not covered by the current candidates and their supporting evidence? If so, what is the change and its effective time? If not, can the current attribution be accepted as the cause of the incident? If not, what additional evidence is needed to support the attribution of the change C2 to the observed issue? If the",
+    "declined": false,
+    "intent": {
+      "value": "mistake",
+      "label": "LLM-assisted intent reading; informs the plan, never overrides a guard",
+      "adapter": "llm"
+    },
+    "vetoes": [
+      {
+        "candidate": "C1",
+        "kind": "signature",
+        "reason": "Mechanism Signature Check: 100->200 is an increase; only a decrease produces http1_pool_overflow"
+      }
+    ],
+    "findings": [
+      {
+        "mechanism": "http1_pool_overflow",
+        "caller": "payments-api",
+        "callers": [
+          "payments-api"
+        ],
+        "callee": "ledger-service",
+        "reporter": "source",
+        "strength": "strong",
+        "supporting": [
+          "E7",
+          "E4",
+          "E3",
+          "E9",
+          "E10",
+          "E14"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "sidecar mode: the pool is per caller pod, so scaling the caller adds capacity",
+          "no rise of 5xx at reporter=destination for ledger-service: the callee did not fail the requests itself; the caller's proxy rejected them"
+        ],
+        "onset": null
+      }
+    ],
+    "sources_searched": {
+      "git": "found (3)",
+      "gitops": "unavailable: not part of the Part I fixture format",
+      "k8s_audit": "unavailable: not part of the Part I fixture format",
+      "feature_flag": "unavailable: not part of the Part I fixture format"
+    },
+    "injection_flagged": [],
+    "corrections_applied": [],
+    "adapter": "llm",
+    "ai": true,
+    "model_disagreed": false,
+    "status": "proposed"
+  },
+  "trajectory": [
+    {
+      "n": 1,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:bc0b8b1eb6a20be8f4130630a9d5f8d443fc09f0efa0ebac3163efc8cab6dbf1",
+      "summary": "The change C1 is ruled out as it contradicts the observed mechanism. The change C2 is the most plausible cause of the observed issue. Additional evidence is needed to support the attribution of the change C2 to the observed issue. The current attribution is not accepted as the 10",
+      "step": "propose_attribution",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 114032,
+      "tokens": 3626,
+      "model": "qwen2.5:3b",
+      "prompt_version": "system_v2",
+      "stop_reason": null
+    }
+  ],
+  "events": [
+    {
+      "type": "agent_step",
+      "n": 1,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:bc0b8b1eb6a20be8f4130630a9d5f8d443fc09f0efa0ebac3163efc8cab6dbf1",
+      "summary": "The change C1 is ruled out as it contradicts the observed mechanism. The change C2 is the most plausible cause of the observed issue. Additional evidence is needed to support the attribution of the change C2 to the observed issue. The current attribution is not accepted as the 10",
+      "step": "propose_attribution",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 114032,
+      "tokens": 3626,
+      "model": "qwen2.5:3b",
+      "prompt_version": "system_v2",
+      "stop_reason": null
+    },
+    {
+      "type": "cause_attributed",
+      "candidate": "C2",
+      "target": "DestinationRule/ledger-service",
+      "change_ref": "a41f9c2",
+      "mechanism": "http1_pool_overflow",
+      "fields": [
+        {
+          "path": "trafficPolicy.connectionPool.tcp.maxConnections",
+          "before": "200",
+          "after": "20"
+        },
+        {
+          "path": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+          "before": "1024",
+          "after": "10"
+        }
+      ],
+      "supporting": [
+        "E7",
+        "E4",
+        "E3",
+        "E9",
+        "E10",
+        "E14",
+        "E18",
+        "E19"
+      ],
+      "adapter": "llm",
+      "ai": true,
+      "status": "proposed"
+    }
+  ],
+  "accepted": true,
+  "rejection": null,
+  "fallback_used": false,
+  "actions": [],
+  "context_digest": "sha256:bc0b8b1eb6a20be8f4130630a9d5f8d443fc09f0efa0ebac3163efc8cab6dbf1",
+  "label": "measured (real provider call)"
+}

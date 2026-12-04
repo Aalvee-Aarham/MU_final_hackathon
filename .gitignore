@@ -1,6 +1,7 @@
 .env
 runtime/
 tools/bin/
+tools/dl/
 artifacts/evidence/*/raw/
 node_modules/
 frontend/dist/
@@ -9,3 +10,4 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .ruff_cache/
+learning-issue2.html

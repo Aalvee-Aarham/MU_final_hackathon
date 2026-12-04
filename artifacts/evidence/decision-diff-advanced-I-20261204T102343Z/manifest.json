@@ -1,0 +1,83 @@
+{
+  "command": "decision-diff",
+  "dataset": "advanced/I",
+  "rows": [
+    {
+      "adapter": "llm",
+      "proposal_adapter": "llm",
+      "ai": true,
+      "accepted": true,
+      "fallback_used": false,
+      "rejections": [],
+      "declined": false,
+      "top": "d41c9e0",
+      "order": [
+        "d41c9e0"
+      ],
+      "vetoes": [
+        {
+          "candidate": "C1",
+          "kind": "signature",
+          "reason": "no mechanism fit: DestinationRule/fx-rates-cache is not the callee of any failing edge (ledger-service)"
+        }
+      ],
+      "question": "What other potential changes could be investigated for the observed 503 UO at reporter=source/waypoint and http1_pool_overflow rises on the payments-api side? Please provide a list of candidate changes and their supporting evidence for further analysis. If no other candidates are found, propose a new investigation direction based on the remaining evidence. The investigation should focus on changes",
+      "tokens": [
+        5150
+      ]
+    },
+    {
+      "adapter": "rules",
+      "proposal_adapter": "rules",
+      "ai": false,
+      "accepted": true,
+      "fallback_used": false,
+      "rejections": [],
+      "declined": false,
+      "top": "d41c9e0",
+      "order": [
+        "d41c9e0"
+      ],
+      "vetoes": [],
+      "question": null,
+      "tokens": [
+        0
+      ]
+    },
+    {
+      "adapter": "fault",
+      "proposal_adapter": "analyzer",
+      "ai": false,
+      "accepted": false,
+      "fallback_used": false,
+      "rejections": [
+        {
+          "type": "guard_rejected",
+          "layer": "output",
+          "reason": "malformed JSON: Expecting value: line 1 column 108 (char 107)",
+          "adapter": "fault",
+          "attempt": 1
+        },
+        {
+          "type": "guard_rejected",
+          "layer": "output",
+          "reason": "step 'propose_plan' is not allowed for role attributor (allowed: ['propose_attribution', 'ask_operator'])",
+          "adapter": "fault",
+          "attempt": 2
+        }
+      ],
+      "declined": false,
+      "top": "d41c9e0",
+      "order": [
+        "d41c9e0"
+      ],
+      "vetoes": [],
+      "question": null,
+      "tokens": [
+        "unknown",
+        "unknown"
+      ]
+    }
+  ],
+  "label": "llm row is measured; rules and fault rows are not AI demonstrations"
+}

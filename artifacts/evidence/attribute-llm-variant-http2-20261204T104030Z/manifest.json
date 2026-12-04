@@ -1,0 +1,387 @@
+{
+  "command": "attribute",
+  "dataset": "variant/http2",
+  "adapter_requested": "llm",
+  "proposal": {
+    "candidates": [
+      {
+        "id": "C5",
+        "target": "DestinationRule/ledger-service",
+        "fields": [
+          {
+            "path": "trafficPolicy.connectionPool.http.http2MaxRequests",
+            "before": "1000",
+            "after": "50"
+          },
+          {
+            "path": "trafficPolicy.connectionPool.tcp.maxConnections",
+            "before": "200",
+            "after": "100"
+          }
+        ],
+        "change_ref": "7f0d2c4",
+        "source": "git",
+        "effective_at": "2026-12-03T01:34:00+06:00",
+        "author": "nadia.islam@kolapata.example",
+        "merger": "nadia.islam@kolapata.example",
+        "principal_kind": "human",
+        "mechanism": "http2_stream_limit",
+        "fit": "strong",
+        "timing": "feasible",
+        "supporting": [
+          "E2",
+          "E14",
+          "E22",
+          "E23",
+          "E24",
+          "E28",
+          "E37",
+          "E46",
+          "E74",
+          "E75"
+        ],
+        "contradicting": [],
+        "model_supporting": [
+          "E2",
+          "E14",
+          "E22",
+          "E23",
+          "E24",
+          "E28",
+          "E37",
+          "E46"
+        ],
+        "model_rank": 1,
+        "model_mechanism": "http2_stream_limit",
+        "change_evidence": [
+          "E74",
+          "E75"
+        ],
+        "reasons": [
+          "DestinationRule/ledger-service is the callee on the failing edge payments-api -> ledger-service"
+        ],
+        "field_fits": [
+          {
+            "path": "trafficPolicy.connectionPool.http.http2MaxRequests",
+            "verdict": "fits",
+            "reason": "1000->50 (decrease) produces http2_stream_limit"
+          },
+          {
+            "path": "trafficPolicy.connectionPool.tcp.maxConnections",
+            "verdict": "red_herring",
+            "reason": "under HTTP/2 this field cannot produce http2_stream_limit"
+          }
+        ]
+      }
+    ],
+    "claims": [
+      {
+        "text": "http2_stream_limit on payments-api -> ledger-service (reporter=source): cx_overflow did not rise: the connection limit is not what is binding; sidecar mode: the pool is per caller pod, so scaling the caller adds capacity; no rise of 5xx at reporter=destination for ledger-service: the callee did not fail the requests itself; the caller's proxy rejected them",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E2",
+          "E14",
+          "E22",
+          "E23",
+          "E24",
+          "E28",
+          "E37",
+          "E46"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      },
+      {
+        "text": "The change to tune fx-rates-cache pool (E70) is ruled out as it does not fit the mechanism.",
+        "kind": "ruled_out",
+        "evidence_ids": [
+          "E70"
+        ],
+        "candidate_id": "C1",
+        "source": "llm",
+        "vetoed": false
+      },
+      {
+        "text": "The change to tune fx-rates-cache pool (E70) is ruled out as it does not fit the mechanism.",
+        "kind": "ruled_out",
+        "evidence_ids": [
+          "E70"
+        ],
+        "candidate_id": "C2",
+        "source": "llm",
+        "vetoed": false
+      },
+      {
+        "text": "The change to tune fx-rates-cache pool (E70) is ruled out as it does not fit the mechanism.",
+        "kind": "ruled_out",
+        "evidence_ids": [
+          "E70"
+        ],
+        "candidate_id": "C3",
+        "source": "llm",
+        "vetoed": false
+      },
+      {
+        "text": "The change to tune fx-rates-cache pool (E70) is ruled out as it does not fit the mechanism.",
+        "kind": "ruled_out",
+        "evidence_ids": [
+          "E70"
+        ],
+        "candidate_id": "C4",
+        "source": "llm",
+        "vetoed": false
+      }
+    ],
+    "ruled_out": [
+      {
+        "id": "C4",
+        "target": "FeatureFlag/merchant-portal.dark-mode",
+        "change_ref": "merchant-portal.dark-mode",
+        "reason": "no mechanism fit: FeatureFlag/merchant-portal.dark-mode acts on merchant-portal, which is not the failing callee ledger-service",
+        "model_reason": "The change to tune fx-rates-cache pool (E70) is ruled out as it does not fit the mechanism.",
+        "evidence": [
+          "E73"
+        ]
+      },
+      {
+        "id": "C3",
+        "target": "ConfigMap/payments-feature-config",
+        "change_ref": "configmap/payments-feature-config@2026-12-02T16:05:00+06:00",
+        "reason": "no effective change: no effective change (read-only verb, skipped sync or same value)",
+        "model_reason": "The change to tune fx-rates-cache pool (E70) is ruled out as it does not fit the mechanism.",
+        "evidence": [
+          "E72"
+        ]
+      },
+      {
+        "id": "C2",
+        "target": "Application/notification",
+        "change_ref": "5be0a19",
+        "reason": "no mechanism fit: Application/notification has no known owner on the failing edge",
+        "model_reason": "The change to tune fx-rates-cache pool (E70) is ruled out as it does not fit the mechanism.",
+        "evidence": [
+          "E71"
+        ]
+      },
+      {
+        "id": "C1",
+        "target": "DestinationRule/fx-rates-cache",
+        "change_ref": "11aa0c3",
+        "reason": "no mechanism fit: DestinationRule/fx-rates-cache is not the callee of any failing edge (ledger-service)",
+        "model_reason": "The change to tune fx-rates-cache pool (E70) is ruled out as it does not fit the mechanism.",
+        "evidence": [
+          "E70"
+        ]
+      }
+    ],
+    "missing": [],
+    "question": "Is there any other plausible mechanism that could have caused the issue, given the evidence and candidates considered so far? If so, identify the candidate and the evidence that rules it out, and provide a brief explanation of why it is ruled out. If not, state that no other plausible mechanism is found and ask for further investigation or clarification on the evidence provided for the mechanism '",
+    "declined": false,
+    "intent": {
+      "value": "mistake",
+      "label": "LLM-assisted intent reading; informs the plan, never overrides a guard",
+      "adapter": "llm"
+    },
+    "vetoes": [
+      {
+        "candidate": "C4",
+        "kind": "signature",
+        "reason": "no mechanism fit: FeatureFlag/merchant-portal.dark-mode acts on merchant-portal, which is not the failing callee ledger-service"
+      },
+      {
+        "candidate": "C3",
+        "kind": "signature",
+        "reason": "no effective change: no effective change (read-only verb, skipped sync or same value)"
+      },
+      {
+        "candidate": "C2",
+        "kind": "signature",
+        "reason": "no mechanism fit: Application/notification has no known owner on the failing edge"
+      },
+      {
+        "candidate": "C1",
+        "kind": "signature",
+        "reason": "no mechanism fit: DestinationRule/fx-rates-cache is not the callee of any failing edge (ledger-service)"
+      }
+    ],
+    "findings": [
+      {
+        "mechanism": "http2_stream_limit",
+        "caller": "payments-api",
+        "callers": [
+          "payments-api"
+        ],
+        "callee": "ledger-service",
+        "reporter": "source",
+        "strength": "strong",
+        "supporting": [
+          "E2",
+          "E14",
+          "E22",
+          "E23",
+          "E24",
+          "E28",
+          "E37",
+          "E46"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "cx_overflow did not rise: the connection limit is not what is binding",
+          "sidecar mode: the pool is per caller pod, so scaling the caller adds capacity",
+          "no rise of 5xx at reporter=destination for ledger-service: the callee did not fail the requests itself; the caller's proxy rejected them"
+        ],
+        "onset": "2026-12-03T01:35:00+06:00"
+      }
+    ],
+    "sources_searched": {
+      "git": "found (3)",
+      "gitops": "found (1)",
+      "k8s_audit": "found (1)",
+      "feature_flag": "found (1)"
+    },
+    "injection_flagged": [],
+    "corrections_applied": [],
+    "adapter": "llm",
+    "ai": true,
+    "model_disagreed": false,
+    "status": "proposed"
+  },
+  "trajectory": [
+    {
+      "n": 1,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:4fb515c922cd94db928f6b0d838de6ae84cab785b93ff0ab9898b313f0c91478",
+      "summary": "The change to tune fx-rates-cache pool (E70) is ruled out as it does not fit the mechanism.",
+      "step": "propose_attribution",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 231374,
+      "tokens": 5180,
+      "model": "qwen2.5:3b",
+      "prompt_version": "system_v2",
+      "stop_reason": null
+    }
+  ],
+  "events": [
+    {
+      "type": "agent_step",
+      "n": 1,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:4fb515c922cd94db928f6b0d838de6ae84cab785b93ff0ab9898b313f0c91478",
+      "summary": "The change to tune fx-rates-cache pool (E70) is ruled out as it does not fit the mechanism.",
+      "step": "propose_attribution",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 231374,
+      "tokens": 5180,
+      "model": "qwen2.5:3b",
+      "prompt_version": "system_v2",
+      "stop_reason": null
+    },
+    {
+      "type": "cause_attributed",
+      "candidate": "C5",
+      "target": "DestinationRule/ledger-service",
+      "change_ref": "7f0d2c4",
+      "mechanism": "http2_stream_limit",
+      "fields": [
+        {
+          "path": "trafficPolicy.connectionPool.http.http2MaxRequests",
+          "before": "1000",
+          "after": "50"
+        },
+        {
+          "path": "trafficPolicy.connectionPool.tcp.maxConnections",
+          "before": "200",
+          "after": "100"
+        }
+      ],
+      "supporting": [
+        "E2",
+        "E14",
+        "E22",
+        "E23",
+        "E24",
+        "E28",
+        "E37",
+        "E46",
+        "E74",
+        "E75"
+      ],
+      "adapter": "llm",
+      "ai": true,
+      "status": "proposed"
+    }
+  ],
+  "accepted": true,
+  "rejection": null,
+  "fallback_used": false,
+  "actions": [],
+  "context_digest": "sha256:4fb515c922cd94db928f6b0d838de6ae84cab785b93ff0ab9898b313f0c91478",
+  "raw_outputs": [
+    {
+      "attempt": 1,
+      "adapter": "llm",
+      "sha256": "7c4a6ae932d8a8f6cfb88e6118df7605113e8026bf3103f647b5998a3d3431e8",
+      "chars": 2207,
+      "truncated": false,
+      "text": "{\n  \"step\": \"propose_attribution\",\n  \"ranking\": [\n    {\n      \"candidate_id\": \"C5\",\n      \"mechanism\": \"http2_stream_limit\",\n      \"supporting\": [\"E2\", \"E14\", \"E22\", \"E23\", \"E24\", \"E28\", \"E37\", \"E46\"],\n      \"contradicting\": []\n    },\n    {\n      \"candidate_id\": \"C4\",\n      \"mechanism\": \"http2_stream_limit\",\n      \"supporting\": [\"E73\"],\n      \"contradicting\": []\n    },\n    {\n      \"candidate_id\": \"C3\",\n      \"mechanism\": \"http2_stream_limit\",\n      \"supporting\": [\"E72\"],\n      \"contradicting\": []\n    },\n    {\n      \"candidate_id\": \"C2\",\n      \"mechanism\": \"http2_stream_limit\",\n      \"supporting\": [\"E71\"],\n      \"contradicting\": []\n    },\n    {\n      \"candidate_id\": \"C1\",\n      \"mechanism\": \"http2_stream_limit\",\n      \"supporting\": [\"E70\", \"E74\", \"E75\"],\n      \"contradicting\": []\n    }\n  ],\n  \"intent\": \"mistake\",\n  \"claims\": [\n    {\n      \"text\": \"The change to tune fx-rates-cache pool (E70) is ruled out as it does not fit the mechanism.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\"E70\"],\n      \"candidate_id\": \"C1\"\n    },\n    {\n      \"text\": \"The change to tune fx-rates-cache pool (E70) is ruled out as it does not fit the mechanism.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\"E70\"],\n      \"candidate_id\": \"C2\"\n    },\n    {\n      \"text\": \"The change to tune fx-rates-cache pool (E70) is ruled out as it does not fit the mechanism.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\"E70\"],\n      \"candidate_id\": \"C3\"\n    },\n    {\n      \"text\": \"The change to tune fx-rates-cache pool (E70) is ruled out as it does not fit the mechanism.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\"E70\"],\n      \"candidate_id\": \"C4\"\n    }\n  ],\n  \"question\": \"Is there any other plausible mechanism that could have caused the issue, given the evidence and candidates considered so far? If so, identify the candidate and the evidence that rules it out, and provide a brief explanation of why it is ruled out. If not, state that no other plausible mechanism is found and ask for further investigation or clarification on the evidence provided for the mechanism '\",\"summary\":\"The change to tune fx-rates-cache pool (E70) is ruled out as it does not fit the mechanism.\",\"injection\":[]\n}"
+    }
+  ],
+  "label": "measured (real provider call)"
+}

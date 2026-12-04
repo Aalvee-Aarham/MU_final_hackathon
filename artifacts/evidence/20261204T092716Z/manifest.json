@@ -1,0 +1,507 @@
+{
+ "run_id": "20261204T092716Z",
+ "utc": "2026-12-04T09:27:16.488710+00:00",
+ "bst": "2026-12-04T15:27:16.488710+06:00",
+ "code_sha": "bc008459094b6bd2bba44fe5a00611d49c399147",
+ "working_tree_dirty": true,
+ "fixtures": {
+  "path": "reference\\official\\fixtures",
+  "sha256": "7d4f03c6bc52cba01cd02a9bb242033eb0e105f59db47649d7b25bc419a77a67",
+  "seed": null
+ },
+ "environment": {
+  "python": "3.14.6",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "machine": "AMD64"
+ },
+ "config": {
+  "adapters.yaml": "fc0ef87f116c9534f82750cb6890aab3bfbe63bf330d3ec9270538cac8b3205e",
+  "policy.yaml": "d16396304ba7856bc5466306d0ddcdc943db7c1debf4931a7dd9ddbeada1b40a",
+  "slo.yaml": "92c563196a1d788ec079b1e274797d3d4771fe121880223b7b463cc771412f40"
+ },
+ "adapters": "config/adapters.yaml (sha above); fixture adapter for this run",
+ "command": "uv run pytest tests -q -p no:warnings --junitxml=C:\\Users\\User\\Downloads\\MU_final_hackathon\\artifacts\\evidence\\20261204T092716Z\\junit.xml",
+ "cwd": "backend",
+ "exit_code": 0,
+ "summary": {
+  "steps": 77,
+  "passed": 77,
+  "failed": 0,
+  "skipped": 0
+ },
+ "steps": [
+  {
+   "step": "tests.api.test_api::test_health_has_instance_header",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.api.test_api::test_readyz_not_ready_without_db",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.api.test_api::test_preview_slo_corrected_a",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.api.test_api::test_unknown_dataset_is_404_not_substituted",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.api.test_api::test_preview_shows_both_paths_and_reading",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.api.test_api::test_preview_includes_blast_severity_and_triggers",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.api.test_api::test_preview_config_override_recomputes",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.api.test_api::test_preview_counters_n",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.api.test_api::test_datasets_and_unknown_fixture_set",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.api.test_api::test_export_rules_endpoint",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.api.test_api::test_evidence_matrix_lists_runs",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.architecture.test_domain_imports::test_domain_imports_only_stdlib",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.architecture.test_domain_imports::test_check_catches_a_planted_violation",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.architecture.test_domain_imports::test_src_never_imports_eval_labels",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.architecture.test_domain_imports::test_src_contains_no_fixture_identifiers",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.architecture.test_domain_imports::test_domain_and_application_never_name_datasets",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_blast_severity::test_impact_flows_toward_edge_only",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_blast_severity::test_off_edge_and_similar_names_are_not_impacted",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_blast_severity::test_unknown_ids_stay_unknown",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_blast_severity::test_d_retry_amplification",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_blast_severity::test_e_sev2_pod_named_one_replica",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_blast_severity::test_b_sev2_canary_no_page",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_blast_severity::test_c_sev2_shed",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_blast_severity::test_a_sev1_provisional",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_blast_severity::test_logs_alone_never_set_severity",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_blast_severity::test_declined_cause_keeps_impact",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_blast_severity::test_severity_changed_event_only_on_change",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_blast_severity::test_n_is_sev2_latency_only",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_counters::test_reset_uses_new_value_not_negative_delta",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_counters::test_gap_is_unknown_and_spanning_increment_carries_forward",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_counters::test_gauge_is_not_differenced",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_counters::test_select_keeps_aggregate_disjoint_from_pod_and_route_slices",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_counters::test_n_latency_burns_availability_does_not",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_counters::test_latency_queueing_variant_pages_on_latency",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_counters::test_merchant_visible_while_aggregate_healthy",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_counters::test_single_low_traffic_route_failure_does_not_page",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_counters::test_scrape_gap_reported_with_no_data_history",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_counters::test_rejections_shown_not_added_and_trigger_dependency",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_counters::test_every_tier_is_definitive_with_72h",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_counters::test_latency_threshold_switch_recomputes",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_counters::test_threshold_that_is_not_a_bucket_is_invalid_not_guessed",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_counters::test_timeslices_strategy",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_counters::test_inconsistent_buckets_are_reported",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_counters::test_rules_export_parses_and_carries_config",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_lifecycle::test_forward_path_is_legal",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_lifecycle::test_executing_cannot_jump_to_resolved",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_lifecycle::test_closure_without_verification_is_refused",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_reseed::test_seed7_numbers_match_official[A]",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_reseed::test_seed7_numbers_match_official[B]",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_reseed::test_seed7_numbers_match_official[C]",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_reseed::test_seed7_numbers_match_official[D]",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_reseed::test_seed7_numbers_match_official[E]",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_reseed::test_seed7_ids_are_renamed",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_slo::test_corrected_sli[corrected/A-4260-30000-142.0-removed0]",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_slo::test_corrected_sli[corrected/B-18-25758-0.6988-removed1]",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_slo::test_corrected_sli[corrected/C-105-21000-5.0-removed2]",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_slo::test_corrected_sli[corrected/D-1200-30000-40.0-removed3]",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_slo::test_corrected_sli[corrected/E-12-30000-0.4-removed4]",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_slo::test_counterfactual_without_canary_is_the_raw_rate",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_slo::test_objective_change_recomputes",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_slo::test_d7_tiers_for_a_short_fixture",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_slo::test_d7_tiers_for_c_watch_lower_tiers_only",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_slo::test_budget_matches_appendix_c",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_slo::test_zero_denominator_is_unknown_not_healthy",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_slo::test_bad_objective_rejected",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_slo::test_metric_path_matches_request_path[corrected/A-4260-30000-142.0]",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_slo::test_metric_path_matches_request_path[corrected/B-18-25758-0.6988]",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_slo::test_metric_path_matches_request_path[corrected/C-105-21000-5.0]",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_slo::test_metric_path_matches_request_path[corrected/D-1200-30000-40.0]",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_slo::test_metric_path_matches_request_path[corrected/E-12-30000-0.4]",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_slo::test_metric_path_does_not_double_count_aggregate_and_split",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_slo::test_status_split_removes_shed_requests",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_slo::test_rule_without_metric_labels_is_reported_not_applied",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_slo::test_disagreement_is_a_gap_never_an_average",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_slo::test_split_mismatch_and_no_data_are_gaps",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_slo::test_no_series_is_unknown_not_healthy",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  },
+  {
+   "step": "tests.unit.test_slo::test_legacy_b_watches_but_never_pages",
+   "expected": "passed",
+   "observed": "passed",
+   "detail": ""
+  }
+ ],
+ "event_ids": [],
+ "trace_ids": [],
+ "query_ids": [],
+ "limitations": [
+  "unit/API/architecture tests on fixtures; no live stack, no event store"
+ ],
+ "label": "implemented",
+ "files": [
+  "junit.xml",
+  "output.txt"
+ ]
+}

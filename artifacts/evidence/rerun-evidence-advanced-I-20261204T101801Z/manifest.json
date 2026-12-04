@@ -1,0 +1,241 @@
+{
+  "command": "rerun-evidence",
+  "dataset": "advanced/I",
+  "rows": [
+    {
+      "alias": "E4",
+      "signal": "metric",
+      "backend": "prometheus",
+      "query": "increase(istio_requests_total{destination_service=\"ledger-service\",reporter=\"source\",response_code=\"503\",response_flags=\"UO\",source_workload=\"payments-api\"}[30m])",
+      "snapshot": "istio_requests_total{destination_service=\"ledger-service\",reporter=\"source\",response_code=\"503\",response_flags=\"UO\",source_workload=\"payments-api\"}: +9200 in window vs +0 same window yesterday",
+      "ok": true,
+      "live_result": 9200.0,
+      "expected": 9200.0,
+      "match": true,
+      "note": "PromQL increase() extrapolates to the range edges; equal within 1% or 1 event"
+    },
+    {
+      "alias": "E11",
+      "signal": "metric",
+      "backend": "prometheus",
+      "query": "increase(envoy_cluster_upstream_rq_pending_overflow{cluster=\"outbound|8080||ledger-service.payments.svc.cluster.local\",workload=\"payments-api\"}[30m])",
+      "snapshot": "envoy_cluster_upstream_rq_pending_overflow{cluster=\"outbound|8080||ledger-service.payments.svc.cluster.local\",workload=\"payments-api\"}: +9263 in window vs +0 same window yesterday",
+      "ok": true,
+      "live_result": 9263.0,
+      "expected": 9263.0,
+      "match": true,
+      "note": "PromQL increase() extrapolates to the range edges; equal within 1% or 1 event"
+    },
+    {
+      "alias": "E17",
+      "signal": "log",
+      "backend": "loki",
+      "query": "{service_name=\"payments-api\"} | trace_id=\"1bacb788f6226855f8add2be5ced19b3\"",
+      "snapshot": "payments-api WARN: upstream connect error or disconnect/reset before headers. reset reason: overflow",
+      "ok": true,
+      "live_result": [
+        "upstream connect error or disconnect/reset before headers. reset reason: overflow"
+      ],
+      "match": true,
+      "shifted_by_minutes": 2281
+    },
+    {
+      "alias": "E18",
+      "signal": "log",
+      "backend": "loki",
+      "query": "{service_name=\"payments-api\"} | trace_id=\"2fcb24c041c17abda2ae846ab1377007\"",
+      "snapshot": "payments-api WARN: upstream connect error or disconnect/reset before headers. reset reason: overflow",
+      "ok": true,
+      "live_result": [
+        "upstream connect error or disconnect/reset before headers. reset reason: overflow"
+      ],
+      "match": true,
+      "shifted_by_minutes": 2281
+    },
+    {
+      "alias": "E22",
+      "signal": "trace",
+      "backend": "tempo",
+      "query": "{ resource.service.name = \"payments-api\" && kind = client && span.response_flags = \"UO\" }",
+      "snapshot": "CLIENT span payments-api -> ledger-service status=503 flags=UO 30 ms",
+      "ok": true,
+      "live_result": {
+        "traces_matched": 0,
+        "trace_in_results": false,
+        "span_found": false
+      },
+      "match": false,
+      "shifted_by_minutes": 2281
+    }
+  ],
+  "queries": [
+    {
+      "backend": "prometheus",
+      "path": "/api/v1/query_range",
+      "params": {
+        "query": "last_over_time(istio_requests_total[59s])",
+        "start": 1795982700.0,
+        "end": 1796241900.0,
+        "step": 60
+      },
+      "what": "range last_over_time(istio_requests_total[59s])"
+    },
+    {
+      "backend": "prometheus",
+      "path": "/api/v1/query_range",
+      "params": {
+        "query": "last_over_time(envoy_cluster_upstream_cx_overflow[59s])",
+        "start": 1795982700.0,
+        "end": 1796241900.0,
+        "step": 60
+      },
+      "what": "range last_over_time(envoy_cluster_upstream_cx_overflow[59s])"
+    },
+    {
+      "backend": "prometheus",
+      "path": "/api/v1/query_range",
+      "params": {
+        "query": "last_over_time(envoy_cluster_upstream_rq_pending_overflow[59s])",
+        "start": 1795982700.0,
+        "end": 1796241900.0,
+        "step": 60
+      },
+      "what": "range last_over_time(envoy_cluster_upstream_rq_pending_overflow[59s])"
+    },
+    {
+      "backend": "prometheus",
+      "path": "/api/v1/query_range",
+      "params": {
+        "query": "last_over_time(envoy_cluster_upstream_rq_active_overflow[59s])",
+        "start": 1795982700.0,
+        "end": 1796241900.0,
+        "step": 60
+      },
+      "what": "range last_over_time(envoy_cluster_upstream_rq_active_overflow[59s])"
+    },
+    {
+      "backend": "prometheus",
+      "path": "/api/v1/query_range",
+      "params": {
+        "query": "last_over_time(envoy_cluster_outlier_detection_ejections_active[59s])",
+        "start": 1795982700.0,
+        "end": 1796241900.0,
+        "step": 60
+      },
+      "what": "range last_over_time(envoy_cluster_outlier_detection_ejections_active[59s])"
+    },
+    {
+      "backend": "prometheus",
+      "path": "/api/v1/query_range",
+      "params": {
+        "query": "last_over_time(istio_request_duration_milliseconds_bucket{le=\"300\"}[59s])",
+        "start": 1795982700.0,
+        "end": 1796241900.0,
+        "step": 60
+      },
+      "what": "range last_over_time(istio_request_duration_milliseconds_bucket{le=\"300\"}[59s])"
+    },
+    {
+      "backend": "prometheus",
+      "path": "/api/v1/query_range",
+      "params": {
+        "query": "last_over_time(istio_request_duration_milliseconds_count[59s])",
+        "start": 1795982700.0,
+        "end": 1796241900.0,
+        "step": 60
+      },
+      "what": "range last_over_time(istio_request_duration_milliseconds_count[59s])"
+    },
+    {
+      "backend": "prometheus",
+      "path": "/api/v1/query",
+      "params": {
+        "query": "increase(istio_requests_total{destination_service=\"ledger-service\",reporter=\"source\",response_code=\"503\",response_flags=\"UO\",source_workload=\"payments-api\"}[30m])",
+        "time": 1796241840.0
+      },
+      "what": "instant increase(istio_requests_total{destination_service=\"ledger-service\",reporter=\"source\",response_code=\"503\",response_flags=\"UO\",source_workload=\"payments-api\"}[30m])"
+    },
+    {
+      "backend": "prometheus",
+      "path": "/api/v1/query",
+      "params": {
+        "query": "increase(envoy_cluster_upstream_rq_pending_overflow{cluster=\"outbound|8080||ledger-service.payments.svc.cluster.local\",workload=\"payments-api\"}[30m])",
+        "time": 1796241840.0
+      },
+      "what": "instant increase(envoy_cluster_upstream_rq_pending_overflow{cluster=\"outbound|8080||ledger-service.payments.svc.cluster.local\",workload=\"payments-api\"}[30m])"
+    },
+    {
+      "backend": "loki",
+      "path": "/loki/api/v1/query_range",
+      "params": {
+        "query": "{service_name=~\".+\"} | cha_bagan_replay_id=\"advanced-I-1796378772\"",
+        "start": "1796357160000000000",
+        "end": "1796379481636271104",
+        "limit": 500,
+        "direction": "forward"
+      },
+      "what": "logql {service_name=~\".+\"} | cha_bagan_replay_id=\"advanced-I-1796378772\""
+    },
+    {
+      "backend": "loki",
+      "path": "/loki/api/v1/query_range",
+      "params": {
+        "query": "{service_name=\"payments-api\"} | trace_id=\"1bacb788f6226855f8add2be5ced19b3\"",
+        "start": "1796377200000000000",
+        "end": "1796377320000000000",
+        "limit": 50,
+        "direction": "forward"
+      },
+      "what": "logql {service_name=\"payments-api\"} | trace_id=\"1bacb788f6226855f8add2be5ced19b3\""
+    },
+    {
+      "backend": "loki",
+      "path": "/loki/api/v1/query_range",
+      "params": {
+        "query": "{service_name=\"payments-api\"} | trace_id=\"2fcb24c041c17abda2ae846ab1377007\"",
+        "start": "1796377380000000000",
+        "end": "1796377500000000000",
+        "limit": 50,
+        "direction": "forward"
+      },
+      "what": "logql {service_name=\"payments-api\"} | trace_id=\"2fcb24c041c17abda2ae846ab1377007\""
+    },
+    {
+      "backend": "tempo",
+      "path": "/api/search",
+      "params": {
+        "q": "{ resource.cha_bagan.replay_id = \"advanced-I-1796378772\" }",
+        "start": 1796357160,
+        "end": 1796379482,
+        "limit": 30,
+        "spss": 100
+      },
+      "what": "traceql { resource.cha_bagan.replay_id = \"advanced-I-1796378772\" }"
+    },
+    {
+      "backend": "tempo",
+      "path": "/api/traces/6a1777ba4104d071858008ea9436a48b",
+      "params": {},
+      "what": "trace 6a1777ba4104d071858008ea9436a48b"
+    },
+    {
+      "backend": "tempo",
+      "path": "/api/search",
+      "params": {
+        "q": "{ resource.service.name = \"payments-api\" && kind = client && span.response_flags = \"UO\" }",
+        "start": 1796377620,
+        "end": 1796377741,
+        "limit": 20,
+        "spss": 100
+      },
+      "what": "traceql { resource.service.name = \"payments-api\" && kind = client && span.response_flags = \"UO\" }"
+    }
+  ],
+  "budget": {
+    "used_in_window": 15,
+    "max_queries": 40,
+    "window_s": 120.0,
+    "total": 15
+  },
+  "label": "measured (live Prometheus/Loki/Tempo)"
+}

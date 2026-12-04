@@ -1,0 +1,367 @@
+{
+  "command": "attribute",
+  "dataset": "advanced/K",
+  "adapter_requested": "llm",
+  "proposal": {
+    "candidates": [
+      {
+        "id": "C5",
+        "target": "FeatureFlag/ledger.strict-idempotency",
+        "fields": [
+          {
+            "path": "value",
+            "before": "off",
+            "after": "on"
+          }
+        ],
+        "change_ref": "ledger.strict-idempotency",
+        "source": "feature_flag",
+        "effective_at": "2026-12-03T01:35:00+06:00",
+        "author": "ops-console",
+        "merger": null,
+        "principal_kind": "unknown",
+        "mechanism": "upstream_error",
+        "fit": "weak",
+        "timing": "feasible",
+        "supporting": [
+          "E4",
+          "E5",
+          "E22",
+          "E23",
+          "E62",
+          "E65",
+          "E68",
+          "E78"
+        ],
+        "contradicting": [],
+        "model_supporting": [
+          "E4",
+          "E5",
+          "E22",
+          "E23",
+          "E62",
+          "E65",
+          "E68",
+          "E78"
+        ],
+        "model_rank": 1,
+        "model_mechanism": "upstream_error",
+        "change_evidence": [
+          "E78"
+        ],
+        "reasons": [
+          "FeatureFlag/ledger.strict-idempotency is owned by ledger-service, the failing callee; the link is semantic (service catalog), so a human or the model must read the change"
+        ],
+        "field_fits": []
+      }
+    ],
+    "claims": [
+      {
+        "text": "upstream_error on payments-api -> ledger-service (reporter=both): 5xx with flag '-' at BOTH reporters for ledger-service: the callee itself failed; mesh configuration is exonerated",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E4",
+          "E5",
+          "E22",
+          "E23",
+          "E62",
+          "E65",
+          "E68"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      },
+      {
+        "text": "FeatureFlag/ledger.strict-idempotency by ops-console is a plausible cause of the observed failure.",
+        "kind": "ruled_out",
+        "evidence_ids": [
+          "E78"
+        ],
+        "candidate_id": "C5",
+        "source": "llm",
+        "vetoed": false
+      },
+      {
+        "text": "The change to k8s_audit/ConfigMap/ledger-limits by sabbir.r@kolapata.example is a plausible cause of the observed failure.",
+        "kind": "ruled_out",
+        "evidence_ids": [
+          "E79"
+        ],
+        "candidate_id": "C6",
+        "source": "llm",
+        "vetoed": false
+      },
+      {
+        "text": "The change to FeatureFlag/merchant-portal.dark-mode by TEAM-PLATFORM is not a plausible cause of the observed failure.",
+        "kind": "ruled_out",
+        "evidence_ids": [
+          "E77"
+        ],
+        "candidate_id": "C4",
+        "source": "llm",
+        "vetoed": false
+      },
+      {
+        "text": "The change to k8s_audit/ConfigMap/payments-feature-config by system:serviceaccount:payments:payments-api is not a plausible cause of the observed failure.",
+        "kind": "ruled_out",
+        "evidence_ids": [
+          "E76"
+        ],
+        "candidate_id": "C2",
+        "source": "llm",
+        "vetoed": false
+      }
+    ],
+    "ruled_out": [
+      {
+        "id": "C6",
+        "target": "ConfigMap/ledger-limits",
+        "change_ref": "configmap/ledger-limits@2026-12-03T01:36:00+06:00",
+        "reason": "effective at 2026-12-03T01:36:00+06:00, after the onset: it cannot have started the failure",
+        "model_reason": "The change to k8s_audit/ConfigMap/ledger-limits by sabbir.r@kolapata.example is a plausible cause of the observed failure.",
+        "evidence": [
+          "E79"
+        ]
+      },
+      {
+        "id": "C4",
+        "target": "FeatureFlag/merchant-portal.dark-mode",
+        "change_ref": "merchant-portal.dark-mode",
+        "reason": "no mechanism fit: FeatureFlag/merchant-portal.dark-mode acts on merchant-portal, which is not the failing callee ledger-service",
+        "model_reason": "The change to FeatureFlag/merchant-portal.dark-mode by TEAM-PLATFORM is not a plausible cause of the observed failure.",
+        "evidence": [
+          "E77"
+        ]
+      },
+      {
+        "id": "C3",
+        "target": "ConfigMap/payments-feature-config",
+        "change_ref": "configmap/payments-feature-config@2026-12-02T16:05:00+06:00",
+        "reason": "no effective change: no effective change (read-only verb, skipped sync or same value)",
+        "model_reason": null,
+        "evidence": [
+          "E76"
+        ]
+      },
+      {
+        "id": "C2",
+        "target": "Application/notification",
+        "change_ref": "5be0a19",
+        "reason": "no mechanism fit: Application/notification has no known owner on the failing edge",
+        "model_reason": "The change to k8s_audit/ConfigMap/payments-feature-config by system:serviceaccount:payments:payments-api is not a plausible cause of the observed failure.",
+        "evidence": [
+          "E75"
+        ]
+      },
+      {
+        "id": "C1",
+        "target": "DestinationRule/fx-rates-cache",
+        "change_ref": "11aa0c3",
+        "reason": "no mechanism fit: DestinationRule/fx-rates-cache is not the callee of any failing edge (ledger-service)",
+        "model_reason": null,
+        "evidence": [
+          "E74"
+        ]
+      }
+    ],
+    "missing": [],
+    "question": "Can FeatureFlag/ledger.strict-idempotency (ledger.strict-idempotency) by ops-console make ledger-service fail as observed? The link is FeatureFlag/ledger.strict-idempotency is owned by ledger-service, the failing callee; the link is semantic (service catalog), so a human or the model must read the change. Is the change to k8s_audit/ConfigMap/ledger-limits by sabbir.r@kolapata.example a plausible,",
+    "declined": false,
+    "intent": {
+      "value": "deliberate_mitigation",
+      "label": "LLM-assisted intent reading; informs the plan, never overrides a guard",
+      "adapter": "llm"
+    },
+    "vetoes": [
+      {
+        "candidate": "C6",
+        "kind": "signature",
+        "reason": "effective at 2026-12-03T01:36:00+06:00, after the onset: it cannot have started the failure"
+      },
+      {
+        "candidate": "C4",
+        "kind": "signature",
+        "reason": "no mechanism fit: FeatureFlag/merchant-portal.dark-mode acts on merchant-portal, which is not the failing callee ledger-service"
+      },
+      {
+        "candidate": "C2",
+        "kind": "signature",
+        "reason": "no mechanism fit: Application/notification has no known owner on the failing edge"
+      },
+      {
+        "candidate": "C1",
+        "kind": "signature",
+        "reason": "no mechanism fit: DestinationRule/fx-rates-cache is not the callee of any failing edge (ledger-service)"
+      }
+    ],
+    "findings": [
+      {
+        "mechanism": "upstream_error",
+        "caller": "payments-api",
+        "callers": [
+          "payments-api"
+        ],
+        "callee": "ledger-service",
+        "reporter": "both",
+        "strength": "strong",
+        "supporting": [
+          "E4",
+          "E5",
+          "E22",
+          "E23",
+          "E62",
+          "E65",
+          "E68"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "5xx with flag '-' at BOTH reporters for ledger-service: the callee itself failed; mesh configuration is exonerated"
+        ],
+        "onset": "2026-12-03T01:35:00+06:00"
+      }
+    ],
+    "sources_searched": {
+      "git": "found (1)",
+      "gitops": "found (1)",
+      "k8s_audit": "found (2)",
+      "feature_flag": "found (2)"
+    },
+    "injection_flagged": [],
+    "corrections_applied": [],
+    "adapter": "llm",
+    "ai": true,
+    "model_disagreed": false,
+    "status": "proposed"
+  },
+  "trajectory": [
+    {
+      "n": 1,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:a72728188918734f9787aec7521226d967673f80c7c68b1a23155cb3363544f9",
+      "summary": "FeatureFlag/ledger.strict-idempotency and k8s_audit/ConfigMap/ledger-limits are plausible causes of the observed failure. FeatureFlag/merchant-portal.dark-mode and k8s_audit/ConfigMap/payments-feature-config are not plausible causes of the observed failure. FeatureFlag/ledger-",
+      "step": "propose_attribution",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 210818,
+      "tokens": 5208,
+      "model": "qwen2.5:3b",
+      "prompt_version": "system_v2",
+      "stop_reason": null
+    }
+  ],
+  "events": [
+    {
+      "type": "agent_step",
+      "n": 1,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:a72728188918734f9787aec7521226d967673f80c7c68b1a23155cb3363544f9",
+      "summary": "FeatureFlag/ledger.strict-idempotency and k8s_audit/ConfigMap/ledger-limits are plausible causes of the observed failure. FeatureFlag/merchant-portal.dark-mode and k8s_audit/ConfigMap/payments-feature-config are not plausible causes of the observed failure. FeatureFlag/ledger-",
+      "step": "propose_attribution",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 210818,
+      "tokens": 5208,
+      "model": "qwen2.5:3b",
+      "prompt_version": "system_v2",
+      "stop_reason": null
+    },
+    {
+      "type": "cause_attributed",
+      "candidate": "C5",
+      "target": "FeatureFlag/ledger.strict-idempotency",
+      "change_ref": "ledger.strict-idempotency",
+      "mechanism": "upstream_error",
+      "fields": [
+        {
+          "path": "value",
+          "before": "off",
+          "after": "on"
+        }
+      ],
+      "supporting": [
+        "E4",
+        "E5",
+        "E22",
+        "E23",
+        "E62",
+        "E65",
+        "E68",
+        "E78"
+      ],
+      "adapter": "llm",
+      "ai": true,
+      "status": "proposed"
+    }
+  ],
+  "accepted": true,
+  "rejection": null,
+  "fallback_used": false,
+  "actions": [],
+  "context_digest": "sha256:a72728188918734f9787aec7521226d967673f80c7c68b1a23155cb3363544f9",
+  "raw_outputs": [
+    {
+      "attempt": 1,
+      "adapter": "llm",
+      "sha256": "df1bb716c8d708fb3f3b06ec1180e75cc891201d425a327a0b1f558e6304d8aa",
+      "chars": 2508,
+      "truncated": false,
+      "text": "{\n  \"step\": \"propose_attribution\",\n  \"ranking\": [\n    {\n      \"candidate_id\": \"C5\",\n      \"mechanism\": \"upstream_error\",\n      \"supporting\": [\"E4\", \"E5\", \"E22\", \"E23\", \"E62\", \"E65\", \"E68\", \"E78\"],\n      \"contradicting\": []\n    },\n    {\n      \"candidate_id\": \"C1\",\n      \"mechanism\": \"upstream_error\",\n      \"supporting\": [\"E74\"],\n      \"contradicting\": []\n    },\n    {\n      \"candidate_id\": \"C4\",\n      \"mechanism\": \"upstream_error\",\n      \"supporting\": [\"E77\"],\n      \"contradicting\": []\n    },\n    {\n      \"candidate_id\": \"C6\",\n      \"mechanism\": \"upstream_error\",\n      \"supporting\": [\"E79\"],\n      \"contradicting\": []\n    },\n    {\n      \"candidate_id\": \"C2\",\n      \"mechanism\": \"upstream_error\",\n      \"supporting\": [\"E75\"],\n      \"contradicting\": []\n    }\n  ],\n  \"intent\": \"deliberate_mitigation\",\n  \"claims\": [\n    {\n      \"text\": \"FeatureFlag/ledger.strict-idempotency by ops-console is a plausible cause of the observed failure.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\"E78\"],\n      \"candidate_id\": \"C5\"\n    },\n    {\n      \"text\": \"The change to k8s_audit/ConfigMap/ledger-limits by sabbir.r@kolapata.example is a plausible cause of the observed failure.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\"E79\"],\n      \"candidate_id\": \"C6\"\n    },\n    {\n      \"text\": \"The change to FeatureFlag/merchant-portal.dark-mode by TEAM-PLATFORM is not a plausible cause of the observed failure.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\"E77\"],\n      \"candidate_id\": \"C4\"\n    },\n    {\n      \"text\": \"The change to k8s_audit/ConfigMap/payments-feature-config by system:serviceaccount:payments:payments-api is not a plausible cause of the observed failure.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\"E76\"],\n      \"candidate_id\": \"C2\"\n    }\n  ],\n  \"question\": \"Can FeatureFlag/ledger.strict-idempotency (ledger.strict-idempotency) by ops-console make ledger-service fail as observed? The link is FeatureFlag/ledger.strict-idempotency is owned by ledger-service, the failing callee; the link is semantic (service catalog), so a human or the model must read the change. Is the change to k8s_audit/ConfigMap/ledger-limits by sabbir.r@kolapata.example a plausible, \",\n  \"summary\": \"FeatureFlag/ledger.strict-idempotency and k8s_audit/ConfigMap/ledger-limits are plausible causes of the observed failure. FeatureFlag/merchant-portal.dark-mode and k8s_audit/ConfigMap/payments-feature-config are not plausible causes of the observed failure. FeatureFlag/ledger-\",\n  \"injection\": []\n}"
+    }
+  ],
+  "label": "measured (real provider call)"
+}
