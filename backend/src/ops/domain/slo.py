@@ -1,4 +1,5 @@
 """R1 honest SLI, burn tiers (plan.md D7) and error budget. Pure stdlib; no scenario knowledge."""
+
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
@@ -38,7 +39,7 @@ class ExclusionRule:
         match = d["match"]
         if not isinstance(match, Mapping) or len(match) != 1:
             raise ValueError(f"exclusion {d.get('id')}: match must have exactly one condition")
-        (key, value), = match.items()
+        ((key, value),) = match.items()
         field, op = (key[:-3], "gt") if key.endswith("_gt") else (key, "eq")
         if field not in _REQUEST_FIELDS:
             raise ValueError(f"exclusion {d.get('id')}: unknown field {field}")
@@ -88,8 +89,9 @@ def _errors(rows: Iterable[Request]) -> int:
     return sum(1 for r in rows if r.outcome == "error")
 
 
-def evaluate(requests: Sequence[Request], rules: Sequence[ExclusionRule], objective: float,
-             edge_services: frozenset[str]) -> SloResult:
+def evaluate(
+    requests: Sequence[Request], rules: Sequence[ExclusionRule], objective: float, edge_services: frozenset[str]
+) -> SloResult:
     if not 0 < objective < 1:
         raise ValueError("objective must be in (0, 1)")
     pop = [r for r in requests if r.service in edge_services]
@@ -111,13 +113,29 @@ def evaluate(requests: Sequence[Request], rules: Sequence[ExclusionRule], object
     for x in rules:
         others = kept([o for o in active if o is not x])
         e = rate(_errors(others), len(others))
-        reports.append(RuleReport(x.id, x.enabled, sum(1 for r in pop if x.matches(r)), removed.get(x.id, 0),
-                                  e, burn(e, objective), x.explain(removed.get(x.id, 0))))
+        reports.append(
+            RuleReport(
+                x.id,
+                x.enabled,
+                sum(1 for r in pop if x.matches(r)),
+                removed.get(x.id, 0),
+                e,
+                burn(e, objective),
+                x.explain(removed.get(x.id, 0)),
+            )
+        )
     canary = [r for r in pop if r.is_canary]
     return SloResult(
-        objective=objective, population=len(pop), raw_errors=_errors(pop), raw_error_rate=rate(_errors(pop), len(pop)),
-        eligible=len(remaining), eligible_errors=eligible_errors, error_rate=err,
-        sli=None if err is None else 1 - err, burn=burn(err, objective), rules=tuple(reports),
+        objective=objective,
+        population=len(pop),
+        raw_errors=_errors(pop),
+        raw_error_rate=rate(_errors(pop), len(pop)),
+        eligible=len(remaining),
+        eligible_errors=eligible_errors,
+        error_rate=err,
+        sli=None if err is None else 1 - err,
+        burn=burn(err, objective),
+        rules=tuple(reports),
         canary_failure_rate=rate(_errors(canary), len(canary)),
         shed_rate=rate(sum(1 for r in pop if r.mesh_rejected), len(pop)),
     )
@@ -160,8 +178,13 @@ class TierResult:
     burn_minutes_to_page: float | None  # sustained minutes at the observed burn for this tier to fire
 
 
-def evaluate_tiers(burn_by_window: Mapping[int, float], data_minutes: int, data_burn: float | None,
-                   ladder: Sequence[Tier], provisional_tier: int = 1) -> tuple[TierResult, ...]:
+def evaluate_tiers(
+    burn_by_window: Mapping[int, float],
+    data_minutes: int,
+    data_burn: float | None,
+    ladder: Sequence[Tier],
+    provisional_tier: int = 1,
+) -> tuple[TierResult, ...]:
     out = []
     for t in ladder:
         short, long_ = burn_by_window.get(t.short_min), burn_by_window.get(t.long_min)
@@ -183,12 +206,16 @@ def evaluate_tiers(burn_by_window: Mapping[int, float], data_minutes: int, data_
             decision = "watch"
         else:
             decision = "none"
-        out.append(TierResult(t.tier, t.long_min, t.short_min, t.factor, state, decision, short, long_,
-                              clean, sustained, to_page))
+        out.append(
+            TierResult(
+                t.tier, t.long_min, t.short_min, t.factor, state, decision, short, long_, clean, sustained, to_page
+            )
+        )
     return tuple(out)
 
 
 # ---- error budget (occurrences) ----------------------------------------------------------------
+
 
 @dataclass(frozen=True, slots=True)
 class Budget:
@@ -200,8 +227,15 @@ class Budget:
     estimated: bool  # True when the window population is projected from the observed rate
 
 
-def budget(consumed_failures: int, objective: float, window_requests: float, window_days: int,
-           estimated: bool) -> Budget:
+def budget(
+    consumed_failures: int, objective: float, window_requests: float, window_days: int, estimated: bool
+) -> Budget:
     allowed = (1 - objective) * window_requests
-    return Budget(window_days, allowed, consumed_failures, allowed - consumed_failures,
-                  consumed_failures / allowed if allowed else float("inf"), estimated)
+    return Budget(
+        window_days,
+        allowed,
+        consumed_failures,
+        allowed - consumed_failures,
+        consumed_failures / allowed if allowed else float("inf"),
+        estimated,
+    )

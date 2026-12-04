@@ -1,4 +1,5 @@
 """Repository paths, overridable by env (e.g. CHABAGAN_FIXTURES for a re-seeded fixture set)."""
+
 from __future__ import annotations
 
 import os
