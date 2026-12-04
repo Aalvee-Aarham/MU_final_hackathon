@@ -308,4 +308,5 @@ def investigate(case: Case, reasoning: Reasoning, *, policy: GuardrailPolicy, bu
                   + [{"type": "agent_step", **t} for t in verifier])
     return AttributionRun(proposal=p, trajectory=trajectory, events=all_events, accepted=run.accepted,
                           rejection=run.rejection, fallback_used=run.fallback_used, actions=[],
-                          context_digest=run.context_digest, raw_outputs=raw_outputs)
+                          context_digest=run.context_digest, raw_outputs=raw_outputs,
+                          context_corrections=run.context_corrections)

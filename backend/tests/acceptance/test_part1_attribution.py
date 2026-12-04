@@ -170,3 +170,32 @@ def test_G_without_any_metric_for_the_failing_edge_the_change_is_not_claimed():
     b.window_metrics = [m for m in b.window_metrics if not m["name"].startswith("http_requests")]
     _case, p = analyse(b)
     assert p.declined
+
+
+# ---- found by the local evaluation (tests/eval/run_eval.py) ----------------------------------------------------
+
+def test_window_totals_cannot_place_the_onset_so_a_change_inside_the_window_is_not_after_it():
+    # legacy A: the pool commit lands at 02:01 inside a 02:00-02:05 window of 5-minute totals; the onset could be
+    # anywhere before 02:05, so the change is feasible (timing unknown), not "after the onset"
+    case, p = analyse(bundle("A"))
+    fx = next(case.fits[c.key] for c in case.candidates if c.change_ref == "a41f9c2")
+    assert fx.timing != "after_onset"
+    assert not p.declined and p.candidates[0]["change_ref"] == "a41f9c2"
+
+
+def test_a_change_after_the_window_end_is_still_after_the_onset():
+    b = bundle("A")
+    for c in b.changes:
+        if c.get("sha") == "a41f9c2":
+            c["at"] = c["committed_at"] = "2026-12-03T02:07:00+06:00"
+    case, p = analyse(b)
+    late = [case.fits[c.key] for c in case.candidates if c.change_ref == "a41f9c2"]
+    # after the decision time it is not a candidate at all; if a source still lists it, it is ruled out on time
+    assert all(fx.timing == "after_onset" for fx in late)
+    assert p.declined or p.candidates[0]["change_ref"] != "a41f9c2"
+
+
+def test_partial_ejection_cites_the_slow_callee_spans_as_its_trace_evidence():
+    case, p = analyse(bundle("variant/outlier-partial"))
+    assert not p.declined and p.candidates[0]["change_ref"] == "8d1e5b2"
+    assert {"metric", "trace"} <= signals(case, p.candidates[0]["supporting"])

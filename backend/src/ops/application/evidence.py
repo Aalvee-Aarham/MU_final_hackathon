@@ -151,6 +151,7 @@ def assemble_case(bundle: TelemetryBundle, *, run_id: str, directory: Directory,
                        ratio=tuning.ratio, latency_ratio=tuning.latency_ratio)
     gaps: list[str] = list(bundle.gaps)
     onset: datetime | None = None
+    timing_bound: datetime | None = None  # latest instant the onset can be, when the data cannot place it exactly
     win_start, win_end = bundle.decision_time - tuning.default_window, bundle.decision_time
     destination_series: dict[str, tuple[str, bool]] = {}
 
@@ -160,6 +161,9 @@ def assemble_case(bundle: TelemetryBundle, *, run_id: str, directory: Directory,
     elif bundle.window_metrics:
         win_start, win_end = bundle.window_start, bundle.window_end
         onset = bundle.window_start  # Part I: errors are present from the first sample; true onset is not later
+        # with window totals the onset can be placed no tighter than the window, so a change that takes effect
+        # inside it cannot be excluded by time; only a change after the window end is "after the onset"
+        timing_bound = bundle.window_end
         _window_metrics(bundle, scope, obs, destination_series)
         gaps.append("metrics: 5-minute window totals only; no baseline before the window (onset <= window start)")
     else:
@@ -190,7 +194,10 @@ def assemble_case(bundle: TelemetryBundle, *, run_id: str, directory: Directory,
     for f in findings:
         for u in f.unavailable:
             gaps.append(f"metrics: {u}")
-    fits = {c.key: fit_candidate(c, findings, base_dir, protocol=obs.protocol, onset=onset,
+    if timing_bound and onset and any(c.effective_at and onset < c.effective_at <= timing_bound for c in cands):
+        gaps.append("timing: a change takes effect inside the window; window totals cannot place the onset before "
+                    "or after it")
+    fits = {c.key: fit_candidate(c, findings, base_dir, protocol=obs.protocol, onset=timing_bound or onset,
                                  destination_series=destination_series) for c in cands}
     aliases = {c.key: scope.candidates.add_candidate(c.key, {"target": c.target, "evidence": list(c.evidence)})
                for c in cands}

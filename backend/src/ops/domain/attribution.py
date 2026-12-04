@@ -13,9 +13,11 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
+from . import facts
 from .candidates import Candidate
 from .evidence import RunScope
 from .mechanisms import TABLE, Finding, Fit
+from .plan import Target
 from .signals import Observations
 from .topology import Directory
 
@@ -84,16 +86,57 @@ def analyzer_score(case: Case, c: Candidate) -> int:
 
 # ---- the context the Reasoning adapter receives ---------------------------------------------------------------------
 
+def _ownership(case: Case, c: Candidate) -> str:
+    kind, _, name = (c.target or "").partition("/")
+    t = Target(kind or None, name or None, c.repo, c.path)
+    return "gitops" if any(ctl.owns(t) for ctl in facts.controllers(case.context or {})) else "direct"
+
+
+def matching_corrections(case: Case, corrections: Sequence[Mapping[str, Any]]
+                         ) -> list[tuple[Mapping[str, Any], list[Candidate]]]:
+    """Human corrections whose D17 context key (mechanism, protocol, reporter, ownership, field_path) matches this
+    case (R14): a candidate here changes the same field path on the same kind of object, for the same mechanism
+    (its fit or a finding), under the same protocol, reporter and ownership. A key part the correction did not record
+    (None) does not constrain. Commit IDs differ between incidents, so they are never the match; unmatched
+    corrections are not cited and change nothing."""
+    finding_mechs = {f.mechanism.value for f in case.findings}
+    reporters = {f.reporter for f in case.findings if f.reporter}
+    protocol = case.observations.protocol
+    out: list[tuple[Mapping[str, Any], list[Candidate]]] = []
+    for cor in corrections:
+        key = cor.get("key") or {}
+        path = key.get("field_path")
+        if not path:
+            continue
+        if key.get("protocol") and protocol and str(key["protocol"]).upper() != str(protocol).upper():
+            continue
+        if key.get("reporter") and reporters and key["reporter"] not in reporters:
+            continue
+        kind = str(cor.get("after_target") or "").split("/")[0] or None
+        hits = []
+        for c in case.candidates:
+            fx = case.fits[c.key]
+            mechs = finding_mechs | ({fx.mechanism.value} if fx.mechanism else set())
+            if (any(f.path == path for f in c.fields) and (not kind or (c.target or "").split("/")[0] == kind)
+                    and (not key.get("mechanism") or key["mechanism"] in mechs)
+                    and (not key.get("ownership") or key["ownership"] == _ownership(case, c))):
+                hits.append(c)
+        if hits:
+            out.append((cor, hits))
+    return out
+
+
 def candidate_table(case: Case, corrections: Sequence[Mapping[str, Any]] = ()) -> list[dict[str, Any]]:
     rows = []
+    matched = matching_corrections(case, corrections)
     for c in analyzer_order(case):
         fx = case.fits[c.key]
         ok, why = admissible(c, fx)
         alias = case.candidate_alias[c.key]
         notes = [x for x in c.notes if x]
-        for cor in corrections:
-            if cor.get("candidate_ref") and cor["candidate_ref"] in (c.change_ref, c.target):
-                notes.append(f"correction {cor['id']}: {cor.get('text')}")
+        for cor, hits in matched:
+            if c in hits:
+                notes.append(f"correction {cor['id']} by {cor.get('actor') or '?'}: {cor.get('text')}")
         rows.append({
             "id": alias, "source": c.source, "target": c.target,
             "fields": [{"path": f.path, "before": f.before, "after": f.after} for f in c.fields],
@@ -186,7 +229,8 @@ def build_context(case: Case, *, role: str = "attributor", flagged: Mapping[str,
         "candidates": [_compact(c) for c in candidate_table(case, corrections)],
         "sources_searched": case.sources_searched,
         "gaps": case.evidence_gaps + case.join_gaps,
-        "corrections": [{"id": c.get("id"), "text": c.get("text"), "key": c.get("key")} for c in corrections],
+        "corrections": [{"id": c.get("id"), "text": c.get("text"), "key": c.get("key")}
+                        for c, _ in matching_corrections(case, corrections)],
         "budget_remaining": dict(budget or {}),
         "untrusted": untrusted_blocks(case, digest, flagged),
         "allowed_steps": ["propose_attribution", "ask_operator"],
@@ -259,7 +303,14 @@ def _missing(case: Case) -> list[str]:
     return list(dict.fromkeys(missing))
 
 
-def _question(case: Case, top: Candidate | None, declined: bool, why: str) -> str | None:
+def _question(case: Case, top: Candidate | None, declined: bool, why: str, *, code_declined: bool = True
+              ) -> str | None:
+    if declined and not code_declined and top is not None and case.findings:
+        # the model declined although code admits a candidate: ask the human to confirm that candidate (saying
+        # "no change fits" would contradict the ranked candidate shown next to the question)
+        f = case.findings[0]
+        return (f"Confirm before proposing: can {top.target} ({top.change_ref}) by {top.author or 'unknown'} make "
+                f"{f.callee} fail as observed? The link is {('; '.join(case.fits[top.key].reasons))[:160]}")
     if not case.findings:
         unknown = [c for c in analyzer_order(case) if case.fits[c.key].fit == "unknown"
                    and case.fits[c.key].causal == "on_path"]
@@ -320,7 +371,7 @@ def propose(case: Case, step: Mapping[str, Any] | None, *, adapter: str, ai: boo
                 model_ruled[cl["candidate_id"]] = cl.get("text", "")
             model_claims.append({**cl, "source": adapter})
         model_question = ((step.get("question") or "").strip() or None) if ai else None  # rules: no model
-        model_declined = step.get("step") == "ask_operator"
+        model_declined = step.get("step") == "ask_operator" and ai  # a rules mirror's ask is the code's own call
         if step.get("intent") and ai:
             intent = {"value": step["intent"], "label": INTENT_LABEL, "adapter": adapter}
         elif step.get("intent"):
@@ -343,8 +394,18 @@ def propose(case: Case, step: Mapping[str, Any] | None, *, adapter: str, ai: boo
             vetoes.append({"candidate": a, "kind": "mechanism",
                            "reason": f"model named {model_mech[a]}; the measured signature is {fx.mechanism.value}"})
         kept.append((c, fx))
-    # the model may reorder within the admissible set; candidates it did not rank follow in analyzer order
+    # the model may reorder within the admissible set; candidates it did not rank follow in analyzer order. A
+    # matching human correction (R14, D17) ranks its candidate first among the admissible ones. Corrections never touch
+    # guards: they cannot revive a vetoed candidate (the Signature Check wins), cannot lift an evidence decline and
+    # never confirm anything; the result stays a proposal for a human.
+    matched = matching_corrections(case, corrections)
+    favoured: dict[str, Mapping[str, Any]] = {}
+    for cor, hits in matched:
+        for hc in hits:
+            favoured.setdefault(hc.key, cor)
     kept.sort(key=lambda cf: (model_rank.get(alias_of[cf[0].key], 10_000), order.index(cf[0])))
+    top_without = kept[0][0].key if kept else None
+    kept.sort(key=lambda cf: 0 if cf[0].key in favoured else 1)
     rows = [_cand_row(case, c, fx, model_supporting=model_sup.get(alias_of[c.key], ()),
                       model_rank=model_rank.get(alias_of[c.key]), model_mechanism=model_mech.get(alias_of[c.key]))
             for c, fx in kept]
@@ -378,10 +439,27 @@ def propose(case: Case, step: Mapping[str, Any] | None, *, adapter: str, ai: boo
     claims += model_claims
     # The question shown to the operator is built from the evidence (specific object, edge, time); a model question
     # is often generic, so it is kept beside it, labelled, never in its place.
-    question = _question(case, top[0] if top else None, declined, reason)
+    question = _question(case, top[0] if top else None, declined, reason, code_declined=code_declined)
     if declined:
         intent = None  # no cause is proposed, so there is no change whose intent could be read
-    applied = [dict(c) for c in corrections]
+    applied: list[dict[str, Any]] = []
+    for cor, hits in matched:
+        live = [hc for hc in hits if any(hc.key == k.key for k, _ in kept)]
+        changed = bool(top and top[0].key in {hc.key for hc in live} and top[0].key != top_without)
+        effect = ("not applied: its candidate is ruled out by the Mechanism Signature Check" if not live
+                  else f"cited; the evidence gate still declines: {reason}" if declined and code_declined
+                  else "ranking changed" if changed else "consistent with the ranking")
+        target = (live or hits)[0]
+        applied.append({"id": cor.get("id"), "actor": cor.get("actor"), "rationale": cor.get("rationale"),
+                        "key": cor.get("key"), "effect": effect, "candidate": alias_of[target.key],
+                        "change_ref": target.change_ref})
+        if live:
+            verb = ("cited (no proposal)" if declined and code_declined else
+                    "ranking changed because of" if changed else "consistent with")
+            claims.append({"text": f"{verb} correction {cor.get('id')} by {cor.get('actor') or '?'}: "
+                                   f"{str(cor.get('rationale') or cor.get('text') or '')[:200]}",
+                           "kind": "correction", "evidence_ids": [], "candidate_id": alias_of[target.key],
+                           "source": "human correction"})
     return AttributionProposal(
         candidates=rows, claims=claims, ruled_out=ruled, missing=_missing(case) if declined else
         [g for g in _missing(case) if g.startswith("metric unavailable")], question=question, declined=declined,

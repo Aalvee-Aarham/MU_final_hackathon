@@ -30,12 +30,13 @@ class AttributionRun:
     actions: list[dict[str, Any]] = field(default_factory=list)  # always empty: attribution never acts
     context_digest: str = ""
     raw_outputs: list[dict[str, Any]] = field(default_factory=list)  # audit copy of each raw output (manifest only)
+    context_corrections: list[dict[str, Any]] = field(default_factory=list)  # R14: corrections the prompt carried
 
     def to_dict(self) -> dict[str, Any]:
         return {"proposal": self.proposal.to_dict(), "trajectory": self.trajectory, "events": self.events,
                 "accepted": self.accepted, "rejection": self.rejection.to_dict() if self.rejection else None,
                 "fallback_used": self.fallback_used, "actions": self.actions, "context_digest": self.context_digest,
-                "raw_outputs": self.raw_outputs}
+                "raw_outputs": self.raw_outputs, "context_corrections": self.context_corrections}
 
 
 ATTRIBUTOR_TASK = (
@@ -204,6 +205,9 @@ def attribute(case: Case, reasoning: Reasoning, *, policy: GuardrailPolicy, budg
                        corrections=corrections)
     for t in trajectory:
         events.append({"type": "agent_step", **t})
+    for a in proposal.corrections_applied:
+        events.append({"type": "correction_reused", "correction_id": a["id"], "effect": a["effect"],
+                       "candidate": a["candidate"], "change_ref": a["change_ref"], "actor": a.get("actor")})
     if proposal.declined:
         events.append({"type": "cause_declined", "question": proposal.question, "missing": proposal.missing,
                        "adapter": proposal.adapter, "ai": proposal.ai})
@@ -216,4 +220,4 @@ def attribute(case: Case, reasoning: Reasoning, *, policy: GuardrailPolicy, budg
     if degraded and not fallback_used:
         events.append({"type": "evidence_gap", "reason": "reasoning adapter unavailable; analyzer-only proposal"})
     return AttributionRun(proposal, trajectory, events, accepted is not None, rejection if accepted is None else None,
-                          fallback_used, [], ctx_digest, raw_outputs)
+                          fallback_used, [], ctx_digest, raw_outputs, list(ctx.get("corrections") or []))

@@ -232,14 +232,18 @@ def _classify(obs: Observations) -> list[Finding]:
         ej_up = bool(ej and ej.window and ej.window > (ej.baseline or 0))
         hosts = obs.hosts
         if ej_up and ej and (hosts is None or (ej.window or 0) < hosts):
+            # the remaining hosts' slow SERVER spans are the trace side of the same signature
+            slow_up = [s for s in obs.spans if s.kind == "SERVER" and s.service == ej.upstream
+                       and (s.duration_ms or 0) >= SLOW_SPAN_MS]
             partial_notes = ((f"outlier ejections active {int(ej.window or 0)} of {hosts if hosts else 'unknown'} "
                              "hosts; no 503 UH: the remaining hosts absorb the load at higher latency"),)
             findings.append(Finding(M.OUTLIER_PARTIAL_EJECTION, ej.workload, ej.upstream, "source",
-                                    "strong" if lat else "weak", _uniq([ej.evidence] + [x.evidence for x in lat]),
+                                    "strong" if lat else "weak",
+                                    _uniq([ej.evidence] + [x.evidence for x in lat] + [s.evidence for s in slow_up][:3]),
                                     notes=partial_notes, callers=_uniq([ej.workload or ""]),
                                     onset=_earliest(ej.first_rise, *(x.first_rise for x in lat))))
         elif lat:
-            slow = [s for s in obs.spans if s.kind == "SERVER" and (s.duration_ms or 0) >= 300]
+            slow = [s for s in obs.spans if s.kind == "SERVER" and (s.duration_ms or 0) >= SLOW_SPAN_MS]
             callee = slow[0].service if slow else None
             findings.append(Finding(M.UPSTREAM_LATENCY, None, callee, "destination", "weak",
                                     _uniq([x.evidence for x in lat] + [s.evidence for s in slow][:3]),
@@ -248,6 +252,8 @@ def _classify(obs: Observations) -> list[Finding]:
                                     onset=_earliest(*(x.first_rise for x in lat))))
     return findings
 
+
+SLOW_SPAN_MS = 300  # a SERVER span at or above this is "slow" evidence for a latency signature
 
 _CONFIRM = {"UH": ("envoy_cluster_outlier_detection_ejections_active",),
             "RL": ("envoy_http_local_rate_limited", "envoy_http_local_rate_limit_enforced"),

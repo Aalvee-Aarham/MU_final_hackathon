@@ -249,3 +249,19 @@ def test_declined_proposal_asks_the_specific_question_and_reads_no_intent():
     assert p.question and p.question != "Which change caused it?" and "ledger-service" in p.question
     assert p.model_question == "Which change caused it?"
     assert sum(1 for m in p.missing if m.startswith("traces:")) == 1
+
+
+def test_a_model_decline_over_an_admissible_candidate_asks_to_confirm_that_candidate_not_that_nothing_fits():
+    # found in the 35-dataset real-model run: the model asked for confirmation of the flag on K, and the operator
+    # question said "No change ... fits", contradicting the ranked candidate shown next to it
+    def fn(ctx):
+        ids = {c["change_ref"]: c["id"] for c in ctx["candidates"]}
+        return _step(step="ask_operator", question="confirm the flag?",
+                     ranking=[{"candidate_id": ids["ledger.strict-idempotency"], "mechanism": "upstream_error",
+                               "supporting": [], "contradicting": []}])
+    _case, res = run("advanced/K", Scripted(fn))
+    p = res.proposal
+    assert p.declined and p.candidates[0]["change_ref"] == "ledger.strict-idempotency"
+    assert "No change in" not in p.question
+    assert "ledger.strict-idempotency" in p.question and p.question.startswith("Confirm")
+    assert p.model_question == "confirm the flag?"

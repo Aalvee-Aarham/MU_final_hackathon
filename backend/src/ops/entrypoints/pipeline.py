@@ -260,6 +260,7 @@ class Pipeline:
                     "accepted": run.accepted,
                     "fallback_used": run.fallback_used,
                     "context_digest": run.context_digest,
+                    "context_corrections": run.context_corrections,
                 },
             ],
         )
@@ -332,6 +333,8 @@ def _corrections(store: Any) -> list[dict[str, Any]]:
             f"{after.get('change_ref') or after.get('target_label') or '?'} for {r['key'].get('mechanism')} "
             f"({r['key'].get('field_path')}): {r.get('rationale')}"
         )
-        for ref in {after.get("change_ref"), after.get("target_label"), before.get("change_ref")} - {None}:
-            out.append({"id": r["id"], "candidate_ref": ref, "text": text, "key": r["key"]})
+        if r.get("active", True):  # one row per correction; matching is by its D17 key (domain), never by commit ID
+            out.append({"id": r["id"], "key": r["key"], "text": text, "actor": r.get("actor"),
+                        "rationale": r.get("rationale"), "after_ref": after.get("change_ref"),
+                        "after_target": after.get("target_label"), "before_ref": before.get("change_ref")})
     return out
