@@ -379,3 +379,28 @@ No textual conflicts. Three cross-stream test interactions resolved:
 Verification on the merge result: `uv run pytest -q` -> 193 passed, 5 skipped (Stream 1's DB and `promtool`
 integration tests, skipped with their reasons); `ruff check .` clean; `fault-drill` 9/9 refused; `analyze` 35/35 exit 0;
 `attribute advanced/I --adapter rules` -> `d41c9e0`; `rerun-evidence advanced/I` 6/6 match on the live stack.
+
+---
+
+## R7a — Calibration scoring and local labels (task 7, partial)
+
+**Requirement IDs:** R14 (calibration with denominators), D20 (labels never read by `src/`).
+
+- `.gitignore`: every local env file is ignored (`.env.*`, root `env`); `.env.example` stays tracked. The hosted
+  provider chain from the team's `env` file is now the local `.env` (Groq `qwen/qwen3.8-27b`, fallback
+  `openai/gpt-oss-120b`, Gemini); the Ollama settings are kept in `.env.ollama`. Both ignored, values never printed.
+- `backend/tests/eval/labels.yaml` (new): one label per dataset (35) from the statement's expected behaviour and the
+  plan §18 oracle. Kinds `cause`, `cause_or_abstain`, `abstain`, `no_config_cause`, `unlabelled` (D, H and legacy
+  D, H: the oracle names no attributable cause). Labelled "local evaluation, not official".
+- `backend/src/ops/application/calibration.py` (new, stdlib only): `Outcome` and `score()`. Case accuracy, attribution
+  precision, correct-abstention rate, false-abstention rate, evidence-path validity and the model's own top-1, each
+  with numerator, denominator and failing cases; no evaluable case gives `None`, never 0; unlabelled, not-run and
+  errored cases are listed.
+- Tests (new): `tests/unit/test_calibration.py` (8), `tests/eval/test_labels.py` (27: every dataset labelled once, and
+  every labelled ref or ruled-out ref exists as a change candidate in that fixture).
+
+Verification: `cd backend && uv run pytest -q` -> 451 passed, 15 skipped; `uv run ruff check .` clean. Hosted LLM
+smoke: `artifacts/evidence/llm-smoke-20261204T130642Z/manifest.json` (Groq qwen3.8-27b, accepted, 1.7 s).
+
+Not done yet: the evaluation runner over all datasets (rules and LLM) and the accuracy report, corrections (D17) and
+the post-incident review, the agent loop with the kill switch, the remaining R7 drills, ADR-005.
