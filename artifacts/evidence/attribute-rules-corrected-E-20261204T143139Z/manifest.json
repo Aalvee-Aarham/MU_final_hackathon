@@ -1,0 +1,185 @@
+{
+  "command": "attribute",
+  "dataset": "corrected/E",
+  "adapter_requested": "rules",
+  "proposal": {
+    "candidates": [],
+    "claims": [
+      {
+        "text": "pod_crash on ? -> payments-api (reporter=destination): errors come from one replica payments-api-7d9f8c6b5-x4k2p (CrashLoopBackOff, 7 restarts, not ready); 5 of 6 replicas of payments-api ready: one replica, not the service; signature UC read from sampled records (no labelled error series in this source)",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E8",
+          "E5",
+          "E6",
+          "E7",
+          "E3",
+          "E4"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      }
+    ],
+    "ruled_out": [],
+    "missing": [
+      "metrics: 5-minute window totals only; no baseline before the window (onset <= window start)"
+    ],
+    "question": "One replica, payments-api-7d9f8c6b5-x4k2p, of payments-api is failing (errors come from one replica payments-api-7d9f8c6b5-x4k2p (CrashLoopBackOff, 7 restarts, not ready); 5 of 6 replicas of payments-api ready: one replica, not the). No change in git, gitops, k8s_audit, feature_flag fits. Quarantine or restart that replica?",
+    "declined": true,
+    "intent": null,
+    "vetoes": [],
+    "findings": [
+      {
+        "mechanism": "pod_crash",
+        "caller": null,
+        "callers": [],
+        "callee": "payments-api",
+        "reporter": "destination",
+        "strength": "strong",
+        "supporting": [
+          "E8",
+          "E5",
+          "E6",
+          "E7",
+          "E3",
+          "E4"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "errors come from one replica payments-api-7d9f8c6b5-x4k2p (CrashLoopBackOff, 7 restarts, not ready); 5 of 6 replicas of payments-api ready: one replica, not the service",
+          "signature UC read from sampled records (no labelled error series in this source)"
+        ],
+        "onset": null,
+        "subset": null,
+        "pod": "payments-api-7d9f8c6b5-x4k2p",
+        "invalid": []
+      }
+    ],
+    "sources_searched": {
+      "git": "empty",
+      "gitops": "unavailable: not part of the Part I fixture format",
+      "k8s_audit": "unavailable: not part of the Part I fixture format",
+      "feature_flag": "unavailable: not part of the Part I fixture format"
+    },
+    "injection_flagged": [],
+    "corrections_applied": [],
+    "adapter": "rules",
+    "ai": false,
+    "model_disagreed": false,
+    "model_question": null,
+    "status": "proposed"
+  },
+  "trajectory": [
+    {
+      "n": 1,
+      "role": "attributor",
+      "adapter": "rules",
+      "ai": false,
+      "input_digest": "sha256:c1332b466519e3f7a59d8ffe94f3b6b2ddd3f1809fa78438381676c62288fb88",
+      "summary": "[rules fallback - not an AI demonstration] no candidate fits the observed mechanism",
+      "step": "ask_operator",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 0,
+      "tokens": 0,
+      "model": null,
+      "prompt_version": null,
+      "stop_reason": null
+    }
+  ],
+  "events": [
+    {
+      "type": "agent_step",
+      "n": 1,
+      "role": "attributor",
+      "adapter": "rules",
+      "ai": false,
+      "input_digest": "sha256:c1332b466519e3f7a59d8ffe94f3b6b2ddd3f1809fa78438381676c62288fb88",
+      "summary": "[rules fallback - not an AI demonstration] no candidate fits the observed mechanism",
+      "step": "ask_operator",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 0,
+      "tokens": 0,
+      "model": null,
+      "prompt_version": null,
+      "stop_reason": null
+    },
+    {
+      "type": "cause_declined",
+      "question": "One replica, payments-api-7d9f8c6b5-x4k2p, of payments-api is failing (errors come from one replica payments-api-7d9f8c6b5-x4k2p (CrashLoopBackOff, 7 restarts, not ready); 5 of 6 replicas of payments-api ready: one replica, not the). No change in git, gitops, k8s_audit, feature_flag fits. Quarantine or restart that replica?",
+      "missing": [
+        "metrics: 5-minute window totals only; no baseline before the window (onset <= window start)"
+      ],
+      "adapter": "rules",
+      "ai": false
+    }
+  ],
+  "accepted": true,
+  "rejection": null,
+  "fallback_used": false,
+  "actions": [],
+  "context_digest": "sha256:c1332b466519e3f7a59d8ffe94f3b6b2ddd3f1809fa78438381676c62288fb88",
+  "raw_outputs": [
+    {
+      "attempt": 1,
+      "adapter": "rules",
+      "sha256": "fb4b31444cee4e8e82604aa56db50449933f0e640b3f0698b69065da4285f1d8",
+      "chars": 804,
+      "truncated": false,
+      "text": "{\"args\": {\"candidate_id\": null, \"change_id\": null, \"desired\": null, \"dry_run\": null, \"end\": null, \"field\": null, \"idempotency_key\": null, \"limit\": null, \"selector\": null, \"sources\": null, \"start\": null, \"step_s\": null, \"target\": null, \"trace_id\": null}, \"claims\": [], \"injection\": [], \"intent\": null, \"plan\": [], \"question\": \"One replica, payments-api-7d9f8c6b5-x4k2p, of payments-api is failing (errors come from one replica payments-api-7d9f8c6b5-x4k2p (CrashLoopBackOff, 7 restarts, not ready); 5 of 6 replicas of payments-api ready: one replica, not the). No change in git, gitops, k8s_audit, feature_flag fits. Quarantine or restart that replica?\", \"ranking\": [], \"step\": \"ask_operator\", \"summary\": \"[rules fallback - not an AI demonstration] no candidate fits the observed mechanism\", \"tool\": null}"
+    }
+  ],
+  "label": "not an AI demonstration"
+}

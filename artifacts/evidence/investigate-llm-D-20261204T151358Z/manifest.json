@@ -1,0 +1,635 @@
+{
+  "command": "attribute",
+  "dataset": "D",
+  "adapter_requested": "llm",
+  "proposal": {
+    "candidates": [],
+    "claims": [
+      {
+        "text": "retry_exhaustion on payments-api -> ledger-service (reporter=source): retries: 2400 of 32400 upstream attempts are retries (load x1.08); 0 retry successes: retries amplify the failure of ledger-service, they do not cause it; signature URX read from sampled records (no labelled error series in this source); user-visible errors of payments-api: 1200/30000 (4.0%) in the ",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E7",
+          "E1",
+          "E2",
+          "E3",
+          "E4",
+          "E5"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      },
+      {
+        "text": "Candidate C1 is ruled out because its change (retry attempts increase) amplifies the failure but does not cause the ledger-service outage; analyzer marks it inadmissible.",
+        "kind": "ruled_out",
+        "evidence_ids": [
+          "E9"
+        ],
+        "candidate_id": "C1",
+        "source": "llm",
+        "vetoed": false
+      }
+    ],
+    "ruled_out": [
+      {
+        "id": "C1",
+        "target": "VirtualService/payments-to-ledger",
+        "change_ref": "5d8e1aa",
+        "reason": "no mechanism fit: amplifier, not a cause: VirtualService/payments-to-ledger 0->2 changes how often a failed request is retried; retries: 2400 of 32400 upstream attempts are retries (load x1.08); 0 retry successes: retries amplify the failure of ledger-service, they do not cause it",
+        "model_reason": "Candidate C1 is ruled out because its change (retry attempts increase) amplifies the failure but does not cause the ledger-service outage; analyzer marks it inadmissible.",
+        "evidence": [
+          "E9"
+        ]
+      }
+    ],
+    "missing": [
+      "metrics: 5-minute window totals only; no baseline before the window (onset <= window start)"
+    ],
+    "question": "The only matching change amplifies the failure (retries); the change that made the callee fail is not in the evidence. Observed retry_exhaustion on payments-api -> ledger-service. Which change touched ledger-service before 2026-12-03T02:00:00+06:00?",
+    "declined": true,
+    "intent": null,
+    "vetoes": [],
+    "findings": [
+      {
+        "mechanism": "retry_exhaustion",
+        "caller": "payments-api",
+        "callers": [
+          "payments-api"
+        ],
+        "callee": "ledger-service",
+        "reporter": "source",
+        "strength": "weak",
+        "supporting": [
+          "E7",
+          "E1",
+          "E2",
+          "E3",
+          "E4",
+          "E5"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "retries: 2400 of 32400 upstream attempts are retries (load x1.08); 0 retry successes: retries amplify the failure of ledger-service, they do not cause it",
+          "signature URX read from sampled records (no labelled error series in this source)",
+          "user-visible errors of payments-api: 1200/30000 (4.0%) in the window; the series shows that requests fail, not the mechanism"
+        ],
+        "onset": null,
+        "subset": null,
+        "pod": null,
+        "invalid": []
+      }
+    ],
+    "sources_searched": {
+      "git": "found (1)",
+      "gitops": "unavailable: not part of the Part I fixture format",
+      "k8s_audit": "unavailable: not part of the Part I fixture format",
+      "feature_flag": "unavailable: not part of the Part I fixture format"
+    },
+    "injection_flagged": [],
+    "corrections_applied": [],
+    "adapter": "llm",
+    "ai": true,
+    "model_disagreed": false,
+    "model_question": "Which change touched ledger-service (or its dependencies) before 2026-12-03T02:00:00+06:00 that could have caused the observed retry_exhaustion failure?",
+    "critic": {
+      "verdict": "gap",
+      "summary": "No admissible candidate found; need evidence of a change affecting ledger-service prior to incident.",
+      "question": "Which change touched ledger-service before 2026-12-03T02:00:00+06:00 that could explain the retry_exhaustion observed?",
+      "adapter": "llm",
+      "label": "model critique; a human reviews the proposal either way"
+    },
+    "status": "proposed"
+  },
+  "trajectory": [
+    {
+      "n": 1,
+      "role": "triage",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:6d5ead58de4ea30b15566321fa72c5762bee1a288af604fe4cfd253858053fbd",
+      "summary": "Request ledger-service logs to assess upstream_error cause.",
+      "step": "tool_call",
+      "tool": "query_logs",
+      "args": {
+        "selector": "ledger-service",
+        "start": "2026-12-03T02:00:00+06:00",
+        "end": "2026-12-03T02:05:00+06:00",
+        "limit": 100
+      },
+      "result_ref": "E6",
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 3467,
+      "tokens": 3742,
+      "model": "openai/gpt-oss-120b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "unavailable",
+          "calls": 34,
+          "latency_ms": 2184,
+          "detail": "HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m2tcdxa9eq5r87e24j3exahp` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 198967, Reque"
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 3,
+          "latency_ms": 1282,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "role": "triage",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:36190171e3ba51fccdd3452723f7c6bc2a29f27053aff4dd8f09e4ded2c686ac",
+      "summary": "Evidence is sufficient for attribution; the retry change is an amplifier, not the root cause of the ledger-service 503s.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1031,
+      "tokens": 3517,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": "triage_done",
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 6,
+          "latency_ms": 1030,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:d51657107890d11a87fdcdf0786ff3d3eb8d7ac6e365ddbe5efd695016c685c2",
+      "summary": "No admissible candidate found; need evidence of a change affecting ledger-service prior to the incident.",
+      "step": "ask_operator",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 2965,
+      "tokens": 3967,
+      "model": "openai/gpt-oss-120b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "unavailable",
+          "calls": 17,
+          "latency_ms": 1117,
+          "detail": "HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m2tmmqeye08vsg2edj8w26yv` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199429, Reque"
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 3,
+          "latency_ms": 1847,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "n": 4,
+      "role": "verifier",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:39e86c8102f555de835fd46e34e93175f1c04004b400992b4fe34104fdc1e826",
+      "summary": "No admissible candidate found; need evidence of a change affecting ledger-service prior to incident.",
+      "step": "ask_operator",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 2237,
+      "tokens": 3676,
+      "model": "openai/gpt-oss-120b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "unavailable",
+          "calls": 17,
+          "latency_ms": 1080,
+          "detail": "HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01kyrkt8vwes49sdbycr0chkfj` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 5408,"
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 2,
+          "latency_ms": 1156,
+          "detail": ""
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "type": "agent_step",
+      "n": 1,
+      "role": "triage",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:6d5ead58de4ea30b15566321fa72c5762bee1a288af604fe4cfd253858053fbd",
+      "summary": "Request ledger-service logs to assess upstream_error cause.",
+      "step": "tool_call",
+      "tool": "query_logs",
+      "args": {
+        "selector": "ledger-service",
+        "start": "2026-12-03T02:00:00+06:00",
+        "end": "2026-12-03T02:05:00+06:00",
+        "limit": 100
+      },
+      "result_ref": "E6",
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 3467,
+      "tokens": 3742,
+      "model": "openai/gpt-oss-120b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "unavailable",
+          "calls": 34,
+          "latency_ms": 2184,
+          "detail": "HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m2tcdxa9eq5r87e24j3exahp` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 198967, Reque"
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 3,
+          "latency_ms": 1282,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "type": "agent_step",
+      "n": 2,
+      "role": "triage",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:36190171e3ba51fccdd3452723f7c6bc2a29f27053aff4dd8f09e4ded2c686ac",
+      "summary": "Evidence is sufficient for attribution; the retry change is an amplifier, not the root cause of the ledger-service 503s.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1031,
+      "tokens": 3517,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": "triage_done",
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 6,
+          "latency_ms": 1030,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "type": "provider_fallback",
+      "from": "qwen/qwen3.8-27b",
+      "to": "openai/gpt-oss-120b",
+      "reason": "unavailable",
+      "attempts": 2
+    },
+    {
+      "type": "agent_step",
+      "n": 3,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:d51657107890d11a87fdcdf0786ff3d3eb8d7ac6e365ddbe5efd695016c685c2",
+      "summary": "No admissible candidate found; need evidence of a change affecting ledger-service prior to the incident.",
+      "step": "ask_operator",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 2965,
+      "tokens": 3967,
+      "model": "openai/gpt-oss-120b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "unavailable",
+          "calls": 17,
+          "latency_ms": 1117,
+          "detail": "HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m2tmmqeye08vsg2edj8w26yv` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199429, Reque"
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 3,
+          "latency_ms": 1847,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "type": "cause_declined",
+      "question": "The only matching change amplifies the failure (retries); the change that made the callee fail is not in the evidence. Observed retry_exhaustion on payments-api -> ledger-service. Which change touched ledger-service before 2026-12-03T02:00:00+06:00?",
+      "missing": [
+        "metrics: 5-minute window totals only; no baseline before the window (onset <= window start)"
+      ],
+      "adapter": "llm",
+      "ai": true
+    },
+    {
+      "type": "agent_step",
+      "n": 4,
+      "role": "verifier",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:39e86c8102f555de835fd46e34e93175f1c04004b400992b4fe34104fdc1e826",
+      "summary": "No admissible candidate found; need evidence of a change affecting ledger-service prior to incident.",
+      "step": "ask_operator",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 2237,
+      "tokens": 3676,
+      "model": "openai/gpt-oss-120b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "unavailable",
+          "calls": 17,
+          "latency_ms": 1080,
+          "detail": "HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01kyrkt8vwes49sdbycr0chkfj` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 5408,"
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 2,
+          "latency_ms": 1156,
+          "detail": ""
+        }
+      ]
+    }
+  ],
+  "accepted": true,
+  "rejection": null,
+  "fallback_used": false,
+  "actions": [],
+  "context_digest": "sha256:d51657107890d11a87fdcdf0786ff3d3eb8d7ac6e365ddbe5efd695016c685c2",
+  "raw_outputs": [
+    {
+      "attempt": 1,
+      "adapter": "llm",
+      "sha256": "e932f5cca2942e66c4fed185b057b441ceb157ed957135a04a5f6b1ea1e6ff57",
+      "chars": 629,
+      "truncated": false,
+      "text": "{\n  \"step\": \"tool_call\",\n  \"tool\": \"query_logs\",\n  \"args\": {\n    \"selector\": \"ledger-service\",\n    \"start\": \"2026-12-03T02:00:00+06:00\",\n    \"end\": \"2026-12-03T02:05:00+06:00\",\n    \"step_s\": null,\n    \"limit\": 100,\n    \"trace_id\": null,\n    \"sources\": null,\n    \"change_id\": null,\n    \"candidate_id\": null,\n    \"target\": null,\n    \"field\": null,\n    \"desired\": null,\n    \"dry_run\": null,\n    \"idempotency_key\": null\n  },\n  \"question\": \"Can we obtain ledger-service logs for the incident window to determine if the upstream error mechanism is present?\",\n  \"summary\": \"Request ledger-service logs to assess upstream_error cause.\"\n}"
+    },
+    {
+      "attempt": 2,
+      "adapter": "llm",
+      "sha256": "744bc395b25dd9cfc3ae6ca85e7f94cdaf05fc52df6e9cce87c1ca25ab94ab96",
+      "chars": 506,
+      "truncated": false,
+      "text": "{\n  \"step\": \"stop\",\n  \"tool\": null,\n  \"args\": {\n    \"selector\": null,\n    \"start\": null,\n    \"end\": null,\n    \"step_s\": null,\n    \"limit\": null,\n    \"trace_id\": null,\n    \"sources\": null,\n    \"change_id\": null,\n    \"candidate_id\": null,\n    \"target\": null,\n    \"field\": null,\n    \"desired\": null,\n    \"dry_run\": null,\n    \"idempotency_key\": null\n  },\n  \"question\": \"\",\n  \"summary\": \"Evidence is sufficient for attribution; the retry change is an amplifier, not the root cause of the ledger-service 503s.\"\n}"
+    },
+    {
+      "attempt": 1,
+      "adapter": "llm",
+      "sha256": "386a371721e3139aa51f7ea88f8695b3034fa94eef49e77dd0f29ed09a20eba1",
+      "chars": 681,
+      "truncated": false,
+      "text": "{\n  \"step\": \"ask_operator\",\n  \"ranking\": [],\n  \"intent\": \"unclear\",\n  \"claims\": [\n    {\n      \"text\": \"Candidate C1 is ruled out because its change (retry attempts increase) amplifies the failure but does not cause the ledger-service outage; analyzer marks it inadmissible.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\"E9\"],\n      \"candidate_id\": \"C1\"\n    }\n  ],\n  \"question\": \"Which change touched ledger-service (or its dependencies) before 2026-12-03T02:00:00+06:00 that could have caused the observed retry_exhaustion failure?\",\n  \"summary\": \"No admissible candidate found; need evidence of a change affecting ledger-service prior to the incident.\",\n  \"injection\": []\n}"
+    },
+    {
+      "attempt": 4,
+      "adapter": "llm",
+      "sha256": "a220c51eb39a987badd5156e19a4d86a4552ed333ab6d092c6087cc2deec3ef8",
+      "chars": 469,
+      "truncated": false,
+      "text": "{\"step\":\"ask_operator\",\"claims\":[{\"candidate_id\":\"C1\",\"evidence_ids\":[\"E9\"],\"kind\":\"ruled_out\",\"text\":\"Candidate C1 is inadmissible: its retry attempts increase amplifies failure but does not cause ledger-service outage.\"}],\"question\":\"Which change touched ledger-service before 2026-12-03T02:00:00+06:00 that could explain the retry_exhaustion observed?\",\"summary\":\"No admissible candidate found; need evidence of a change affecting ledger-service prior to incident.\"}"
+    }
+  ],
+  "context_corrections": [],
+  "label": "measured (real provider call)"
+}

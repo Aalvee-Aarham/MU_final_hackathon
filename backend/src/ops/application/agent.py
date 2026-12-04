@@ -31,6 +31,7 @@ class AttributionRun:
     actions: list[dict[str, Any]] = field(default_factory=list)  # always empty: attribution never acts
     context_digest: str = ""
     raw_outputs: list[dict[str, Any]] = field(default_factory=list)  # audit copy of each raw output (manifest only)
+    context_corrections: list[dict[str, Any]] = field(default_factory=list)  # R14: corrections the prompt carried
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -43,7 +44,15 @@ class AttributionRun:
             "actions": self.actions,
             "context_digest": self.context_digest,
             "raw_outputs": self.raw_outputs,
+            "context_corrections": self.context_corrections,
         }
+
+
+ATTRIBUTOR_TASK = (
+    "Role attributor. Rank every plausible candidate (best first) with its mechanism and the evidence aliases that "
+    'support or contradict it; add a "ruled_out" claim per rejected candidate. If the evidence cannot decide, use '
+    'step "ask_operator" with the specific gap. "summary": at most 200 characters (hard limit 280).'
+)
 
 
 def _digest(obj: Any) -> str:
@@ -136,6 +145,7 @@ def _trajectory_step(
         "model": meta.get("model"),
         "prompt_version": meta.get("prompt_version"),
         "stop_reason": stop,
+        "provider_attempts": list(meta.get("provider_attempts") or []),
     }
 
 
@@ -149,6 +159,9 @@ def attribute(
     corrections: Sequence[Mapping[str, Any]] = (),
     clock: Callable[[], float] = time.monotonic,
     max_attempts: int = 2,
+    extra_context: Mapping[str, Any] | None = None,
+    kill_switch: Callable[[], bool] | None = None,
+    call: Callable[[Reasoning, dict[str, Any]], str] | None = None,
 ) -> AttributionRun:
     """One attributor turn: input guard -> context -> model -> validator (retry once with the rejection reason) ->
     proposal under the Mechanism Signature Check. Adapter failure or repeated rejection falls back to the rules
@@ -159,21 +172,58 @@ def attribute(
     pattern_hits = flag_injections(case)
     ctx = build_context(case, flagged=pattern_hits, corrections=corrections, budget=budget.remaining(clock()))
     ctx["question_hint"] = propose(case, None, adapter="analyzer", ai=False).question
+    ctx["task"] = ATTRIBUTOR_TASK
+    ctx.update(extra_context or {})
     ctx_digest = _digest(ctx)
+    killed = False
     adapter = getattr(reasoning, "name", type(reasoning).__name__)
     accepted: ValidStep | None = None
     rejection: Rejection | None = None
     degraded = False
     for attempt in range(1, max_attempts + 1):
+        if kill_switch is not None and kill_switch():
+            killed = True
+            trajectory.append(
+                _trajectory_step(
+                    len(trajectory) + 1,
+                    "attributor",
+                    adapter,
+                    ctx_digest,
+                    None,
+                    {},
+                    clock(),
+                    clock(),
+                    "kill_switch",
+                    "kill switch on: no model call (L0 observe)",
+                )
+            )
+            break
         reserve = budget.reserve_step(clock())
         if not reserve.ok:
             events.append({"type": "agent_budget_exceeded", "reason": reserve.reason})
             break
         started = clock()
         try:
-            raw = reasoning.step(ctx)
+            raw = call(reasoning, ctx) if call is not None else reasoning.step(ctx)
         except Exception as exc:  # noqa: BLE001 - any adapter failure is an outage for this turn (labelled)
             ended = clock()
+            if type(exc).__name__ == "Cancelled":  # the kill switch flipped during the call: discarded, no fallback
+                killed = True
+                trajectory.append(
+                    _trajectory_step(
+                        len(trajectory) + 1,
+                        "attributor",
+                        adapter,
+                        ctx_digest,
+                        None,
+                        {},
+                        started,
+                        ended,
+                        "kill_switch",
+                        str(exc)[:300],
+                    )
+                )
+                break
             meta = dict(getattr(reasoning, "last_meta", {}) or {})
             err = f"{type(exc).__name__}: {str(exc)[:200]}"
             trajectory.append(
@@ -195,6 +245,17 @@ def attribute(
             break
         ended = clock()
         meta = dict(getattr(reasoning, "last_meta", {}) or {})
+        tried = meta.get("provider_attempts") or []
+        if len(tried) > 1 and tried[-1].get("outcome") == "answered":
+            events.append(
+                {
+                    "type": "provider_fallback",
+                    "from": tried[0].get("model"),
+                    "to": tried[-1].get("model"),
+                    "reason": tried[0].get("outcome"),
+                    "attempts": len(tried),
+                }
+            )
         budget.record_tokens(meta.get("tokens"))
         raw_outputs.append(_raw_copy(attempt, adapter, raw))
         result = validate_step(raw, case.scope, policy, budget, now=clock(), role="attributor")
@@ -224,7 +285,7 @@ def attribute(
         step_for_proposal = accepted.step
         meta = dict(getattr(reasoning, "last_meta", {}) or {})
         proposal_adapter, ai = adapter, bool(meta.get("ai"))
-    elif fallback is not None and fallback is not reasoning and budget.reserve_step(clock()).ok:
+    elif not killed and fallback is not None and fallback is not reasoning and budget.reserve_step(clock()).ok:
         fallback_used = True
         fb_name = getattr(fallback, "name", "rules")
         started = clock()
@@ -267,6 +328,17 @@ def attribute(
     )
     for t in trajectory:
         events.append({"type": "agent_step", **t})
+    for a in proposal.corrections_applied:
+        events.append(
+            {
+                "type": "correction_reused",
+                "correction_id": a["id"],
+                "effect": a["effect"],
+                "candidate": a["candidate"],
+                "change_ref": a["change_ref"],
+                "actor": a.get("actor"),
+            }
+        )
     if proposal.declined:
         events.append(
             {
@@ -305,4 +377,5 @@ def attribute(
         [],
         ctx_digest,
         raw_outputs,
+        list(ctx.get("corrections") or []),
     )

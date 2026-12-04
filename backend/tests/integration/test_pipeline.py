@@ -79,10 +79,31 @@ def test_rerun_of_the_same_run_never_opens_a_second_incident(tmp_path, fixtures_
 
 
 def test_declined_proposal_keeps_candidates_for_human_review(tmp_path, fixtures_present):
+    # J: the older peak-binding pool cut is the candidate, but its fit is unconfirmed in the window, so the agent
+    # declines and keeps it for a human. (This used corrected/G until issue #5 made G attributable: see below.)
     env = make(tmp_path)
-    _, iid = _run(env, "corrected/G")
+    _, iid = _run(env, "advanced/J")
     doc = env.doc(iid)
     assert doc["status"] == "NEEDS_REVIEW" and doc["attribution"]["declined"]
     props = doc["attribution"]["proposals"]
-    assert props and props[-1]["declined"] and props[-1]["candidates"][0]["change_ref"] == "a41f9c2"
+    assert props and props[-1]["declined"] and props[-1]["candidates"][0]["change_ref"] == "0be7f11"
     assert props[-1]["candidates"][0]["target"]["path"]  # the PR saga patches this file
+
+
+def test_G_is_proposed_for_review_not_declined(tmp_path, fixtures_present):
+    env = make(tmp_path)
+    _, iid = _run(env, "corrected/G")
+    doc = env.doc(iid)
+    props = doc["attribution"]["proposals"]
+    assert props and not props[-1].get("declined") and props[-1]["candidates"][0]["change_ref"] == "a41f9c2"
+    assert props[-1]["candidates"][0]["target"]["path"]
+
+
+def test_pipeline_reads_the_kill_switch_from_the_store_and_calls_no_model(tmp_path, fixtures_present):
+    env = make(tmp_path)
+    env.d({"type": "set_kill_switch", "on": True, "rationale": "drill"}, PLAT)
+    _, iid = _run(env, "corrected/A")
+    steps = [e["payload"] for e in env.store.events(f"incident:{iid}") if e["type"] == "agent_step"]
+    assert steps and steps[-1]["stop_reason"] == "kill_switch"
+    detail = next(e["payload"] for e in env.store.events(f"incident:{iid}") if e["type"] == "attribution_detail")
+    assert detail["proposal"]["ai"] is False and detail["proposal"]["adapter"] == "analyzer"

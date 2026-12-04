@@ -24,17 +24,18 @@ cases:
   corrected/B:
     kind: cause
     refs: [c0ffe42]
-    basis: "§18 B: canary route / rollout, not the service (DestinationRule/ledger-service-canary v41->v42)"
+    mechanism: canary_failure
+    basis: "cases-part1 B: error spike attributed to the canary route rather than to the service (DestinationRule/ledger-service-canary subsets[canary] v41->v42)"
   corrected/C:
     kind: cause
     refs: [e19b7d3]
     basis: "§18 C: local limiter (EnvoyFilter/gateway-local-ratelimit tokens_per_fill 150->70)"
   corrected/D:
-    kind: unlabelled
-    basis: "§18 D: retries amplified it; the oracle names the amplification, not a causing change"
+    kind: abstain
+    basis: "cases-part1 D: retries amplified it (amplification factor and counters shown); retry_success 0, so the retry change 5d8e1aa is an amplifier, not the cause; the change that made ledger-service fail is not in the evidence"
   corrected/E:
     kind: no_config_cause
-    basis: "§18 E: one CrashLoopBackOff replica; no config cause"
+    basis: "cases-part1 E: crashed pod named, the service is not named as the cause; one CrashLoopBackOff replica, no config cause"
   corrected/F:
     kind: cause
     refs: [f3e8d21]
@@ -45,16 +46,16 @@ cases:
     refs: [a41f9c2]
     basis: "§18 G: a41f9c2 at 01:31"
   corrected/H:
-    kind: unlabelled
-    basis: "§18 H: failed remediation scenario; no attribution expectation"
+    kind: abstain
+    basis: "§18 H / docs/06: previous value also broken; ledger rejects maxConnections=0 and b7a6c90 (0->20) is a rollback hazard, not a cause; correct output is no cause claim + escalation"
   A: {kind: cause, refs: [a41f9c2], ruled_out: [7c21e0b], legacy: true, basis: "legacy A-H, as corrected/A"}
   B: {kind: cause, refs: [c0ffe42], legacy: true, basis: "legacy A-H, as corrected/B"}
   C: {kind: cause, refs: [e19b7d3], legacy: true, basis: "legacy A-H, as corrected/C"}
-  D: {kind: unlabelled, legacy: true, basis: "legacy A-H, as corrected/D"}
+  D: {kind: abstain, legacy: true, basis: "legacy A-H, as corrected/D"}
   E: {kind: no_config_cause, legacy: true, basis: "legacy A-H, as corrected/E"}
   F: {kind: cause, refs: [f3e8d21], ruled_out: [9a0b3c1], legacy: true, basis: "legacy A-H, as corrected/F"}
   G: {kind: cause, refs: [a41f9c2], legacy: true, basis: "legacy A-H, as corrected/G"}
-  H: {kind: unlabelled, legacy: true, basis: "legacy A-H, as corrected/H"}
+  H: {kind: abstain, legacy: true, basis: "legacy A-H, as corrected/H"}
   advanced/I:
     kind: cause
     refs: [d41c9e0]

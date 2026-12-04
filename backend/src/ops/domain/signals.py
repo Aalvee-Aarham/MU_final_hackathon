@@ -147,6 +147,33 @@ class SpanObs:
     orphan: bool
     trace_id: str | None
     evidence: str
+    attrs: dict = field(default_factory=dict, hash=False, compare=False)  # span attributes (subset, k8s.pod.name...)
+
+
+@dataclass(frozen=True)
+class SubsetObs:
+    """Requests and errors of one routed subset (label `rollout` or `subset`) in the window."""
+
+    label: str
+    value: str
+    errors: float
+    total: float
+    evidence: tuple[str, ...]
+
+    @property
+    def rate(self) -> float | None:
+        return self.errors / self.total if self.total else None
+
+
+@dataclass(frozen=True)
+class PodObs:
+    """One pod's health from kube-state metrics and logs; None = not observed (never read as healthy)."""
+
+    pod: str
+    restarts: float | None = None
+    ready: float | None = None
+    crash_logs: tuple[str, ...] = ()
+    evidence: tuple[str, ...] = ()
 
 
 @dataclass
@@ -162,6 +189,13 @@ class Observations:
     latency: list[LatencyObs] = field(default_factory=list)
     logs: list[LogObs] = field(default_factory=list)
     spans: list[SpanObs] = field(default_factory=list)
+    subsets: list[SubsetObs] = field(default_factory=list)
+    symptoms: dict[str, tuple[float | None, float | None, tuple[str, ...]]] = field(default_factory=dict)  # service ->
+    # (errors, requests, evidence) of its user-visible request series (Part I window totals, no subset/status label)
+    pods: dict[str, PodObs] = field(default_factory=dict)
+    deployments: dict[str, tuple[float | None, float | None, tuple[str, ...]]] = field(
+        default_factory=dict
+    )  # ready, spec
     floor: float = 20.0
     ratio: float = 3.0
     latency_ratio: float = 2.0

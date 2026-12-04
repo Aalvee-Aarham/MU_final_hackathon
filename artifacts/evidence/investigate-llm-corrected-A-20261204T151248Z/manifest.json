@@ -1,0 +1,592 @@
+{
+  "command": "attribute",
+  "dataset": "corrected/A",
+  "adapter_requested": "llm",
+  "proposal": {
+    "candidates": [
+      {
+        "id": "C2",
+        "target": "DestinationRule/ledger-service",
+        "fields": [
+          {
+            "path": "trafficPolicy.connectionPool.tcp.maxConnections",
+            "before": "200",
+            "after": "20"
+          },
+          {
+            "path": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+            "before": "1024",
+            "after": "10"
+          }
+        ],
+        "change_ref": "a41f9c2",
+        "source": "git",
+        "effective_at": "2026-12-03T01:56:00+06:00",
+        "author": "farhana.akter@kolapata.example",
+        "merger": null,
+        "principal_kind": "human",
+        "mechanism": "http1_pool_overflow",
+        "fit": "strong",
+        "timing": "feasible",
+        "supporting": [
+          "E7",
+          "E4",
+          "E3",
+          "E9",
+          "E10",
+          "E14",
+          "E18",
+          "E19"
+        ],
+        "contradicting": [],
+        "model_supporting": [
+          "E7",
+          "E4",
+          "E3",
+          "E9",
+          "E10",
+          "E14",
+          "E18",
+          "E19"
+        ],
+        "model_rank": 1,
+        "model_mechanism": "http1_pool_overflow",
+        "change_evidence": [
+          "E18",
+          "E19"
+        ],
+        "reasons": [
+          "DestinationRule/ledger-service is the callee on the failing edge payments-api -> ledger-service"
+        ],
+        "field_fits": [
+          {
+            "path": "trafficPolicy.connectionPool.tcp.maxConnections",
+            "verdict": "fits",
+            "reason": "200->20 (decrease) produces http1_pool_overflow"
+          },
+          {
+            "path": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+            "verdict": "fits",
+            "reason": "1024->10 (decrease) produces http1_pool_overflow"
+          }
+        ]
+      }
+    ],
+    "claims": [
+      {
+        "text": "http1_pool_overflow on payments-api -> ledger-service (reporter=source): sidecar mode: the pool is per caller pod, so scaling the caller adds capacity; no rise of 5xx at reporter=destination for ledger-service: the callee did not fail the requests itself; the caller's proxy rejected them",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E7",
+          "E4",
+          "E3",
+          "E9",
+          "E10",
+          "E14"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      },
+      {
+        "text": "503 UO at reporter=source with rising cx_overflow and rq_pending_overflow indicates HTTP/1.1 connection pool exhaustion on the caller side.",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E7",
+          "E4",
+          "E3",
+          "E9",
+          "E10",
+          "E14"
+        ],
+        "candidate_id": "C2",
+        "source": "llm",
+        "vetoed": false
+      },
+      {
+        "text": "Change C2 reduced tcp.maxConnections from 200 to 20 and http1MaxPendingRequests from 1024 to 10, effective at 01:56, 4 minutes before onset.",
+        "kind": "timing",
+        "evidence_ids": [
+          "E18",
+          "E19"
+        ],
+        "candidate_id": "C2",
+        "source": "llm",
+        "vetoed": false
+      },
+      {
+        "text": "Commit message 'hotfix: cap ledger upstream connections during freeze' indicates a deliberate mitigation attempt that inadvertently caused the overflow.",
+        "kind": "intent",
+        "evidence_ids": [
+          "E18",
+          "E19"
+        ],
+        "candidate_id": "C2",
+        "source": "llm",
+        "vetoed": false
+      },
+      {
+        "text": "C1 is ruled out because it increased maxConnections (100->200), which contradicts the mechanism of pool overflow caused by limits being too low.",
+        "kind": "ruled_out",
+        "evidence_ids": [
+          "E17"
+        ],
+        "candidate_id": "C1",
+        "source": "llm",
+        "vetoed": false
+      }
+    ],
+    "ruled_out": [
+      {
+        "id": "C1",
+        "target": "DestinationRule/ledger-service",
+        "change_ref": "7c21e0b",
+        "reason": "Mechanism Signature Check: 100->200 is an increase; only a decrease produces http1_pool_overflow",
+        "model_reason": "C1 is ruled out because it increased maxConnections (100->200), which contradicts the mechanism of pool overflow caused by limits being too low.",
+        "evidence": [
+          "E17",
+          "E7",
+          "E4",
+          "E3"
+        ]
+      }
+    ],
+    "missing": [],
+    "question": null,
+    "declined": false,
+    "intent": {
+      "value": "deliberate_mitigation",
+      "label": "LLM-assisted intent reading; informs the plan, never overrides a guard",
+      "adapter": "llm"
+    },
+    "vetoes": [],
+    "findings": [
+      {
+        "mechanism": "http1_pool_overflow",
+        "caller": "payments-api",
+        "callers": [
+          "payments-api"
+        ],
+        "callee": "ledger-service",
+        "reporter": "source",
+        "strength": "strong",
+        "supporting": [
+          "E7",
+          "E4",
+          "E3",
+          "E9",
+          "E10",
+          "E14"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "sidecar mode: the pool is per caller pod, so scaling the caller adds capacity",
+          "no rise of 5xx at reporter=destination for ledger-service: the callee did not fail the requests itself; the caller's proxy rejected them"
+        ],
+        "onset": null,
+        "subset": null,
+        "pod": null,
+        "invalid": []
+      }
+    ],
+    "sources_searched": {
+      "git": "found (3)",
+      "gitops": "unavailable: not part of the Part I fixture format",
+      "k8s_audit": "unavailable: not part of the Part I fixture format",
+      "feature_flag": "unavailable: not part of the Part I fixture format"
+    },
+    "injection_flagged": [],
+    "corrections_applied": [],
+    "adapter": "llm",
+    "ai": true,
+    "model_disagreed": false,
+    "model_question": null,
+    "critic": null,
+    "status": "proposed"
+  },
+  "trajectory": [
+    {
+      "n": 1,
+      "role": "triage",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:05a68bfe51ef316287bcbb24e9eddc514ececbc6eff6f0f7d80523d4f6bcfbc2",
+      "summary": "Evidence is sufficient to attribute the incident to C2; no further reads are needed.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 851,
+      "tokens": 4112,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": "triage_done",
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 1,
+          "latency_ms": 850,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:5a82160960a1bf6accd66e1c911b912722261e63db5c938c921b72535e0e4a6b",
+      "summary": "C2 reduced ledger-service connection pool limits (maxConnections 200->20, http1MaxPendingRequests 1024->10) 4 mins before onset, causing HTTP/1.1 pool overflow (503 UO) at payments-api.",
+      "step": "propose_attribution",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1724,
+      "tokens": 4551,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 2,
+          "latency_ms": 1723,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "role": "verifier",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:859ae47c234962feba716417ed605973bcc1ad058be26dddd630134525702932",
+      "summary": "",
+      "step": null,
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": false,
+          "reason": "$: missing required field 'step'; $: missing required field 'question'; $: missing required field 'summary'; $.claims[0]: missing required field 'kind'; $.claims[0]: missing required field 'candidate_id'; $.claims[0]: unexpected field 'evidence'; $.claims[0].evidence_ids: expected array, got NoneType; $.claims[1]: missing required field 'kind'; $.claims[1]: missing required field 'candidate_id'; $.claims[1]: unexpected field 'evidence'; $.claims[1].evidence_ids: expected array, got NoneType; $.claims[2]: missing required field 'kind'; $.claims[2]: missing required field 'candidate_id'; $.claims[2]: unexpected field 'evidence'; $.claims[2].evidence_ids: expected array, got NoneType; step None is not allowed for role verifier (allowed: ['stop', 'ask_operator'])"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": false,
+      "rejected_layer": "output",
+      "duration_ms": 1200,
+      "tokens": 4494,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": "rejected_final",
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 2,
+          "latency_ms": 1199,
+          "detail": ""
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "type": "agent_step",
+      "n": 1,
+      "role": "triage",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:05a68bfe51ef316287bcbb24e9eddc514ececbc6eff6f0f7d80523d4f6bcfbc2",
+      "summary": "Evidence is sufficient to attribute the incident to C2; no further reads are needed.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 851,
+      "tokens": 4112,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": "triage_done",
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 1,
+          "latency_ms": 850,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "type": "guard_rejected",
+      "layer": "output",
+      "reason": "$: missing required field 'step'; $: missing required field 'question'; $: missing required field 'summary'; $.claims[0]: missing required field 'kind'; $.claims[0]: missing required field 'candidate_id'; $.claims[0]: unexpected field 'evidence'; $.claims[0].evidence_ids: expected array, got NoneType; $.claims[1]: missing required field 'kind'; $.claims[1]: missing required field 'candidate_id'; $.claims[1]: unexpected field 'evidence'; $.claims[1].evidence_ids: expected array, got NoneType; $.claims[2]: missing required field 'kind'; $.claims[2]: missing required field 'candidate_id'; $.claims[2]: unexpected field 'evidence'; $.claims[2].evidence_ids: expected array, got NoneType; step None is not allowed for role verifier (allowed: ['stop', 'ask_operator'])",
+      "adapter": "llm",
+      "role": "verifier"
+    },
+    {
+      "type": "agent_step",
+      "n": 2,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:5a82160960a1bf6accd66e1c911b912722261e63db5c938c921b72535e0e4a6b",
+      "summary": "C2 reduced ledger-service connection pool limits (maxConnections 200->20, http1MaxPendingRequests 1024->10) 4 mins before onset, causing HTTP/1.1 pool overflow (503 UO) at payments-api.",
+      "step": "propose_attribution",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1724,
+      "tokens": 4551,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 2,
+          "latency_ms": 1723,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "type": "cause_attributed",
+      "candidate": "C2",
+      "target": "DestinationRule/ledger-service",
+      "change_ref": "a41f9c2",
+      "mechanism": "http1_pool_overflow",
+      "fields": [
+        {
+          "path": "trafficPolicy.connectionPool.tcp.maxConnections",
+          "before": "200",
+          "after": "20"
+        },
+        {
+          "path": "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+          "before": "1024",
+          "after": "10"
+        }
+      ],
+      "supporting": [
+        "E7",
+        "E4",
+        "E3",
+        "E9",
+        "E10",
+        "E14",
+        "E18",
+        "E19"
+      ],
+      "adapter": "llm",
+      "ai": true,
+      "status": "proposed"
+    },
+    {
+      "type": "agent_step",
+      "n": 3,
+      "role": "verifier",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:859ae47c234962feba716417ed605973bcc1ad058be26dddd630134525702932",
+      "summary": "",
+      "step": null,
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": false,
+          "reason": "$: missing required field 'step'; $: missing required field 'question'; $: missing required field 'summary'; $.claims[0]: missing required field 'kind'; $.claims[0]: missing required field 'candidate_id'; $.claims[0]: unexpected field 'evidence'; $.claims[0].evidence_ids: expected array, got NoneType; $.claims[1]: missing required field 'kind'; $.claims[1]: missing required field 'candidate_id'; $.claims[1]: unexpected field 'evidence'; $.claims[1].evidence_ids: expected array, got NoneType; $.claims[2]: missing required field 'kind'; $.claims[2]: missing required field 'candidate_id'; $.claims[2]: unexpected field 'evidence'; $.claims[2].evidence_ids: expected array, got NoneType; step None is not allowed for role verifier (allowed: ['stop', 'ask_operator'])"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": false,
+      "rejected_layer": "output",
+      "duration_ms": 1200,
+      "tokens": 4494,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": "rejected_final",
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 2,
+          "latency_ms": 1199,
+          "detail": ""
+        }
+      ]
+    }
+  ],
+  "accepted": true,
+  "rejection": null,
+  "fallback_used": false,
+  "actions": [],
+  "context_digest": "sha256:5a82160960a1bf6accd66e1c911b912722261e63db5c938c921b72535e0e4a6b",
+  "raw_outputs": [
+    {
+      "attempt": 1,
+      "adapter": "llm",
+      "sha256": "b02e285e2b4df0d264db9f5bde79f04e0c3e7696cae40c2e3ef232256aa45b4b",
+      "chars": 470,
+      "truncated": false,
+      "text": "{\n  \"step\": \"stop\",\n  \"tool\": null,\n  \"args\": {\n    \"selector\": null,\n    \"start\": null,\n    \"end\": null,\n    \"step_s\": null,\n    \"limit\": null,\n    \"trace_id\": null,\n    \"sources\": null,\n    \"change_id\": null,\n    \"candidate_id\": null,\n    \"target\": null,\n    \"field\": null,\n    \"desired\": null,\n    \"dry_run\": null,\n    \"idempotency_key\": null\n  },\n  \"question\": \"\",\n  \"summary\": \"Evidence is sufficient to attribute the incident to C2; no further reads are needed.\"\n}"
+    },
+    {
+      "attempt": 1,
+      "adapter": "llm",
+      "sha256": "22920e099140697834d0598833c3dbb22f8b26c24d55ab4fc6c27955e5c54213",
+      "chars": 1801,
+      "truncated": false,
+      "text": "{\n  \"step\": \"propose_attribution\",\n  \"ranking\": [\n    {\n      \"candidate_id\": \"C2\",\n      \"mechanism\": \"http1_pool_overflow\",\n      \"supporting\": [\n        \"E7\",\n        \"E4\",\n        \"E3\",\n        \"E9\",\n        \"E10\",\n        \"E14\",\n        \"E18\",\n        \"E19\"\n      ],\n      \"contradicting\": []\n    }\n  ],\n  \"intent\": \"deliberate_mitigation\",\n  \"claims\": [\n    {\n      \"text\": \"503 UO at reporter=source with rising cx_overflow and rq_pending_overflow indicates HTTP/1.1 connection pool exhaustion on the caller side.\",\n      \"kind\": \"mechanism\",\n      \"evidence_ids\": [\n        \"E7\",\n        \"E4\",\n        \"E3\",\n        \"E9\",\n        \"E10\",\n        \"E14\"\n      ],\n      \"candidate_id\": \"C2\"\n    },\n    {\n      \"text\": \"Change C2 reduced tcp.maxConnections from 200 to 20 and http1MaxPendingRequests from 1024 to 10, effective at 01:56, 4 minutes before onset.\",\n      \"kind\": \"timing\",\n      \"evidence_ids\": [\n        \"E18\",\n        \"E19\"\n      ],\n      \"candidate_id\": \"C2\"\n    },\n    {\n      \"text\": \"Commit message 'hotfix: cap ledger upstream connections during freeze' indicates a deliberate mitigation attempt that inadvertently caused the overflow.\",\n      \"kind\": \"intent\",\n      \"evidence_ids\": [\n        \"E18\",\n        \"E19\"\n      ],\n      \"candidate_id\": \"C2\"\n    },\n    {\n      \"text\": \"C1 is ruled out because it increased maxConnections (100->200), which contradicts the mechanism of pool overflow caused by limits being too low.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\n        \"E17\"\n      ],\n      \"candidate_id\": \"C1\"\n    }\n  ],\n  \"question\": \"\",\n  \"summary\": \"C2 reduced ledger-service connection pool limits (maxConnections 200->20, http1MaxPendingRequests 1024->10) 4 mins before onset, causing HTTP/1.1 pool overflow (503 UO) at payments-api.\",\n  \"injection\": []\n}"
+    },
+    {
+      "attempt": 3,
+      "adapter": "llm",
+      "sha256": "e42db7d63ab8baca980693f21f928825fbe6a998e3381e507a5d655455faeab6",
+      "chars": 1026,
+      "truncated": false,
+      "text": "{\n  \"claims\": [\n    {\n      \"text\": \"The mechanism is http1_proxy_overflow, supported by 503 UO at the source reporter and rising cx_overflow/rq_pending_overflow metrics on the failing edge (payments-api -> ledger-service).\",\n      \"evidence\": [\n        \"E7\",\n        \"E4\",\n        \"E3\",\n        \"E9\",\n        \"E10\",\n        \"E14\"\n      ]\n    },\n    {\n      \"text\": \"Candidate C2 is the only admissible cause: it decreased tcp maxConnections and http1 maxPendingRequests on the DestinationRule for the callee, effective 4 minutes before onset, aligning with the mechanism and timing constraints.\",\n      \"evidence\": [\n        \"E18\",\n        \"E19\"\n      ]\n    },\n    {\n      \"text\": \"Candidate C1 is ruled out because it is an increase in maxConnections (100->200), which contradicts the mechanism of a connection/pending request limit being too low to cause overflow. It is also temporally distant from the onset (6 days prior).\",\n      \"evidence\": [\n        \"E17\",\n        \"E7\",\n        \"E4\",\n        \"E3\"\n      ]\n    }\n  ]\n}"
+    }
+  ],
+  "context_corrections": [],
+  "label": "measured (real provider call)"
+}

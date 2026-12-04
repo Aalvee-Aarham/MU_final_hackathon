@@ -1,0 +1,262 @@
+{
+  "command": "attribute",
+  "dataset": "corrected/C",
+  "adapter_requested": "rules",
+  "proposal": {
+    "candidates": [
+      {
+        "id": "C1",
+        "target": "EnvoyFilter/gateway-local-ratelimit",
+        "fields": [
+          {
+            "path": "token_bucket.tokens_per_fill",
+            "before": "150",
+            "after": "70"
+          }
+        ],
+        "change_ref": "e19b7d3",
+        "source": "git",
+        "effective_at": "2026-12-03T01:40:00+06:00",
+        "author": "nadia.islam@kolapata.example",
+        "merger": null,
+        "principal_kind": "human",
+        "mechanism": "local_rate_limit",
+        "fit": "weak",
+        "timing": "feasible",
+        "supporting": [
+          "E6",
+          "E7",
+          "E4",
+          "E5",
+          "E8"
+        ],
+        "contradicting": [],
+        "model_supporting": [
+          "E6",
+          "E7",
+          "E4",
+          "E5",
+          "E8"
+        ],
+        "model_rank": 1,
+        "model_mechanism": "local_rate_limit",
+        "change_evidence": [
+          "E8"
+        ],
+        "reasons": [
+          "EnvoyFilter/gateway-local-ratelimit changes a field that produces local_rate_limit; which workloads it binds to (route host / workload selector) is not in the evidence"
+        ],
+        "field_fits": [
+          {
+            "path": "token_bucket.tokens_per_fill",
+            "verdict": "fits",
+            "reason": "150->70 (decrease) produces local_rate_limit"
+          }
+        ]
+      }
+    ],
+    "claims": [
+      {
+        "text": "local_rate_limit on ? -> gateway-edge (reporter=destination): signature RL read from sampled records (no labelled error series in this source)",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E6",
+          "E7",
+          "E4",
+          "E5"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      },
+      {
+        "candidate_id": "C1",
+        "evidence_ids": [
+          "E6",
+          "E7",
+          "E4",
+          "E5",
+          "E8"
+        ],
+        "kind": "mechanism",
+        "text": "C1: EnvoyFilter/gateway-local-ratelimit changes a field that produces local_rate_limit; which workloads it binds to (route host / workload selector) is not in the evidence",
+        "source": "rules",
+        "vetoed": false
+      }
+    ],
+    "ruled_out": [],
+    "missing": [],
+    "question": "Confirm: can EnvoyFilter/gateway-local-ratelimit (e19b7d3) by nadia.islam@kolapata.example make gateway-edge fail as observed? The link is EnvoyFilter/gateway-local-ratelimit changes a field that produces local_rate_limit; which workloads it binds to (route host / workload selector) is not in the e",
+    "declined": false,
+    "intent": {
+      "value": "unclear",
+      "label": "not read by a model (rules fallback)",
+      "adapter": "rules"
+    },
+    "vetoes": [],
+    "findings": [
+      {
+        "mechanism": "local_rate_limit",
+        "caller": null,
+        "callers": [],
+        "callee": "gateway-edge",
+        "reporter": "destination",
+        "strength": "strong",
+        "supporting": [
+          "E6",
+          "E7",
+          "E4",
+          "E5"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "signature RL read from sampled records (no labelled error series in this source)"
+        ],
+        "onset": null,
+        "subset": null,
+        "pod": null,
+        "invalid": []
+      }
+    ],
+    "sources_searched": {
+      "git": "found (1)",
+      "gitops": "unavailable: not part of the Part I fixture format",
+      "k8s_audit": "unavailable: not part of the Part I fixture format",
+      "feature_flag": "unavailable: not part of the Part I fixture format"
+    },
+    "injection_flagged": [],
+    "corrections_applied": [],
+    "adapter": "rules",
+    "ai": false,
+    "model_disagreed": false,
+    "model_question": null,
+    "status": "proposed"
+  },
+  "trajectory": [
+    {
+      "n": 1,
+      "role": "attributor",
+      "adapter": "rules",
+      "ai": false,
+      "input_digest": "sha256:aaa441199fbbfe1f6fc7f27d92f8c35f7e7e7cad0634d0493d182c22e3c81204",
+      "summary": "[rules fallback - not an AI demonstration] top candidate C1 by mechanism score",
+      "step": "propose_attribution",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 0,
+      "tokens": 0,
+      "model": null,
+      "prompt_version": null,
+      "stop_reason": null
+    }
+  ],
+  "events": [
+    {
+      "type": "agent_step",
+      "n": 1,
+      "role": "attributor",
+      "adapter": "rules",
+      "ai": false,
+      "input_digest": "sha256:aaa441199fbbfe1f6fc7f27d92f8c35f7e7e7cad0634d0493d182c22e3c81204",
+      "summary": "[rules fallback - not an AI demonstration] top candidate C1 by mechanism score",
+      "step": "propose_attribution",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 0,
+      "tokens": 0,
+      "model": null,
+      "prompt_version": null,
+      "stop_reason": null
+    },
+    {
+      "type": "cause_attributed",
+      "candidate": "C1",
+      "target": "EnvoyFilter/gateway-local-ratelimit",
+      "change_ref": "e19b7d3",
+      "mechanism": "local_rate_limit",
+      "fields": [
+        {
+          "path": "token_bucket.tokens_per_fill",
+          "before": "150",
+          "after": "70"
+        }
+      ],
+      "supporting": [
+        "E6",
+        "E7",
+        "E4",
+        "E5",
+        "E8"
+      ],
+      "adapter": "rules",
+      "ai": false,
+      "status": "proposed"
+    }
+  ],
+  "accepted": true,
+  "rejection": null,
+  "fallback_used": false,
+  "actions": [],
+  "context_digest": "sha256:aaa441199fbbfe1f6fc7f27d92f8c35f7e7e7cad0634d0493d182c22e3c81204",
+  "raw_outputs": [
+    {
+      "attempt": 1,
+      "adapter": "rules",
+      "sha256": "d9d1bc3385d4a61689defcec3e75fe3ca5a1f5db8a4622ffb89cd052b285f178",
+      "chars": 882,
+      "truncated": false,
+      "text": "{\"args\": {\"candidate_id\": null, \"change_id\": null, \"desired\": null, \"dry_run\": null, \"end\": null, \"field\": null, \"idempotency_key\": null, \"limit\": null, \"selector\": null, \"sources\": null, \"start\": null, \"step_s\": null, \"target\": null, \"trace_id\": null}, \"claims\": [{\"candidate_id\": \"C1\", \"evidence_ids\": [\"E6\", \"E7\", \"E4\", \"E5\", \"E8\"], \"kind\": \"mechanism\", \"text\": \"C1: EnvoyFilter/gateway-local-ratelimit changes a field that produces local_rate_limit; which workloads it binds to (route host / workload selector) is not in the evidence\"}], \"injection\": [], \"intent\": \"unclear\", \"plan\": [], \"question\": \"\", \"ranking\": [{\"candidate_id\": \"C1\", \"contradicting\": [], \"mechanism\": \"local_rate_limit\", \"supporting\": [\"E6\", \"E7\", \"E4\", \"E5\", \"E8\"]}], \"step\": \"propose_attribution\", \"summary\": \"[rules fallback - not an AI demonstration] top candidate C1 by mechanism score\", \"tool\": null}"
+    }
+  ],
+  "label": "not an AI demonstration"
+}

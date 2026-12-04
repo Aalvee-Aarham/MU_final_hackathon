@@ -267,6 +267,12 @@ class MemoryStore:
             row = self.data["views"].get(incident_id)
             return copy.deepcopy(row) if row else None
 
+    def corrections(self) -> list[dict[str, Any]]:
+        """Active corrections, oldest first: the read the Postgres store offers (R14 reuse)."""
+        with self._lock:
+            rows = [copy.deepcopy(c) for c in self.data["corrections"] if c.get("active", True)]
+        return sorted(rows, key=lambda c: str(c.get("created_at") or ""))
+
     def events(self, stream_id: str) -> list[dict[str, Any]]:
         with self._lock:
             return [copy.deepcopy(e) for e in self.data["events"] if e["stream_id"] == stream_id]

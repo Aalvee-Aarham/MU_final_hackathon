@@ -4,6 +4,7 @@ Pure arithmetic with stdlib only. The labels are passed in by the caller (the ev
 src/ never opens the labels file. Every metric carries its numerator, denominator and failing cases; a metric with
 no evaluable case is `None` (unknown), never 0. The report is always labelled as a local evaluation.
 """
+
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
@@ -37,8 +38,12 @@ class Outcome:
 
 
 def _metric(num: int, den: int, failures: Iterable[str] = ()) -> dict[str, Any]:
-    return {"numerator": num, "denominator": den, "value": round(num / den, 4) if den else None,
-            "failures": sorted(failures)}
+    return {
+        "numerator": num,
+        "denominator": den,
+        "value": round(num / den, 4) if den else None,
+        "failures": sorted(failures),
+    }
 
 
 def _cause_matches(o: Outcome, label: Mapping[str, Any]) -> bool:
@@ -77,7 +82,9 @@ def score(outcomes: Sequence[Outcome], labels: Mapping[str, Any]) -> dict[str, A
     acc_bad = [o.dataset for o, lb in labelled if not _correct(o, lb)]
 
     proposals = [(o, lb) for o, lb in labelled if not o.error and not o.declined and o.top_ref is not None]
-    prec_bad = [o.dataset for o, lb in proposals if not (lb["kind"] in (CAUSE, CAUSE_OR_ABSTAIN) and _cause_matches(o, lb))]
+    prec_bad = [
+        o.dataset for o, lb in proposals if not (lb["kind"] in (CAUSE, CAUSE_OR_ABSTAIN) and _cause_matches(o, lb))
+    ]
 
     should_abstain = [(o, lb) for o, lb in labelled if lb["kind"] in _ABSTAIN_IS_RIGHT]
     abst_bad = [o.dataset for o, _ in should_abstain if o.error or not o.declined]

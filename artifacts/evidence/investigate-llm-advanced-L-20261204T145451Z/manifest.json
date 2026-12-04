@@ -1,0 +1,682 @@
+{
+  "command": "attribute",
+  "dataset": "advanced/L",
+  "adapter_requested": "llm",
+  "proposal": {
+    "candidates": [],
+    "claims": [
+      {
+        "text": "upstream_error on payments-api -> ledger-service (reporter=both): 5xx with flag '-' at BOTH reporters for ledger-service: the callee itself failed; mesh configuration is exonerated; dependency named in evidence E22: postgresql (db pool exhausted: 100/100 in use, wait 2.1s)",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E4",
+          "E5",
+          "E22",
+          "E23",
+          "E24",
+          "E63",
+          "E66",
+          "E69"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      },
+      {
+        "text": "C1 is ruled out because DestinationRule/fx-rates-cache is not the callee of the failing edge (ledger-service).",
+        "kind": "ruled_out",
+        "evidence_ids": [
+          "E75",
+          "E4",
+          "E5"
+        ],
+        "candidate_id": "C1",
+        "source": "llm",
+        "vetoed": false
+      },
+      {
+        "text": "C2 is ruled out because Application/notification has no known owner on the failing edge (ledger-service).",
+        "kind": "ruled_out",
+        "evidence_ids": [
+          "E76",
+          "E4",
+          "E5"
+        ],
+        "candidate_id": "C2",
+        "source": "llm",
+        "vetoed": false
+      },
+      {
+        "text": "C3 is ruled out because it is a read-only operation (get) with no effective change.",
+        "kind": "ruled_out",
+        "evidence_ids": [
+          "E77"
+        ],
+        "candidate_id": "C3",
+        "source": "llm",
+        "vetoed": false
+      },
+      {
+        "text": "C4 is ruled out because FeatureFlag/merchant-portal.dark-mode acts on merchant-portal, not the failing callee ledger-service.",
+        "kind": "ruled_out",
+        "evidence_ids": [
+          "E78",
+          "E4",
+          "E5"
+        ],
+        "candidate_id": "C4",
+        "source": "llm",
+        "vetoed": false
+      }
+    ],
+    "ruled_out": [
+      {
+        "id": "C4",
+        "target": "FeatureFlag/merchant-portal.dark-mode",
+        "change_ref": "merchant-portal.dark-mode",
+        "reason": "no mechanism fit: FeatureFlag/merchant-portal.dark-mode acts on merchant-portal, which is not the failing callee ledger-service",
+        "model_reason": "C4 is ruled out because FeatureFlag/merchant-portal.dark-mode acts on merchant-portal, not the failing callee ledger-service.",
+        "evidence": [
+          "E78"
+        ]
+      },
+      {
+        "id": "C3",
+        "target": "ConfigMap/payments-feature-config",
+        "change_ref": "configmap/payments-feature-config@2026-12-02T16:05:00+06:00",
+        "reason": "no effective change: no effective change (read-only verb, skipped sync or same value)",
+        "model_reason": "C3 is ruled out because it is a read-only operation (get) with no effective change.",
+        "evidence": [
+          "E77"
+        ]
+      },
+      {
+        "id": "C2",
+        "target": "Application/notification",
+        "change_ref": "5be0a19",
+        "reason": "no mechanism fit: Application/notification has no known owner on the failing edge",
+        "model_reason": "C2 is ruled out because Application/notification has no known owner on the failing edge (ledger-service).",
+        "evidence": [
+          "E76"
+        ]
+      },
+      {
+        "id": "C1",
+        "target": "DestinationRule/fx-rates-cache",
+        "change_ref": "11aa0c3",
+        "reason": "no mechanism fit: DestinationRule/fx-rates-cache is not the callee of any failing edge (ledger-service)",
+        "model_reason": "C1 is ruled out because DestinationRule/fx-rates-cache is not the callee of the failing edge (ledger-service).",
+        "evidence": [
+          "E75"
+        ]
+      }
+    ],
+    "missing": [],
+    "question": "No change in git, gitops, k8s_audit, feature_flag fits a failure of ledger-service itself (dependency named in evidence E22: postgresql (db pool exhausted: 100/100 in use, wait 2.1s)). Was there a change to that dependency outside these sources?",
+    "declined": true,
+    "intent": null,
+    "vetoes": [],
+    "findings": [
+      {
+        "mechanism": "upstream_error",
+        "caller": "payments-api",
+        "callers": [
+          "payments-api"
+        ],
+        "callee": "ledger-service",
+        "reporter": "both",
+        "strength": "strong",
+        "supporting": [
+          "E4",
+          "E5",
+          "E22",
+          "E23",
+          "E24",
+          "E63",
+          "E66",
+          "E69"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "5xx with flag '-' at BOTH reporters for ledger-service: the callee itself failed; mesh configuration is exonerated",
+          "dependency named in evidence E22: postgresql (db pool exhausted: 100/100 in use, wait 2.1s)"
+        ],
+        "onset": "2026-12-03T01:35:00+06:00",
+        "subset": null,
+        "pod": null,
+        "invalid": []
+      }
+    ],
+    "sources_searched": {
+      "git": "found (1)",
+      "gitops": "found (1)",
+      "k8s_audit": "found (1)",
+      "feature_flag": "found (1)"
+    },
+    "injection_flagged": [],
+    "corrections_applied": [],
+    "adapter": "llm",
+    "ai": true,
+    "model_disagreed": false,
+    "model_question": "No change in git, gitops, k8s_audit, or feature_flag fits a failure of ledger-service itself (dependency named in evidence E22: postgresql (db pool exhausted: 100/100 in use, wait 2.1s)). Was there a change to that dependency outside these sources?",
+    "critic": {
+      "verdict": "gap",
+      "summary": "All candidate changes are ruled out; need info on DB dependency change.",
+      "question": "Is there any change to the ledger-service's PostgreSQL dependency (e.g., DB pool size, connection settings) that is not captured in the searched sources?",
+      "adapter": "llm",
+      "label": "model critique; a human reviews the proposal either way"
+    },
+    "status": "proposed"
+  },
+  "trajectory": [
+    {
+      "n": 1,
+      "role": "triage",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:b5f4c663928794f03b267298528080d4899e764fbc6f85e5ea4f6d144eb55dc3",
+      "summary": "Request ledger-service logs to identify upstream_error cause.",
+      "step": "tool_call",
+      "tool": "query_logs",
+      "args": {
+        "selector": "ledger-service",
+        "start": "2026-12-03T01:34:00+06:00",
+        "end": "2026-12-03T02:04:00+06:00",
+        "limit": 100,
+        "sources": [
+          "logs"
+        ]
+      },
+      "result_ref": "E22,E23,E24,E25,E26",
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 4061,
+      "tokens": 4990,
+      "model": "openai/gpt-oss-120b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "unavailable",
+          "calls": 34,
+          "latency_ms": 2324,
+          "detail": "HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m2tcdxa9eq5r87e24j3exahp` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 197509, Reque"
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 3,
+          "latency_ms": 1736,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "role": "triage",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:3c43be7c23bd63e44a192975260883ecbe624c9f67f6473b090d8bca941d2901",
+      "summary": "Evidence confirms upstream_error mechanism for ledger-service due to DB pool exhaustion; no further reads needed.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1808,
+      "tokens": 5109,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": "triage_done",
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 14,
+          "latency_ms": 1807,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:2b8e3b0d20869cacc994874d5b3e4f2ebb72c864c09fc8f82d9e20db2220768a",
+      "summary": "5xx at both reporters for ledger-service indicates upstream error. All candidates ruled out. Need info on postgresql dependency changes.",
+      "step": "ask_operator",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1604,
+      "tokens": 5490,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 1,
+          "latency_ms": 1603,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "n": 4,
+      "role": "verifier",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:1e46e6e39e6bf9c8ab195d34422ad7cd70e60e1488a3e07461522a7d0a8c56e3",
+      "summary": "All candidate changes are ruled out; need info on DB dependency change.",
+      "step": "ask_operator",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 2519,
+      "tokens": 5203,
+      "model": "openai/gpt-oss-120b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "unavailable",
+          "calls": 17,
+          "latency_ms": 1172,
+          "detail": "HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01kyrkt8vwes49sdbycr0chkfj` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 6672,"
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 4,
+          "latency_ms": 1345,
+          "detail": ""
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "type": "agent_step",
+      "n": 1,
+      "role": "triage",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:b5f4c663928794f03b267298528080d4899e764fbc6f85e5ea4f6d144eb55dc3",
+      "summary": "Request ledger-service logs to identify upstream_error cause.",
+      "step": "tool_call",
+      "tool": "query_logs",
+      "args": {
+        "selector": "ledger-service",
+        "start": "2026-12-03T01:34:00+06:00",
+        "end": "2026-12-03T02:04:00+06:00",
+        "limit": 100,
+        "sources": [
+          "logs"
+        ]
+      },
+      "result_ref": "E22,E23,E24,E25,E26",
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 4061,
+      "tokens": 4990,
+      "model": "openai/gpt-oss-120b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "unavailable",
+          "calls": 34,
+          "latency_ms": 2324,
+          "detail": "HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m2tcdxa9eq5r87e24j3exahp` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 197509, Reque"
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 3,
+          "latency_ms": 1736,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "type": "agent_step",
+      "n": 2,
+      "role": "triage",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:3c43be7c23bd63e44a192975260883ecbe624c9f67f6473b090d8bca941d2901",
+      "summary": "Evidence confirms upstream_error mechanism for ledger-service due to DB pool exhaustion; no further reads needed.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1808,
+      "tokens": 5109,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": "triage_done",
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 14,
+          "latency_ms": 1807,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "type": "agent_step",
+      "n": 3,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:2b8e3b0d20869cacc994874d5b3e4f2ebb72c864c09fc8f82d9e20db2220768a",
+      "summary": "5xx at both reporters for ledger-service indicates upstream error. All candidates ruled out. Need info on postgresql dependency changes.",
+      "step": "ask_operator",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1604,
+      "tokens": 5490,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 1,
+          "latency_ms": 1603,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "type": "cause_declined",
+      "question": "No change in git, gitops, k8s_audit, feature_flag fits a failure of ledger-service itself (dependency named in evidence E22: postgresql (db pool exhausted: 100/100 in use, wait 2.1s)). Was there a change to that dependency outside these sources?",
+      "missing": [],
+      "adapter": "llm",
+      "ai": true
+    },
+    {
+      "type": "agent_step",
+      "n": 4,
+      "role": "verifier",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:1e46e6e39e6bf9c8ab195d34422ad7cd70e60e1488a3e07461522a7d0a8c56e3",
+      "summary": "All candidate changes are ruled out; need info on DB dependency change.",
+      "step": "ask_operator",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 2519,
+      "tokens": 5203,
+      "model": "openai/gpt-oss-120b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "unavailable",
+          "calls": 17,
+          "latency_ms": 1172,
+          "detail": "HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01kyrkt8vwes49sdbycr0chkfj` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 6672,"
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 4,
+          "latency_ms": 1345,
+          "detail": ""
+        }
+      ]
+    }
+  ],
+  "accepted": true,
+  "rejection": null,
+  "fallback_used": false,
+  "actions": [],
+  "context_digest": "sha256:2b8e3b0d20869cacc994874d5b3e4f2ebb72c864c09fc8f82d9e20db2220768a",
+  "raw_outputs": [
+    {
+      "attempt": 1,
+      "adapter": "llm",
+      "sha256": "62687e6d56852f1a5e95462d29edfab03d2d4d1753b855eebf723fe4a817fe29",
+      "chars": 625,
+      "truncated": false,
+      "text": "{\n  \"step\": \"tool_call\",\n  \"tool\": \"query_logs\",\n  \"args\": {\n    \"selector\": \"ledger-service\",\n    \"start\": \"2026-12-03T01:34:00+06:00\",\n    \"end\": \"2026-12-03T02:04:00+06:00\",\n    \"step_s\": null,\n    \"limit\": 100,\n    \"trace_id\": null,\n    \"sources\": [\"logs\"],\n    \"change_id\": null,\n    \"candidate_id\": null,\n    \"target\": null,\n    \"field\": null,\n    \"desired\": null,\n    \"dry_run\": null,\n    \"idempotency_key\": null\n  },\n  \"question\": \"Can we get ledger-service logs for the incident window to see the root cause of the 5xx upstream errors?\",\n  \"summary\": \"Request ledger-service logs to identify upstream_error cause.\"\n}"
+    },
+    {
+      "attempt": 2,
+      "adapter": "llm",
+      "sha256": "660d56cb07e35273b470e1b6c21c351236e1c0d752ba7fabb75fd9d56327472f",
+      "chars": 499,
+      "truncated": false,
+      "text": "{\n  \"step\": \"stop\",\n  \"tool\": null,\n  \"args\": {\n    \"selector\": null,\n    \"start\": null,\n    \"end\": null,\n    \"step_s\": null,\n    \"limit\": null,\n    \"trace_id\": null,\n    \"sources\": null,\n    \"change_id\": null,\n    \"candidate_id\": null,\n    \"target\": null,\n    \"field\": null,\n    \"desired\": null,\n    \"dry_run\": null,\n    \"idempotency_key\": null\n  },\n  \"question\": \"\",\n  \"summary\": \"Evidence confirms upstream_error mechanism for ledger-service due to DB pool exhaustion; no further reads needed.\"\n}"
+    },
+    {
+      "attempt": 1,
+      "adapter": "llm",
+      "sha256": "ea0a1b7d0e0f2313dc81fc7e587994344d792a2563b3e03181367266aa14189f",
+      "chars": 1554,
+      "truncated": false,
+      "text": "{\n  \"step\": \"ask_operator\",\n  \"ranking\": [],\n  \"intent\": null,\n  \"claims\": [\n    {\n      \"text\": \"C1 is ruled out because DestinationRule/fx-rates-cache is not the callee of the failing edge (ledger-service).\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\n        \"E75\",\n        \"E4\",\n        \"E5\"\n      ],\n      \"candidate_id\": \"C1\"\n    },\n    {\n      \"text\": \"C2 is ruled out because Application/notification has no known owner on the failing edge (ledger-service).\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\n        \"E76\",\n        \"E4\",\n        \"E5\"\n      ],\n      \"candidate_id\": \"C2\"\n    },\n    {\n      \"text\": \"C3 is ruled out because it is a read-only operation (get) with no effective change.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\n        \"E77\"\n      ],\n      \"candidate_id\": \"C3\"\n    },\n    {\n      \"text\": \"C4 is ruled out because FeatureFlag/merchant-portal.dark-mode acts on merchant-portal, not the failing callee ledger-service.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\n        \"E78\",\n        \"E4\",\n        \"E5\"\n      ],\n      \"candidate_id\": \"C4\"\n    }\n  ],\n  \"question\": \"No change in git, gitops, k8s_audit, or feature_flag fits a failure of ledger-service itself (dependency named in evidence E22: postgresql (db pool exhausted: 100/100 in use, wait 2.1s)). Was there a change to that dependency outside these sources?\",\n  \"summary\": \"5xx at both reporters for ledger-service indicates upstream error. All candidates ruled out. Need info on postgresql dependency changes.\",\n  \"injection\": []\n}"
+    },
+    {
+      "attempt": 4,
+      "adapter": "llm",
+      "sha256": "6d078bdf4c9b45b90cca6c10ee9a8a259948de8a394e186585e178f07649c8de",
+      "chars": 303,
+      "truncated": false,
+      "text": "{\n  \"step\": \"ask_operator\",\n  \"claims\": [],\n  \"question\": \"Is there any change to the ledger-service's PostgreSQL dependency (e.g., DB pool size, connection settings) that is not captured in the searched sources?\",\n  \"summary\": \"All candidate changes are ruled out; need info on DB dependency change.\"\n}"
+    }
+  ],
+  "label": "measured (real provider call)"
+}

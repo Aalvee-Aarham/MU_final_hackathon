@@ -1,0 +1,29 @@
+{
+ "json_schema": {
+  "json_validate_failed": 7,
+  "ok_guard_pass": 9,
+  "429_skipped": 6
+ },
+ "json_object": {
+  "ok_guard_reject_output": 15,
+  "429_skipped": 11,
+  "json_validate_failed": 1
+ }
+}
+-- json_schema
+   corrected/E: JVF Generated JSON does not match the expected schema. Please adjust your prompt. See 'failed_generation GEN {}
+   advanced/K: JVF Failed to generate JSON. Please adjust your prompt. See 'failed_generation' for more details. GEN {step"}}
+   advanced/M: JVF Failed to generate JSON. Please adjust your prompt. See 'failed_generation' for more details. GEN {step"}}
+   variant/http2: JVF Failed to generate JSON. Please adjust your prompt. See 'failed_generation' for more details. GEN {" 특가
+   corrected/A: JVF Failed to generate JSON. Please adjust your prompt. See 'failed_generation' for more details. GEN {step proposal placeholder
+   corrected/A: JVF Failed to generate JSON. Please adjust your prompt. See 'failed_generation' for more details. GEN {step"}}
+   advanced/L: JVF Generated JSON does not match the expected schema. Please adjust your prompt. See 'failed_generation GEN {}
+-- json_object
+   corrected/E: $: missing required field 'intent'
+   advanced/J: $: missing required field 'ranking'; $: missing required field 'intent'; $: missing required field 'claims'; $: missing required field 'summary'; $: missing req
+   advanced/K: $: missing required field 'intent'; $: missing required field 'question'; $.ranking[0]: unexpected field 'intent'; $.claims[0]: missing required field 'text'; $
+   advanced/M: $: missing required field 'intent'; $: missing required field 'question'; $.ranking[0]: unexpected field 'intent'; $.claims[0]: missing required field 'text'; $
+   variant/http2: $: missing required field 'intent'; $: missing required field 'question'; $.ranking[0]: unexpected field 'intent'; $.claims[0]: missing required field 'text'; $
+   variant/gitops-sync-window: $: missing required field 'intent'; $: missing required field 'question'; $.ranking[0]: unexpected field 'intent'; $.claims[0]: missing required field 'text'; $
+   corrected/A: $: missing required field 'intent'; $: missing required field 'question'; $.ranking[0]: unexpected field 'intent'; $.claims[0]: missing required field 'text'; $
+   advanced/L: $: missing required field 'intent'; $.claims[0]: missing required field 'text'; $.claims[0]: unexpected field 'reason'; $.claims[1]: missing required field 'tex

@@ -54,5 +54,7 @@ EXTENDED = (
     "run_started",  # POST /runs accepted; request rows stored for recompute
     # stream 3B additions
     "pr_reviewed",  # a platform human approved or rejected the exact diff digest of a remediation PR (R11)
+    # stream 2 additions (issue #5, announced in CHANGELOG-issue5.md)
+    "provider_fallback",  # the primary model failed (e.g. json_validate_failed) and a later provider in the chain answered
 )
 ALL = frozenset(OFFICIAL + EXTENDED)

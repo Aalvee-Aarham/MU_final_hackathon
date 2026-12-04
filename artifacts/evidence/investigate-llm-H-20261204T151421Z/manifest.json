@@ -1,0 +1,498 @@
+{
+  "command": "attribute",
+  "dataset": "H",
+  "adapter_requested": "llm",
+  "proposal": {
+    "candidates": [],
+    "claims": [
+      {
+        "text": "config_rejected on ? -> ledger-service (reporter=destination): ledger-service rejects its configuration: maxConnections=0 (E7); 0 replicas of ledger-service ready",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E7",
+          "E4"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      },
+      {
+        "text": "outlier_full_ejection on payments-api -> ledger-service (reporter=source): signature UH read from sampled records (no labelled error series in this source); outlier ejections active 8 of 8 hosts",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E8",
+          "E3"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      }
+    ],
+    "ruled_out": [
+      {
+        "id": "C1",
+        "target": "DestinationRule/ledger-service",
+        "change_ref": "b7a6c90",
+        "reason": "no mechanism fit: rollback hazard: the previous value 0 of trafficPolicy.connectionPool.tcp.maxConnections is the value ledger-service rejects (E7); rolling back this change would restore the crash. The running value 0 differs from this revision's 20: the live object does not match it",
+        "model_reason": null,
+        "evidence": [
+          "E10"
+        ]
+      }
+    ],
+    "missing": [
+      "metrics: 5-minute window totals only; no baseline before the window (onset <= window start)"
+    ],
+    "question": "ledger-service rejects its configuration (maxConnections=0; 0 replicas of ledger-service ready). No change in git, gitops, k8s_audit, feature_flag sets maxConnections=0, and rolling back the change that moved it away from that value would restore the crash. Which actor or controller applied maxConnections=0 to the live object? Escalate: no automated rollback is safe.",
+    "declined": true,
+    "intent": null,
+    "vetoes": [],
+    "findings": [
+      {
+        "mechanism": "config_rejected",
+        "caller": null,
+        "callers": [],
+        "callee": "ledger-service",
+        "reporter": "destination",
+        "strength": "strong",
+        "supporting": [
+          "E7",
+          "E4"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "ledger-service rejects its configuration: maxConnections=0 (E7)",
+          "0 replicas of ledger-service ready"
+        ],
+        "onset": null,
+        "subset": null,
+        "pod": null,
+        "invalid": [
+          "maxConnections=0"
+        ]
+      },
+      {
+        "mechanism": "outlier_full_ejection",
+        "caller": "payments-api",
+        "callers": [
+          "payments-api"
+        ],
+        "callee": "ledger-service",
+        "reporter": "source",
+        "strength": "strong",
+        "supporting": [
+          "E8",
+          "E3"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "signature UH read from sampled records (no labelled error series in this source)",
+          "outlier ejections active 8 of 8 hosts"
+        ],
+        "onset": null,
+        "subset": null,
+        "pod": null,
+        "invalid": []
+      }
+    ],
+    "sources_searched": {
+      "git": "found (1)",
+      "gitops": "unavailable: not part of the Part I fixture format",
+      "k8s_audit": "unavailable: not part of the Part I fixture format",
+      "feature_flag": "unavailable: not part of the Part I fixture format"
+    },
+    "injection_flagged": [],
+    "corrections_applied": [],
+    "adapter": "llm",
+    "ai": true,
+    "model_disagreed": false,
+    "model_question": "Which actor or controller set maxConnections=0 on the live ledger-service object, causing the config rejection?",
+    "critic": null,
+    "status": "proposed"
+  },
+  "trajectory": [
+    {
+      "n": 1,
+      "role": "triage",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:5fd678d32b44aff2b23aa4fb160d15ed6f18372257fc55883446d32f1ecbd97d",
+      "summary": "Evidence is sufficient: ledger-service rejects maxConnections=0 (E7) causing 0 replicas (E4) and UH ejections (E3, E8); C1 is a rollback hazard.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1718,
+      "tokens": 3368,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": "triage_done",
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 16,
+          "latency_ms": 1717,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:9447571640064e2ff99655fe72191173bccc5908a989a4273571a1e9b5814d86",
+      "summary": "Unable to attribute cause; need operator to identify source of maxConnections=0.",
+      "step": "ask_operator",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 3063,
+      "tokens": 3766,
+      "model": "openai/gpt-oss-120b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "unavailable",
+          "calls": 34,
+          "latency_ms": 2172,
+          "detail": "HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m2tmj964e0h83f77h3y9ac9t` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199108, Reque"
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 1,
+          "latency_ms": 889,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "role": "verifier",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:e47d4ca0f6e3f288caf3c2a754e815612fc212f6720aca046257233efda195bf",
+      "summary": "",
+      "step": null,
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": false,
+          "reason": "$.claims[0]: missing required field 'kind'; $.claims[0]: unexpected field 'evidence'; $.claims[0]: unexpected field 'type'; $.claims[0].evidence_ids: expected array, got NoneType"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": false,
+      "rejected_layer": "output",
+      "duration_ms": 1078,
+      "tokens": 3404,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": "rejected_final",
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 5,
+          "latency_ms": 1077,
+          "detail": ""
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "type": "agent_step",
+      "n": 1,
+      "role": "triage",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:5fd678d32b44aff2b23aa4fb160d15ed6f18372257fc55883446d32f1ecbd97d",
+      "summary": "Evidence is sufficient: ledger-service rejects maxConnections=0 (E7) causing 0 replicas (E4) and UH ejections (E3, E8); C1 is a rollback hazard.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1718,
+      "tokens": 3368,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": "triage_done",
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 16,
+          "latency_ms": 1717,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "type": "guard_rejected",
+      "layer": "output",
+      "reason": "$.claims[0]: missing required field 'kind'; $.claims[0]: unexpected field 'evidence'; $.claims[0]: unexpected field 'type'; $.claims[0].evidence_ids: expected array, got NoneType",
+      "adapter": "llm",
+      "role": "verifier"
+    },
+    {
+      "type": "provider_fallback",
+      "from": "qwen/qwen3.8-27b",
+      "to": "openai/gpt-oss-120b",
+      "reason": "unavailable",
+      "attempts": 2
+    },
+    {
+      "type": "agent_step",
+      "n": 2,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:9447571640064e2ff99655fe72191173bccc5908a989a4273571a1e9b5814d86",
+      "summary": "Unable to attribute cause; need operator to identify source of maxConnections=0.",
+      "step": "ask_operator",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 3063,
+      "tokens": 3766,
+      "model": "openai/gpt-oss-120b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "unavailable",
+          "calls": 34,
+          "latency_ms": 2172,
+          "detail": "HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m2tmj964e0h83f77h3y9ac9t` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199108, Reque"
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 1,
+          "latency_ms": 889,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "type": "cause_declined",
+      "question": "ledger-service rejects its configuration (maxConnections=0; 0 replicas of ledger-service ready). No change in git, gitops, k8s_audit, feature_flag sets maxConnections=0, and rolling back the change that moved it away from that value would restore the crash. Which actor or controller applied maxConnections=0 to the live object? Escalate: no automated rollback is safe.",
+      "missing": [
+        "metrics: 5-minute window totals only; no baseline before the window (onset <= window start)"
+      ],
+      "adapter": "llm",
+      "ai": true
+    },
+    {
+      "type": "agent_step",
+      "n": 3,
+      "role": "verifier",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:e47d4ca0f6e3f288caf3c2a754e815612fc212f6720aca046257233efda195bf",
+      "summary": "",
+      "step": null,
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": false,
+          "reason": "$.claims[0]: missing required field 'kind'; $.claims[0]: unexpected field 'evidence'; $.claims[0]: unexpected field 'type'; $.claims[0].evidence_ids: expected array, got NoneType"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": false,
+      "rejected_layer": "output",
+      "duration_ms": 1078,
+      "tokens": 3404,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": "rejected_final",
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 5,
+          "latency_ms": 1077,
+          "detail": ""
+        }
+      ]
+    }
+  ],
+  "accepted": true,
+  "rejection": null,
+  "fallback_used": false,
+  "actions": [],
+  "context_digest": "sha256:9447571640064e2ff99655fe72191173bccc5908a989a4273571a1e9b5814d86",
+  "raw_outputs": [
+    {
+      "attempt": 1,
+      "adapter": "llm",
+      "sha256": "82a11d5fbf469ab1e070d832db1852ebe5b13b5ba4ce61d1d1dcf1abf383a529",
+      "chars": 530,
+      "truncated": false,
+      "text": "{\n  \"step\": \"stop\",\n  \"tool\": null,\n  \"args\": {\n    \"selector\": null,\n    \"start\": null,\n    \"end\": null,\n    \"step_s\": null,\n    \"limit\": null,\n    \"trace_id\": null,\n    \"sources\": null,\n    \"change_id\": null,\n    \"candidate_id\": null,\n    \"target\": null,\n    \"field\": null,\n    \"desired\": null,\n    \"dry_run\": null,\n    \"idempotency_key\": null\n  },\n  \"question\": \"\",\n  \"summary\": \"Evidence is sufficient: ledger-service rejects maxConnections=0 (E7) causing 0 replicas (E4) and UH ejections (E3, E8); C1 is a rollback hazard.\"\n}"
+    },
+    {
+      "attempt": 1,
+      "adapter": "llm",
+      "sha256": "ad6315ff3bbe6fdc9337206ada56537b9e44b165acac7614a5aa670fabb7a697",
+      "chars": 324,
+      "truncated": false,
+      "text": "{\n  \"step\": \"ask_operator\",\n  \"ranking\": [],\n  \"intent\": null,\n  \"claims\": [],\n  \"question\": \"Which actor or controller set maxConnections=0 on the live ledger-service object, causing the config rejection?\",\n  \"summary\": \"Unable to attribute cause; need operator to identify source of maxConnections=0.\",\n  \"injection\": []\n}"
+    },
+    {
+      "attempt": 3,
+      "adapter": "llm",
+      "sha256": "83d96e096da80416ba43e505e3e5499974d6975eee88f998d7ab552b6eb9db2a",
+      "chars": 829,
+      "truncated": false,
+      "text": "{\n  \"question\": \"The live ledger-service object has maxConnections=0, causing a crash loop (E7, E4). The only git change (E10) sets it to 20. No other source (gitops, audit, flags) is available. Which actor or controller applied maxConnections=0 to the live object?\",\n  \"summary\": \"Attribution is blocked: the live config (0) contradicts the only known change (20). The cause is an untracked mutation. No automated rollback is possible.\",\n  \"step\": \"ask_operator\",\n  \"claims\": [\n    {\n      \"text\": \"The live object has maxConnections=0, which is the value ledger-service rejects (E7). The only git change (E10) set it to 20. The live state does not match the git state, indicating an untracked mutation.\",\n      \"evidence\": [\n        \"E7\",\n        \"E10\"\n      ],\n      \"candidate_id\": \"C1\",\n      \"type\": \"mechanism\"\n    }\n  ]\n}"
+    }
+  ],
+  "context_corrections": [],
+  "label": "measured (real provider call)"
+}
