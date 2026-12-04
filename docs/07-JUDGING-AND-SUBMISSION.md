@@ -15,7 +15,7 @@ Q&A prepare: why edge not caller? why 0.7× vs 7×? why both windows? reset/gap 
 Final checklist: clean setup tested; all requirements/scenarios evidence or limitations; real LLM demonstrated; real Collector and all three backends; active LB test; restart persistence; five ADRs and C4 diagrams; tests and results; README; source attribution; team can explain; final commit hash; form submitted before deadline; no post-freeze changes.
 
 ### Final checklist status (issue #6, gate commit `3010483`, 2026-12-04 UTC; details in `PROGRESS.md`)
-- [x] Clean setup tested: Linux fresh clone (`artifacts/evidence/clean-setup/`). **Limitation:** Windows Git Bash run pending a teammate.
+- [x] Clean setup tested: Linux fresh clone (`artifacts/evidence/clean-setup/`) and Windows Git Bash fresh clone (`artifacts/evidence/clean-setup-windows/`: demo-up 27 s, 508 tests pass, corrected/A resolved through the UI).
 - [x] Requirement/scenario evidence or limitations: `PROGRESS.md` (17/17 VERIFIED after issue #5; scenarios TESTED with gaps listed).
 - [x] Real LLM demonstrated: `cli llm-smoke --adapter llm`, provider chain in README. Re-run it at the demo station.
 - [x] Real Collector and all three backends: `tests/contract` 6/6 live; `artifacts/evidence/tempo-aging/` (6/6 at T+30/T+35 min).

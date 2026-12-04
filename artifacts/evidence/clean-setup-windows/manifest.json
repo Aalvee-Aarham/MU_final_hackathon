@@ -1,0 +1,16 @@
+{
+  "drill": "clean-setup",
+  "label": "measured",
+  "platform": "Windows 11 Pro, Git Bash, Python 3.14 via uv, Node 26, PostgreSQL user cluster (scripts/pg-local.sh)",
+  "commit": "5239d4e",
+  "at_utc": "2026-12-05",
+  "steps": [
+    {"cmd": "git clone --branch issue-4-operator-ui <repo> <scratch>", "seconds": 6},
+    {"cmd": "cp .env.example .env (filled with the team's own keys); tools/bin from infra/BINARIES.md", "note": "both gitignored"},
+    {"cmd": "(cd backend && uv sync) && npm --prefix frontend install", "seconds": 8},
+    {"cmd": "bash scripts/demo-up.sh", "seconds": 27, "result": "LB alternates api-1/api-2 on /readyz; UI http://localhost:5173 -> 200"},
+    {"cmd": "DATABASE_URL=.../ops_test uv run pytest -q", "result": "508 passed, 0 failed, 7 skipped"},
+    {"cmd": "npx tsc --noEmit", "result": "clean"},
+    {"cmd": "node tools/ui-walkthrough/walkthrough.cjs corrected/A (checked-in policy, real LLM)", "result": "RESOLVED through the UI"}
+  ]
+}

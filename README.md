@@ -104,8 +104,8 @@ cd ../frontend && npx tsc --noEmit && npm run build
 - Error-budget values that cannot be computed from the data are shown as unknown (`null`), never as zero.
 - After a restart, Tempo's ingester needs about 2–3 minutes to rejoin its ring. Until then `tests/contract` skips
   with "tempo not ready"; `load-dataset.sh` waits for it.
-- Clean setup was verified from a fresh clone on Linux (`artifacts/evidence/clean-setup/`). A fresh-clone run on
-  Windows Git Bash is still pending a teammate.
+- Clean setup was verified from a fresh clone on Linux (`artifacts/evidence/clean-setup/`) and on Windows Git Bash
+  (`artifacts/evidence/clean-setup-windows/`).
 
 ## Quick start for the team leader
 
