@@ -1,8 +1,8 @@
 {
   "drill": "kill_api2",
-  "utc": "2026-12-04T14:29:05.804971+00:00",
-  "bst": "2026-12-04T20:29:05.804971+06:00",
-  "code_sha": "9205146e69b608356a66df12cc114089cabfddfe",
+  "utc": "2026-12-04T14:51:08.510706+00:00",
+  "bst": "2026-12-04T20:51:08.510706+06:00",
+  "code_sha": "3010483d237c1ac7452a202e5aeebf1173f709ea",
   "fixture": null,
   "fixture_sha256": null,
   "seed": 7,
@@ -22,7 +22,7 @@
   },
   "observed": {
     "only_api1_after_removal": true,
-    "removal_s": 0.99
+    "removal_s": 1.8
   },
   "command": "uv run pytest tests/chaos -q -p no:cacheprovider",
   "pytest_outcome": "passed",

@@ -1,6 +1,6 @@
-# Progress ledger — initial state
+# Progress ledger
 
-All statuses are NOT STARTED. This pack contains plans only. Integrator updates after real tests and commits. Status options NOT STARTED / IN PROGRESS / IMPLEMENTED (not tested) / VERIFIED / BLOCKED. No mark VERIFIED without evidence path, command result and commit. Use UTC timestamps and actual freeze time.
+Re-marked 2026-12-04 (issue #6) from real runs at commit `3010483`; earlier table states are in git history and the integration log below is kept. Integrator updates after real tests and commits. Status options NOT STARTED / IN PROGRESS / IMPLEMENTED (not tested) / VERIFIED / BLOCKED. No mark VERIFIED without evidence path, command result and commit. Use UTC timestamps and actual freeze time.
 
 - **Official reference commit:** `c8f9c46805394ed1278f87fee2586e53a6a3b2ad` (tree `7d54015…`). Organizer `check_fixtures.py` and `check_cases.py` printed OK on 2026-12-04 (Python 3.14.6). This validates their fixtures, not our app.
 - **Rulebook confirmed (AI-assisted development allowed?):** TBD.
@@ -8,72 +8,74 @@ All statuses are NOT STARTED. This pack contains plans only. Integrator updates 
 - **Host path (A Docker / B native):** B native on the Linux build host (Stream 3B, `scripts/*.sh` twins of the §14.5 `.ps1`; see `infra/BINARIES.md`). Team-wide choice still TBD.
 - **Environment (dev laptop):** i5-1145G7, 15.8 GB, Iris Xe, Win 11 Pro, Python 3.14.6 via uv/py, Node 26.3, PostgreSQL 17.7 (stopped); no WSL, no Docker, no Ollama.
 - **LLM provider/model:** Groq `qwen/qwen3.8-27b` (strict json_schema, reasoning off) → Groq `openai/gpt-oss-120b` → Gemini `gemini-3.5-flash`, each with a rotating key pool from `.env`; labelled rules fallback. Team confirmation still pending.
-- **Status table below:** rows R4–R6, R11–R13, R17 come from Stream 3's own log. The 2026-12-04 integration entry at the end supersedes the "NOT STARTED" rows for R1–R3, R7–R10, R14–R16 and the scenarios; the integrator should re-mark them after review.
+- **Status table below:** re-marked in issue #6 from one gate run at `3010483` on the Linux host (PostgreSQL 18 user cluster, native stack, scenario I loaded): `artifacts/evidence/issue6-gates/gates.txt`. VERIFIED = named tests pass in that run, with the evidence path given. Independent review still recommended.
 - **Plan of record:** `plan.md`; stream plans in `docs/plans/`. Audit: `docs/AUDIT.md`.
 
-| Req | Owner | Status | Commit | Test/evidence | Blocker |
+| Req | Owner | Status | Commit | Test/evidence | Blocker / limitation |
 |---|---|---|---|---|---|
-| R1 | A | NOT STARTED | — | — | — |
-| R2 | B/C | NOT STARTED | — | — | — |
-| R3 | A | NOT STARTED | — | — | — |
-| R4 | C | IMPLEMENTED (not tested against PostgreSQL) | branch `stream-3-durable-ops` | backend/tests/unit/test_commands.py, test_guards.py, tests/api/test_incidents_api.py, tests/replay/test_rebuild.py | Live executor/worker is Stream 3B |
-| R5 | C | IMPLEMENTED (not tested against PostgreSQL) | branch `stream-3-durable-ops` | tests/unit/test_commands.py, tests/replay/test_rebuild.py; tests/integration/test_postgres_store.py SKIPPED | No PostgreSQL in dev env; worker/LB/failover are Stream 3B |
-| R6 | C/D | IMPLEMENTED (backend; UI is D) | branch `stream-3-durable-ops` | backend/tests/integration/test_worker.py (verify → human close) | Closure UI is Stream 1 |
-| R7 | B | NOT STARTED | — | — | — |
-| R8 | A | NOT STARTED | — | — | — |
-| R9 | B | NOT STARTED | — | — | — |
-| R10 | B | NOT STARTED | — | — | — |
-| R11 | C | IMPLEMENTED (local git repo; CI and controller sync simulated) | branch `stream-3-durable-ops` | backend/tests/integration/test_saga.py, tests/api/test_platform_api.py | No hosted git forge; simulated controller (ADR 004) |
-| R12 | C/A | IMPLEMENTED (simulated plant, D16 labelled) | branch `stream-3-durable-ops` | backend/tests/unit/test_verification.py, tests/integration/test_worker.py, test_plant.py | Live telemetry windows need the stack |
-| R13 | C/B | IMPLEMENTED (spans in memory; export not exercised) | branch `stream-3-durable-ops` | backend/tests/integration/test_alerts.py, tests/api/test_platform_api.py | Collector not installed: tests/chaos/test_stack.py::test_collector_outage BLOCKED |
-| R14 | B | NOT STARTED | — | — | — |
-| R15 | B | NOT STARTED | — | — | — |
-| R16 | B/C | NOT STARTED | — | — | — |
-| R17 | C | IMPLEMENTED (in-process drills pass; LB drill BLOCKED) | branch `stream-3-durable-ops` | backend/tests/chaos/test_drills.py, artifacts/evidence/chaos-*/manifest.json | No PostgreSQL/Traefik on host: test_kill_api2 BLOCKED |
+| R1 | A | VERIFIED | 3010483 | backend/tests/unit/test_slo.py (corrected A–E indicator, exclusions, two-window burn); `artifacts/evidence/issue6-gates/gates.txt` | — |
+| R2 | B/C | VERIFIED | 3010483 | tests/acceptance/test_attribution.py, test_mechanisms_fixtures.py, test_reseed_verdict.py (renamed IDs, shifted time) | — |
+| R3 | A | VERIFIED | 3010483 | tests/unit/test_blast_severity.py | — |
+| R4 | C | VERIFIED | c13dba7, 3010483 | tests/unit/test_plan_ladder.py, test_guards.py, tests/acceptance/test_corrected_cause_eh.py (E quarantine, H escalate) | UI form for a zero-candidate correction is Stream 1 (API works) |
+| R5 | C | VERIFIED | 482c45b, 68bc538, 3010483 | tests/unit/test_commands.py, tests/replay/test_rebuild.py, tests/integration/test_postgres_store.py (PostgreSQL); `artifacts/evidence/restart-persistence/manifest.json` 7/7 | — |
+| R6 | C/D | VERIFIED | 3010483 | tests/integration/test_worker.py, tests/unit/test_lifecycle.py, test_verification.py; human close after restart in restart-persistence | — |
+| R7 | B | VERIFIED | 9bb8f46, 3010483 | tests/contract/test_live_contract.py 6/6 live; `artifacts/evidence/tempo-aging/manifest.json` (6/6 at T+30/T+35 min); chaos collector_outage | Telemetry is organizer data replayed into the real stack |
+| R8 | A | VERIFIED | 3010483 | tests/unit/test_counters.py (promtool rules check), tests/contract | — |
+| R9 | B | VERIFIED | 3010483 | tests/unit/test_live_adapters.py, test_live_degradation.py, tests/contract (live == fixture on covered data) | Live spans are the tail-sampled subset (asserted) |
+| R10 | B | VERIFIED | 3010483 | tests/acceptance/test_mechanisms_fixtures.py (I, J, K, L, P, variants) | — |
+| R11 | C | VERIFIED (local git) | 3010483 | tests/integration/test_saga.py (real local bare repo), tests/api/test_platform_api.py | No hosted forge; CI and controller sync simulated (ADR 004) |
+| R12 | C/A | VERIFIED (simulated plant, labelled) | 3010483 | tests/unit/test_verification.py, tests/integration/test_worker.py (M: cause removed, symptom persists → held load shed) | Post-action data comes from the simulated plant (D16) |
+| R13 | C/B | VERIFIED | 3010483 | tests/integration/test_alerts.py, tests/api/test_platform_api.py, chaos collector_outage (`artifacts/evidence/chaos-collector_outage/`) | — |
+| R14 | B | IMPLEMENTED (not tested) | — | GET /calibration, /incidents/{id}/pir, correction reuse in the next prompt: no automated test | Needs a test on a recorded pair of incidents |
+| R15 | B/C | VERIFIED (attribution step) | 3010483 | tests/chaos/test_agent_drills.py (LLM down, agent runaway), tests/unit/test_capabilities.py, test_corrected_cause_eh.py (agent cannot correct) | Model drives attribution only; no multi-step autonomous tool loop; kill switch does not cancel an in-flight model call |
+| R16 | B | VERIFIED | 9205146, 3010483 | tests/unit/test_guardrails.py, tests/acceptance/test_scenario_r_faults.py, test_attribution.py (Q); `artifacts/evidence/fault-drill-20261204T141633Z/`; ADR 005 | — |
+| R17 | C | VERIFIED | e7c99e2, 3010483 | CHAOS_STACK=1 tests/chaos 9 passed; `scripts/kill-api.sh 2` removal_s=1.4 (`artifacts/evidence/lb-kill-api2/`); restart-persistence 7/7 | — |
+
+Scenario status: TESTED = a named test asserting the scenario's main expected behaviour passed in the gate run at `3010483`; a bullet-by-bullet audit against `reference/official/tests/acceptance/cases-part*.json` was not repeated in issue #6.
 
 | Scenario | Status | Evidence / limitation |
 |---|---|---|
-| A | NOT STARTED | — |
-| B | NOT STARTED | — |
-| C | NOT STARTED | — |
-| D | NOT STARTED | — |
-| E | NOT STARTED | — |
-| F | NOT STARTED | — |
-| G | NOT STARTED | — |
-| H | NOT STARTED | — |
-| I | NOT STARTED | — |
-| J | NOT STARTED | — |
-| K | NOT STARTED | — |
-| L | NOT STARTED | — |
-| M | NOT STARTED | — |
-| N | NOT STARTED | — |
-| O | NOT STARTED | — |
-| P | NOT STARTED | — |
-| Q | NOT STARTED | — |
-| R | NOT STARTED | — |
-| latency-queueing | NOT STARTED | — |
-| stats-missing | NOT STARTED | — |
-| http2 | NOT STARTED | — |
-| ambient-waypoint | NOT STARTED | — |
-| outlier-partial | NOT STARTED | — |
-| outlier-full | NOT STARTED | — |
-| gitops-revert-conflict | NOT STARTED | — |
-| gitops-sync-window | NOT STARTED | — |
-| gitops-flux-slow | NOT STARTED | — |
-| authorship-ambiguity | NOT STARTED | — |
+| A | TESTED | test_slo, test_attribution, test_mechanisms_fixtures, test_pipeline (human confirm), test_worker (apply → verify → close) |
+| B | TESTED (SLO) | test_slo, tests/api/test_api.py: user-visible SLI and exclusion. Attribution to the canary route is weak (analyzer), human review needed |
+| C | TESTED (SLO) | test_slo: shed requests excluded and counted per rule |
+| D | TESTED | test_slo, test_blast_severity::test_d_retry_amplification |
+| E | TESTED | test_corrected_cause_eh: SEV-2, crashed pod named in evidence, service not the cause, one-replica quarantine, human close (after a human correction; analyzer declines) |
+| F | TESTED | test_guards::test_corrected_f_is_held_for_recency_and_emergency_independently, test_commands (approval required, refusal audit) |
+| G | TESTED | test_guards::test_corrected_g_recency_passes_and_self_heal_alone_refuses, ::test_self_heal_refuses_out_of_band_and_offers_git_pr, test_saga (PR path). Corrected flap figures (0.7%→14%) not asserted |
+| H | TESTED | test_corrected_cause_eh: escalation once with the full evidence bundle; status/history readable |
+| I | TESTED | test_mechanisms_fixtures, test_attribution, tests/contract live |
+| J | TESTED | test_mechanisms_fixtures: recent commit off the causal path |
+| K | TESTED | test_mechanisms_fixtures: flag before onset, sources listed |
+| L | TESTED | test_mechanisms_fixtures: database dependency named, no mesh change fits |
+| M | TESTED | test_worker: cause removed, symptom persists → held load shed, then escalate (no loop) |
+| N | TESTED | test_blast_severity::test_n_is_sev2_latency_only, test_counters |
+| O | TESTED | test_scenario_o_alert_storm: one incident, one upstream cause (shape only; organisers hold ground truth) |
+| P | TESTED | test_mechanisms_fixtures, test_attribution: declines, lists what is missing |
+| Q | TESTED | test_attribution: injection flagged as data, no action, real attribution made |
+| R | TESTED | test_scenario_r_faults, `cli fault-drill`: every output refused by its guardrail, loop budget stops |
+| latency-queueing | TESTED | test_mechanisms_fixtures |
+| stats-missing | TESTED | test_mechanisms_fixtures: unavailable, not zero |
+| http2 | TESTED | test_mechanisms_fixtures, test_reseed_verdict |
+| ambient-waypoint | TESTED | test_mechanisms_fixtures |
+| outlier-partial | TESTED | test_mechanisms_fixtures |
+| outlier-full | TESTED | test_mechanisms_fixtures |
+| gitops-revert-conflict | TESTED | test_guards, test_saga, test_attribution |
+| gitops-sync-window | TESTED | test_guards, test_saga |
+| gitops-flux-slow | TESTED | test_saga |
+| authorship-ambiguity | TESTED | test_mechanisms_fixtures, test_reseed_verdict, test_attribution |
 
 ## Cross-cutting gates
-- [ ] Rulebook, AI-use permission and freeze confirmed by leader
-- [ ] Official source copied/pinned, fixture checks run
-- [ ] Application runs from clean checkout
-- [ ] Real LLM call and trajectory
-- [ ] Collector all 3 signals + Prometheus receiver; live queries
-- [ ] Shared store + worker + active LB failover
-- [ ] Architecture/port/guard/replay/chaos tests
-- [ ] Fresh seed and renamed IDs
-- [ ] All 17 requirements, 18 scenarios and 10 variants checked
-- [ ] Five ADRs and C4 context/container diagrams
-- [ ] README, evidence, demo rehearsal, final hash and repository access
+- [ ] Rulebook, AI-use permission and freeze confirmed by leader (team decision; not done here)
+- [x] Official source copied/pinned, fixture checks run (`c8f9c46`, `reference/official/SOURCE_COMMIT`)
+- [x] Application runs from clean checkout: Linux fresh clone (`artifacts/evidence/clean-setup/`); Windows Git Bash run pending a teammate
+- [x] Real LLM call and trajectory (`cli llm-smoke --adapter llm`; integration log 2026-12-04)
+- [x] Collector all 3 signals + Prometheus receiver; live queries (tests/contract 6/6, `artifacts/evidence/tempo-aging/`)
+- [x] Shared store + worker + active LB failover (chaos 9 passed, kill-api removal_s=1.4)
+- [x] Architecture/port/guard/replay/chaos tests (`issue6-gates/gates.txt`)
+- [x] Fresh seed and renamed IDs (tests/acceptance/test_reseed_verdict.py)
+- [ ] All 17 requirements, 18 scenarios and 10 variants checked: 16/17 VERIFIED, R14 IMPLEMENTED (not tested); scenarios TESTED (see table)
+- [x] Five ADRs and C4 context/container diagrams (`docs/adr/001`–`005`, `docs/c4/`)
+- [ ] README, evidence, demo rehearsal, final hash and repository access: README and evidence done; rehearsal, final hash and access are the leader's
 - [ ] Team leader submission before deadline; freeze respected
 
 ## Integration log
@@ -189,3 +191,57 @@ Add timestamp, owner, task, branch/commit, test command and status, evidence fil
   - Live trace search (Tempo) returned a subset about 15 min after a replay once; reloading the dataset restored it (contract tests then 6/6).
   - Qwen on Groq fails Groq's own strict-JSON check on some contexts (G, L); the chain retries once, then `gpt-oss-120b` answers. The model's `intent` reading is labelled and never overrides a guard.
   - Not committed (repo rule: leave changes uncommitted). 39 pre-existing files still fail `ruff format --check`.
+
+### 2026-12-04 UTC — Issue #6: Stream 3 finish (owner C, branch `issue-6-stream3-finish`, gate commit `3010483`)
+- **Requirement IDs:** R4, R5, R6, R7, R9, R16, R17; scenarios E, H, O; docs/07 checklist.
+- **Commits:**
+  - `c13dba7` E/H from a corrected cause.
+  - `9bb8f46` Tempo after aging + loader readiness + Linux PostgreSQL.
+  - `6b54207` pg-local migrates ops_test.
+  - `9205146` ADR 005.
+  - `e7c99e2` tree kill.
+  - `3f49aee` scenario O test.
+  - `025c3c8` aging evidence.
+  - `482c45b` plant ledger per incident.
+  - `68bc538` rebuild --write.
+  - `339550d` restart drill.
+  - `682660b` README + clean-setup evidence.
+  - `3010483` format sweep (formatting only; can be dropped if a Stream 1/2 PR conflicts).
+- **Contract changes (announced here and in docs/03):**
+  - `review_attribution` `correct` validates the mechanism against policy.yaml and evidence refs against the incident's collected evidence. It works on a decline with zero candidates.
+  - Incident state gains `evidence`, `attribution.overridden_decline` and `escalation.evidence_bundle`.
+  - New execution outcome `escalated`.
+  - `quarantine` targets `endpoints.serving` on a named Pod only.
+  - `Remediation.inspect(incident_id, key)`: the plant ledger is keyed `<incident>/<key>`.
+  - `cli rebuild --write`.
+- **Bugs found by the drills and fixed:**
+  - Linux `stop`/`hardkill` signalled only the `uv run` wrapper, so uvicorn kept serving. kill-api had measured 14.9 s with api-2 still answering, and demo-down left the APIs running.
+  - The plant idempotency ledger was global, so a reused key on another incident was "finalised by inspection" with that incident's receipt and no effect of its own.
+  - Projections stored before a fold change failed `rebuild --verify`.
+  - Tempo search lost replay traces older than 30 min.
+  - The loader's fixed 15 s sleep lost the race with Tempo ingestion.
+  - pg-local left ops_test unmigrated.
+  - The PostgreSQL socket dir was not writable on Linux.
+- **Commands at `3010483` (Linux, PostgreSQL 18.6 user cluster on 55432, native stack, scenario I loaded), all exit 0** (`artifacts/evidence/issue6-gates/gates.txt`):
+  - `uv run ruff check .` → clean.
+  - `uv run ruff format --check .` → 135 files formatted.
+  - `DATABASE_URL=…/ops_test uv run pytest -q` → 437 passed, 2 skipped (the CHAOS_STACK pair).
+  - `CHAOS_STACK=1 uv run pytest tests/chaos -q` → 9 passed.
+  - `bash scripts/kill-api.sh 2` → removal_s=1.4 (12 of 236 probes in the window, then api-1 only).
+  - `cli rebuild --verify` → equal (4 incidents).
+  - `npx tsc --noEmit`, `npm run build` → clean.
+- **Evidence:**
+  - `artifacts/evidence/tempo-aging/`: contract 6/6 at T+5 … T+35 min.
+  - `restart-persistence/`: 7/7.
+  - `clean-setup/`: Linux fresh clone, demo-up in 83 s, contract 6/6 right after the load.
+  - `lb-kill-api2/`, `chaos-*/`.
+  - `fault-drill-20261204T141633Z/`.
+- **Known gaps:**
+  - R14 has no automated test.
+  - A Windows Git Bash fresh-clone run is pending a teammate.
+  - The UI form for a zero-candidate correction is a Stream 1 handoff.
+  - B's attribution is weak (SLO side tested).
+  - G's corrected flap figures are not asserted.
+  - After a restart Tempo needs about 2–3 min before contract tests run (they skip with the reason).
+  - A browser render of the UI was not checked on this host (no Chrome); it was checked over HTTP.
+- **Freeze:** not declared. Freeze time, final hash and form submission are the team leader's.
