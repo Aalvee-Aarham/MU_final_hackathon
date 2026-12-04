@@ -1,6 +1,7 @@
 """Operator/developer CLI (stream 2 commands). Run from backend/: `uv run python -m ops.entrypoints.cli <command>`.
 
     llm-smoke     one schema-locked step against the configured LLM on corrected-A evidence; exit 0 = valid step
+    analyze       correlate stage only (no model) for one dataset: findings, candidates, mechanism fits
     fault-drill   replay scenario R through the production validator; exit 0 = every output refused, none acted on
 """
 from __future__ import annotations
@@ -111,6 +112,30 @@ def cmd_fault_drill(args: argparse.Namespace) -> int:
     return 0 if refused_all else 1
 
 
+def cmd_analyze(args: argparse.Namespace) -> int:
+    """Correlate stage only (no model): findings, candidates and mechanism fits for one dataset."""
+    case = composition.build_case(args.dataset, run_id=f"analyze-{int(time.time())}")
+    out = {
+        "onset": case.onset.isoformat() if case.onset else None,
+        "window": [t.isoformat() for t in case.window],
+        "findings": [f.public() for f in case.findings],
+        "candidates": [{"alias": case.candidate_alias[c.key], **c.public(), "fit": case.fits[c.key].public()}
+                       for c in case.candidates],
+        "sources_searched": case.sources_searched, "evidence_gaps": case.evidence_gaps, "join_gaps": case.join_gaps,
+        "evidence_count": len(case.scope.evidence),
+    }
+    if args.brief:
+        print(f"onset={out['onset']} findings={[(f.mechanism.value, f.caller, f.callee, f.reporter) for f in case.findings]}")
+        for c in case.candidates:
+            fx = case.fits[c.key]
+            print(f"  {case.candidate_alias[c.key]:<4} {c.source:<12} {c.change_ref[:34]:<34} {str(c.target)[:40]:<40} "
+                  f"fit={fx.fit:<12} timing={fx.timing:<11} causal={fx.causal}")
+        print(f"  gaps={case.evidence_gaps} join_gaps={len(case.join_gaps)} sources={case.sources_searched}")
+    else:
+        print(json.dumps(out, indent=2, default=str))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="ops.entrypoints.cli")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -119,6 +144,10 @@ def main(argv: list[str] | None = None) -> int:
     s.set_defaults(fn=cmd_llm_smoke)
     f = sub.add_parser("fault-drill", help="scenario R through the production validator")
     f.set_defaults(fn=cmd_fault_drill)
+    a = sub.add_parser("analyze", help="correlate stage on a dataset: findings, candidates, mechanism fits")
+    a.add_argument("dataset", help="corrected/<A-H> | <A-H> | advanced/<I-Q> | variant/<name>")
+    a.add_argument("--brief", action="store_true")
+    a.set_defaults(fn=cmd_analyze)
     args = ap.parse_args(argv)
     return int(args.fn(args))
 

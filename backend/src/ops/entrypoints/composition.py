@@ -10,7 +10,9 @@ from ops.adapters import config_yaml
 from ops.adapters.paths import FIXTURES_DIR
 from ops.adapters.reasoning import ReasoningUnavailable
 from ops.adapters.settings import load_dotenv
+from ops.application.evidence import Case, Tuning, assemble_case
 from ops.domain.guardrails import BudgetLedger, BudgetLimits, GuardrailPolicy
+from ops.domain.topology import Directory
 
 
 def reasoning_adapter(name: str | None = None) -> Any:
@@ -36,6 +38,21 @@ def guardrail_policy() -> GuardrailPolicy:
 def budget_ledger(started_at: float | None = None) -> BudgetLedger:
     return BudgetLedger(BudgetLimits.from_config(config_yaml.load("policy")["budgets"]),
                         started_at=time.monotonic() if started_at is None else started_at)
+
+
+def directory() -> Directory:
+    return Directory.from_config(config_yaml.load("topology"))
+
+
+def tuning() -> Tuning:
+    return Tuning.from_config(config_yaml.load("topology"))
+
+
+def build_case(dataset: str, run_id: str, incident_id: str | None = None) -> Case:
+    """Fixture dataset -> Correlate-stage case (evidence, findings, candidates, fits)."""
+    from ops.adapters.fixture import datasets
+    return assemble_case(datasets.load(dataset), run_id=run_id, directory=directory(), tuning=tuning(),
+                         incident_id=incident_id)
 
 
 def llm_configured() -> bool:

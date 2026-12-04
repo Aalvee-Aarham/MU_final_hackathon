@@ -115,3 +115,70 @@ D10, D11, D22.
 
 - No mechanism table, candidates or attribution yet (R2, R3). Input guard (injection detection, redaction) is R4.
 - The agent loop and trajectory are R5. Live adapters are R6.
+
+---
+
+## R2 — Mechanism table, candidates, Correlate stage (task 2; R2, R9, R10)
+
+**Requirement IDs:** R2 (mechanism, not recency), R9 (evidence records with query/range/raw/gaps), R10 (variants,
+four change sources, authorship), D17 key fields, D20 (fixture adapter selects files; domain never sees case IDs).
+
+### Changed paths
+
+- `config/topology.yaml` (new): platform service directory, call edges, service catalog (flag prefixes, configmaps,
+  images), GitOps layout and attribution tuning. Platform facts from the statement topology only; no scenario
+  letter, record ID or expected outcome.
+- `backend/src/ops/domain/signals.py` (new): counter deltas with resets, gaps as unknown (never zero, never
+  interpolated), sustained-rise onset (a single blip is not an onset), typed observation set.
+- `backend/src/ops/domain/topology.py` (new): exact-identity directory, caller->callee graph, impact toward the edge.
+- `backend/src/ops/domain/candidates.py` (new): candidates from `git`, `gitops`, `k8s_audit`, `feature_flag`;
+  author vs merger vs bot/service account, signed, squash, change record, emergency; GitOps sync merged into the
+  commit's candidate (effective time = sync time); read-only verbs and value-preserving edits kept as `no_op`;
+  `sources_searched` per source (found n / empty / unavailable: reason).
+- `backend/src/ops/domain/mechanisms.py` (rewritten from the R1 enum): §8.3 table as data + `classify()` over
+  flag x reporter x counters (UO source/waypoint, rq_active vs rq_pending, cx_overflow before 503 = queueing,
+  UH vs partial ejection, '-' at both reporters = genuine upstream error, latency-only, RL/URX/UC/UT); a sampled-record
+  fallback for Part I files that have no labelled error series; `fit_candidate()` = Mechanism Signature Check
+  (exact object + field + harmful direction + protocol + timing + causal path; HTTP/1.1 field under HTTP/2 is a
+  red herring; an app deploy whose own destination 5xx did not rise is contradicted by measurement).
+- `backend/src/ops/application/evidence.py` (new): Correlate stage `TelemetryBundle -> Case`; every metric, log,
+  span and change becomes a run-scoped evidence record with query, range, summary, normalised + raw payload and
+  gaps; Envoy series missing from the source are listed as unavailable with the proxyStatsMatcher reason; latency
+  uses a 5-minute rolling slow-request share against the same window one day earlier.
+- `backend/src/ops/adapters/fixture/otlp.py` (new): OTLP/JSON ACL (old+new status-code keys, `Service_Name`,
+  orphan CLIENT spans). `adapters/fixture/datasets.py` (new): dataset name -> bundle (`corrected/A-H`, legacy
+  `A-H`, `advanced/I-Q`, `variant/<name>`).
+- `entrypoints/composition.py`: `build_case`, `directory`, `tuning`. `entrypoints/cli.py`: `analyze [--brief]`.
+- Tests (new): `tests/unit/test_signals.py` (5), `tests/acceptance/test_mechanisms_fixtures.py` (14).
+
+### Rulings
+
+- **Onset = earliest sustained rise of any failure-like series** (5xx/429 edge series, Envoy overflow counters,
+  ejections, slow-request share) within the last 6 h, versus the same minute a day earlier (diurnal baseline).
+  Persistence 3 of 5 minutes. The window for "increase" is onset-1 .. decision time.
+- **Lookback for change candidates is 7 days**, not 72 h: an older limit can first bind at a later peak (J), and
+  the statement asks for every change source in the window. Candidates outside the window are not shown.
+- **Part I sources** report `gitops`, `k8s_audit`, `feature_flag` as `unavailable: not part of the Part I fixture
+  format`, never as `empty`.
+- **VirtualService/EnvoyFilter with no directory binding** fit at most `weak` with an explicit "binding not in the
+  evidence" reason (Part I C/D): we do not guess which workload a route host or selector binds to.
+- **Advanced J** shows no failure signal in the fixture (recorded in R0); the analyzer reports `onset=None`, no
+  findings, the recent `notification-service` commit off the causal path and the older ledger limit `unknown`
+  ("field semantics allow pool overflow if load reaches the new limit").
+
+### Verification
+
+- `cd backend && uv run pytest -q` -> **82 passed**. `uv run ruff check .` -> All checks passed.
+- `analyze --brief` over all 35 datasets -> 35/35 exit 0. Evidence:
+  `artifacts/evidence/analyze-all-20261204T094650Z/summary.txt`. Highlights: corrected A -> pool overflow
+  payments-api -> ledger-service (source), `a41f9c2` strong (both fields, synced 01:56), `7c21e0b`/CFG-009
+  contradicted (100->200 is an increase); I -> `d41c9e0` strong, `payments-api:2.14.0` contradicted by
+  reporter=destination, `fx-rates-cache` decoy `none`; K -> genuine upstream error, flag feasible, configmap after
+  onset; L -> upstream error with the PostgreSQL dependency named, no mesh change fits; http2 -> stream limit,
+  `maxConnections` red herring; stats-missing -> rq_pending_overflow unavailable (proxyStatsMatcher), not zero.
+
+### Known gaps after R2
+
+- Legacy Part I A shows `a41f9c2` timing `after_onset` (legacy reading has no sync time; onset is the window
+  start). Labelled legacy; the corrected reading is the default.
+- The analyzer never picks a winner; ranking, ruling-out text and the human question are R3 (attribution + LLM).
