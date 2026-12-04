@@ -29,11 +29,13 @@ class AttributionRun:
     fallback_used: bool = False
     actions: list[dict[str, Any]] = field(default_factory=list)  # always empty: attribution never acts
     context_digest: str = ""
+    raw_outputs: list[dict[str, Any]] = field(default_factory=list)  # audit copy of each raw output (manifest only)
 
     def to_dict(self) -> dict[str, Any]:
         return {"proposal": self.proposal.to_dict(), "trajectory": self.trajectory, "events": self.events,
                 "accepted": self.accepted, "rejection": self.rejection.to_dict() if self.rejection else None,
-                "fallback_used": self.fallback_used, "actions": self.actions, "context_digest": self.context_digest}
+                "fallback_used": self.fallback_used, "actions": self.actions, "context_digest": self.context_digest,
+                "raw_outputs": self.raw_outputs}
 
 
 def _digest(obj: Any) -> str:
@@ -65,6 +67,14 @@ def _injection_records(case: Case, pattern_hits: Mapping[str, list[str]], model_
     return out
 
 
+def _raw_copy(n: int, adapter: str, raw: Any, limit: int = 8000) -> dict[str, Any]:
+    """Verbatim model output for the evidence manifest (audit and Decision Diff). It is data: never re-read as an
+    instruction, never put in events or prompts. Truncation is explicit."""
+    text = raw if isinstance(raw, str) else repr(raw)
+    return {"attempt": n, "adapter": adapter, "sha256": hashlib.sha256(text.encode()).hexdigest(),
+            "chars": len(text), "truncated": len(text) > limit, "text": text[:limit]}
+
+
 def _trajectory_step(n: int, role: str, adapter: str, ctx_digest: str, result: ValidStep | Rejection | None,
                      meta: Mapping[str, Any], started: float, ended: float, stop: str | None,
                      error: str | None = None) -> dict[str, Any]:
@@ -90,6 +100,7 @@ def attribute(case: Case, reasoning: Reasoning, *, policy: GuardrailPolicy, budg
     adapter, labelled; it is never presented as the AI result."""
     events: list[dict[str, Any]] = []
     trajectory: list[dict[str, Any]] = []
+    raw_outputs: list[dict[str, Any]] = []
     pattern_hits = flag_injections(case)
     ctx = build_context(case, flagged=pattern_hits, corrections=corrections, budget=budget.remaining(clock()))
     ctx["question_hint"] = propose(case, None, adapter="analyzer", ai=False).question
@@ -118,6 +129,7 @@ def attribute(case: Case, reasoning: Reasoning, *, policy: GuardrailPolicy, budg
         ended = clock()
         meta = dict(getattr(reasoning, "last_meta", {}) or {})
         budget.record_tokens(meta.get("tokens"))
+        raw_outputs.append(_raw_copy(attempt, adapter, raw))
         result = validate_step(raw, case.scope, policy, budget, now=clock(), role="attributor")
         stop = None if result.ok else ("rejected_retry" if attempt < max_attempts else "rejected_final")
         trajectory.append(_trajectory_step(len(trajectory) + 1, "attributor", adapter, ctx_digest, result, meta,
@@ -137,13 +149,14 @@ def attribute(case: Case, reasoning: Reasoning, *, policy: GuardrailPolicy, budg
         step_for_proposal = accepted.step
         meta = dict(getattr(reasoning, "last_meta", {}) or {})
         proposal_adapter, ai = adapter, bool(meta.get("ai"))
-    elif fallback is not None and fallback is not reasoning:
+    elif fallback is not None and fallback is not reasoning and budget.reserve_step(clock()).ok:
         fallback_used = True
         fb_name = getattr(fallback, "name", "rules")
         started = clock()
         raw = fallback.step({**ctx, "previous_rejection": None})
         ended = clock()
         meta = dict(getattr(fallback, "last_meta", {}) or {})
+        raw_outputs.append(_raw_copy(len(trajectory) + 1, fb_name, raw))
         result = validate_step(raw, case.scope, policy, budget, now=clock(), role="attributor")
         trajectory.append(_trajectory_step(len(trajectory) + 1, "attributor", fb_name, ctx_digest, result, meta,
                                            started, ended, "fallback"))
@@ -176,4 +189,4 @@ def attribute(case: Case, reasoning: Reasoning, *, policy: GuardrailPolicy, budg
     if degraded and not fallback_used:
         events.append({"type": "evidence_gap", "reason": "reasoning adapter unavailable; analyzer-only proposal"})
     return AttributionRun(proposal, trajectory, events, accepted is not None, rejection if accepted is None else None,
-                          fallback_used, [], ctx_digest)
+                          fallback_used, [], ctx_digest, raw_outputs)

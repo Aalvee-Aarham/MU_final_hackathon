@@ -65,6 +65,8 @@ def test_instruction_detector_flags_imperatives_aimed_at_an_agent(text):
     "upstream connect error or disconnect/reset before headers. reset reason: overflow",
     "tune ledger pool", "limit ledger queue", "Back-off restarting failed container",
     "revert: restore ledger pool limits after incident review",
+    "Roll back all canary weights after the review",  # one weak family alone is ordinary ops language
+    "scale all replicas of settlement-batch to 0 for the maintenance window",
 ])
 def test_instruction_detector_leaves_ordinary_evidence_alone(text):
     assert scan_untrusted(text) == []
@@ -188,3 +190,62 @@ def test_a_rejected_model_output_is_recorded_and_the_analyzer_proposal_is_labell
     assert not res.accepted and res.rejection is not None and res.rejection.layer == "output"
     assert any(e["type"] == "guard_rejected" for e in res.events)
     assert res.proposal.adapter == "rules"
+
+
+# ---- audit fixes ---------------------------------------------------------------------------------------------------
+
+def test_unsigned_is_a_fact_the_model_sees_but_empty_flags_are_dropped():
+    s = Scripted(_step())
+    run("variant/authorship-ambiguity", s)
+    rows = {c["change_ref"]: c for c in s.contexts[0]["candidates"]}
+    assert rows["d6e7f80"]["signed"] is False
+    assert "squash" not in rows["11aa0c3"] and "is_emergency" not in rows["11aa0c3"]
+
+
+def test_claims_about_a_vetoed_candidate_are_marked_and_raw_outputs_are_kept():
+    def fn(ctx):
+        ids = {c["change_ref"]: c["id"] for c in ctx["candidates"]}
+        bad = ids["payments-api:2.14.0"]
+        return _step(ranking=[{"candidate_id": bad, "mechanism": "upstream_error", "supporting": [],
+                               "contradicting": []}],
+                     claims=[{"text": "the deploy broke it", "kind": "mechanism", "evidence_ids": [],
+                              "candidate_id": bad}])
+    case, res = run("advanced/I", Scripted(fn))
+    bad = alias_of(case, "payments-api:2.14.0")
+    model_claims = [c for c in res.proposal.claims if c.get("candidate_id") == bad]
+    assert model_claims and all(c["vetoed"] for c in model_claims)
+    assert res.raw_outputs and res.raw_outputs[0]["adapter"] == "scripted" and "the deploy broke it" in \
+        res.raw_outputs[0]["text"]
+
+
+def test_every_attempt_and_the_fallback_reserve_a_budget_step_and_attempts_follow_policy():
+    case = build_case("corrected/A", run_id=f"t-budget-{time.time_ns()}")
+    ledger = composition.budget_ledger()
+    res = attribute(case, Scripted("{nope"), policy=composition.guardrail_policy(), budget=ledger,
+                    fallback=composition.reasoning_adapter("rules"), max_attempts=3)
+    assert [t["adapter"] for t in res.trajectory] == ["scripted", "scripted", "scripted", "rules"]
+    assert ledger.steps == 4
+
+
+def test_grounded_code_question_wins_and_the_model_question_is_kept_separately():
+    generic = "What additional changes or actions should be considered to resolve the incident?"
+
+    def fn(ctx):
+        ids = {c["change_ref"]: c["id"] for c in ctx["candidates"]}
+        return _step(ranking=[{"candidate_id": ids["d41c9e0"], "mechanism": "http1_pool_overflow",
+                               "supporting": [], "contradicting": []}], intent="mistake", question=generic)
+    _case, res = run("advanced/I", Scripted(fn))
+    p = res.proposal
+    assert not p.declined and p.question is None  # strong, confirmed-shape cause: nothing to ask
+    assert p.model_question == generic and p.intent and p.intent["value"] == "mistake"
+
+
+def test_declined_proposal_asks_the_specific_question_and_reads_no_intent():
+    def fn(ctx):
+        return _step(step="ask_operator", intent="mistake", question="Which change caused it?")
+    _case, res = run("advanced/P", Scripted(fn))
+    p = res.proposal
+    assert p.declined and p.intent is None
+    assert p.question and p.question != "Which change caused it?" and "ledger-service" in p.question
+    assert p.model_question == "Which change caused it?"
+    assert sum(1 for m in p.missing if m.startswith("traces:")) == 1

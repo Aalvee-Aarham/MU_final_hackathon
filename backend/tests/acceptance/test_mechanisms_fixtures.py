@@ -33,7 +33,6 @@ def test_I_pool_overflow_at_the_caller_and_pending_commit_fits_while_the_app_dep
     c = build_case("advanced/I", run_id="t-I")
     f = find(c, M.HTTP1_POOL_OVERFLOW)
     assert f and f[0].caller == "payments-api" and f[0].callee == "ledger-service" and f[0].reporter == "source"
-    assert c.onset is not None and c.onset.astimezone().strftime("%H:%M") or True
     assert c.onset == datetime.fromisoformat("2026-12-03T01:35:00+06:00")
     assert fit(c, "d41c9e0").fit == "strong"
     deploy = fit(c, "payments-api:2.14.0")

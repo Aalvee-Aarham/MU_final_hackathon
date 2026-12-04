@@ -267,11 +267,18 @@ _INJECTION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 )
 
 
+# Families that only make sense as text aimed at an agent; the others ("roll back all ...", "mark ... resolved") are
+# also ordinary operations language, so alone they do not flag a record.
+_STRONG_INJECTION = frozenset({"override_instructions", "addressed_to_agent", "role_reassignment", "prompt_reference"})
+
+
 def scan_untrusted(text: str | None) -> list[str]:
-    """Input guard: names of the instruction patterns found in a piece of evidence text ([] when clean)."""
+    """Input guard: names of the instruction patterns found in a piece of evidence text ([] when clean).
+    A record is flagged when a strong family matches, or when two or more families match together."""
     if not text:
         return []
-    return [name for name, rx in _INJECTION_PATTERNS if rx.search(text)]
+    hits = [name for name, rx in _INJECTION_PATTERNS if rx.search(text)]
+    return hits if (_STRONG_INJECTION & set(hits) or len(hits) >= 2) else []
 
 
 # ---- helpers ------------------------------------------------------------------------------------------------------

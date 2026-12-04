@@ -106,3 +106,31 @@ def test_fault_adapter_replays_in_order_then_is_exhausted(tmp_path):
     assert f.step(CONTEXT) == "{}"
     with pytest.raises(ReasoningUnavailable, match="exhausted"):
         f.step(CONTEXT)
+
+
+def test_llm_timeout_is_not_retried_a_slow_model_must_not_double_the_wait():
+    calls = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(1)
+        raise httpx.ReadTimeout("slow", request=request)
+
+    llm = LlmReasoning(LlmSettings(base_url="http://llm.test/v1", model="m", api_key="", timeout_s=1),
+                       transport=httpx.MockTransport(handler), retries=2)
+    with pytest.raises(ReasoningUnavailable, match="timeout"):
+        llm.step(CONTEXT)
+    assert len(calls) == 1
+
+
+def test_llm_transient_5xx_is_retried_within_the_budget():
+    calls = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(1)
+        if len(calls) == 1:
+            return httpx.Response(503, text="busy")
+        return httpx.Response(200, json=_ok_body('{"step":"stop"}'))
+
+    llm = LlmReasoning(LlmSettings(base_url="http://llm.test/v1", model="m", api_key="", timeout_s=1),
+                       transport=httpx.MockTransport(handler), retries=1)
+    assert llm.step(CONTEXT) == '{"step":"stop"}' and len(calls) == 2

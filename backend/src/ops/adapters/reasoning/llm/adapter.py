@@ -117,7 +117,9 @@ class LlmReasoning:
         body = self.request_body(context)
         started = time.perf_counter()
         try:
-            data = self.resilient.call(lambda: self._post(body))
+            # a timeout is not retried: the same prompt on the same model will be as slow again, and the agent
+            # falls back to rules (labelled) instead of doubling the wait
+            data = self.resilient.call(lambda: self._post(body), no_retry=(TimeoutError,))
             content = data["choices"][0]["message"]["content"]
         except CircuitOpen as exc:
             raise ReasoningUnavailable(f"llm circuit open: {exc}") from exc

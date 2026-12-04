@@ -153,13 +153,17 @@ def untrusted_blocks(case: Case, digest: Sequence[Mapping[str, Any]], flagged: M
     return out
 
 
+_FALSE_IS_A_FACT = frozenset({"signed", "admissible"})  # "unsigned" and "inadmissible" must reach the model
+
+
 def _compact(row: Mapping[str, Any]) -> dict[str, Any]:
-    """Drop empty values (None, [], {}, "", False) so the prompt carries facts only; True/0 are facts and stay."""
+    """Drop empty values (None, [], {}, "") and default-off flags so the prompt carries facts only. False stays where
+    it is information (`signed: false` is an unsigned commit, not an absent field)."""
     out: dict[str, Any] = {}
     for k, v in row.items():
         if isinstance(v, Mapping):
             v = _compact(v)
-        if v is None or v is False or v == "" or v == [] or v == {}:
+        if v is None or v == "" or v == [] or v == {} or (v is False and k not in _FALSE_IS_A_FACT):
             continue
         out[k] = v
     return out
@@ -179,8 +183,7 @@ def build_context(case: Case, *, role: str = "attributor", flagged: Mapping[str,
         "mechanism_table": [{"mechanism": m, "must_see": s, "contradicted_by": x, "cause_fields": fld}
                             for m, s, x, fld in TABLE],
         "evidence": digest,
-        "candidates": [{**_compact(c), "analyzer": {**_compact(c["analyzer"]), "admissible": c["analyzer"]["admissible"]}}
-                       for c in candidate_table(case, corrections)],
+        "candidates": [_compact(c) for c in candidate_table(case, corrections)],
         "sources_searched": case.sources_searched,
         "gaps": case.evidence_gaps + case.join_gaps,
         "corrections": [{"id": c.get("id"), "text": c.get("text"), "key": c.get("key")} for c in corrections],
@@ -209,13 +212,14 @@ class AttributionProposal:
     adapter: str = "rules"
     ai: bool = False
     model_disagreed: bool = False
+    model_question: str | None = None  # the model's own question, kept and labelled; `question` is code-grounded
     status: str = "proposed"  # a proposal is never a confirmed cause
 
     def to_dict(self) -> dict[str, Any]:
         return {k: getattr(self, k) for k in (
             "candidates", "claims", "ruled_out", "missing", "question", "declined", "intent", "vetoes", "findings",
             "sources_searched", "injection_flagged", "corrections_applied", "adapter", "ai", "model_disagreed",
-            "status")}
+            "model_question", "status")}
 
     @property
     def top(self) -> dict[str, Any] | None:
@@ -246,7 +250,8 @@ def _signals(case: Case, aliases: Sequence[str]) -> set[str]:
 
 def _missing(case: Case) -> list[str]:
     missing = list(case.evidence_gaps)
-    if not any(r.signal == "trace" for r in case.scope.evidence.records()):
+    if not any(r.signal == "trace" for r in case.scope.evidence.records()) \
+            and not any(m.startswith("traces:") for m in missing):
         missing.append("traces: no span for the failing edge")
     for f in case.findings:
         missing += [f"metric unavailable: {u}" for u in f.unavailable]
@@ -350,16 +355,21 @@ def propose(case: Case, step: Mapping[str, Any] | None, *, adapter: str, ai: boo
     claims = [{"text": f"{f.mechanism.value} on {f.caller or '?'} -> {f.callee} (reporter={f.reporter}): "
                        + "; ".join(f.notes)[:300], "kind": "mechanism", "evidence_ids": list(f.supporting)[:8],
                "candidate_id": None, "source": "analyzer"} for f in case.findings]
+    vetoed_ids = {v["candidate"] for v in vetoes if v["kind"] == "signature"}
+    for cl in model_claims:
+        cl["vetoed"] = bool(cl.get("candidate_id") in vetoed_ids and cl.get("kind") != "ruled_out")
     claims += model_claims
-    question = model_question if (declined or model_question) else None
-    if question is None:
-        question = _question(case, top[0] if top else None, declined, reason)
+    # The question shown to the operator is built from the evidence (specific object, edge, time); a model question
+    # is often generic, so it is kept beside it, labelled, never in its place.
+    question = _question(case, top[0] if top else None, declined, reason)
+    if declined:
+        intent = None  # no cause is proposed, so there is no change whose intent could be read
     applied = [dict(c) for c in corrections]
     return AttributionProposal(
         candidates=rows, claims=claims, ruled_out=ruled, missing=_missing(case) if declined else
         [g for g in _missing(case) if g.startswith("metric unavailable")], question=question, declined=declined,
         intent=intent, vetoes=vetoes, findings=[f.public() for f in case.findings],
         sources_searched=dict(case.sources_searched), injection_flagged=[dict(x) for x in injection_flagged],
-        corrections_applied=applied, adapter=adapter, ai=ai,
+        corrections_applied=applied, adapter=adapter, ai=ai, model_question=model_question,
         model_disagreed=bool(step is not None and (model_declined != code_declined or
                                                     (rows and rows[0]["model_rank"] not in (None, 1)))))
