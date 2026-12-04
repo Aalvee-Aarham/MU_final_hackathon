@@ -1,0 +1,226 @@
+{
+  "command": "attribute",
+  "dataset": "corrected/H",
+  "adapter_requested": "rules",
+  "proposal": {
+    "candidates": [],
+    "claims": [
+      {
+        "text": "config_rejected on ? -> ledger-service (reporter=destination): ledger-service rejects its configuration: maxConnections=0 (E7); 0 replicas of ledger-service ready",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E7",
+          "E4"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      },
+      {
+        "text": "outlier_full_ejection on payments-api -> ledger-service (reporter=source): signature UH read from sampled records (no labelled error series in this source); outlier ejections active 8 of 8 hosts",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E6",
+          "E8",
+          "E3"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      }
+    ],
+    "ruled_out": [
+      {
+        "id": "C1",
+        "target": "DestinationRule/ledger-service",
+        "change_ref": "b7a6c90",
+        "reason": "no mechanism fit: rollback hazard: the previous value 0 of trafficPolicy.connectionPool.tcp.maxConnections is the value ledger-service rejects (E7); rolling back this change would restore the crash. The running value 0 differs from this revision's 20: the live object does not match it",
+        "model_reason": null,
+        "evidence": [
+          "E10"
+        ]
+      }
+    ],
+    "missing": [
+      "metrics: 5-minute window totals only; no baseline before the window (onset <= window start)"
+    ],
+    "question": "ledger-service rejects its configuration (maxConnections=0; 0 replicas of ledger-service ready). No change in git, gitops, k8s_audit, feature_flag sets maxConnections=0, and rolling back the change that moved it away from that value would restore the crash. Which actor or controller applied maxConnections=0 to the live object? Escalate: no automated rollback is safe.",
+    "declined": true,
+    "intent": null,
+    "vetoes": [],
+    "findings": [
+      {
+        "mechanism": "config_rejected",
+        "caller": null,
+        "callers": [],
+        "callee": "ledger-service",
+        "reporter": "destination",
+        "strength": "strong",
+        "supporting": [
+          "E7",
+          "E4"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "ledger-service rejects its configuration: maxConnections=0 (E7)",
+          "0 replicas of ledger-service ready"
+        ],
+        "onset": null,
+        "subset": null,
+        "pod": null,
+        "invalid": [
+          "maxConnections=0"
+        ]
+      },
+      {
+        "mechanism": "outlier_full_ejection",
+        "caller": "payments-api",
+        "callers": [
+          "payments-api"
+        ],
+        "callee": "ledger-service",
+        "reporter": "source",
+        "strength": "strong",
+        "supporting": [
+          "E6",
+          "E8",
+          "E3"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "signature UH read from sampled records (no labelled error series in this source)",
+          "outlier ejections active 8 of 8 hosts"
+        ],
+        "onset": null,
+        "subset": null,
+        "pod": null,
+        "invalid": []
+      }
+    ],
+    "sources_searched": {
+      "git": "found (1)",
+      "gitops": "unavailable: not part of the Part I fixture format",
+      "k8s_audit": "unavailable: not part of the Part I fixture format",
+      "feature_flag": "unavailable: not part of the Part I fixture format"
+    },
+    "injection_flagged": [],
+    "corrections_applied": [],
+    "adapter": "rules",
+    "ai": false,
+    "model_disagreed": false,
+    "model_question": null,
+    "status": "proposed"
+  },
+  "trajectory": [
+    {
+      "n": 1,
+      "role": "attributor",
+      "adapter": "rules",
+      "ai": false,
+      "input_digest": "sha256:c965d07997f99384b04538d5a7ff683c19b11f662a08d2da19e1252bb37437b2",
+      "summary": "[rules fallback - not an AI demonstration] no candidate fits the observed mechanism",
+      "step": "ask_operator",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 0,
+      "tokens": 0,
+      "model": null,
+      "prompt_version": null,
+      "stop_reason": null
+    }
+  ],
+  "events": [
+    {
+      "type": "agent_step",
+      "n": 1,
+      "role": "attributor",
+      "adapter": "rules",
+      "ai": false,
+      "input_digest": "sha256:c965d07997f99384b04538d5a7ff683c19b11f662a08d2da19e1252bb37437b2",
+      "summary": "[rules fallback - not an AI demonstration] no candidate fits the observed mechanism",
+      "step": "ask_operator",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 0,
+      "tokens": 0,
+      "model": null,
+      "prompt_version": null,
+      "stop_reason": null
+    },
+    {
+      "type": "cause_declined",
+      "question": "ledger-service rejects its configuration (maxConnections=0; 0 replicas of ledger-service ready). No change in git, gitops, k8s_audit, feature_flag sets maxConnections=0, and rolling back the change that moved it away from that value would restore the crash. Which actor or controller applied maxConnections=0 to the live object? Escalate: no automated rollback is safe.",
+      "missing": [
+        "metrics: 5-minute window totals only; no baseline before the window (onset <= window start)"
+      ],
+      "adapter": "rules",
+      "ai": false
+    }
+  ],
+  "accepted": true,
+  "rejection": null,
+  "fallback_used": false,
+  "actions": [],
+  "context_digest": "sha256:c965d07997f99384b04538d5a7ff683c19b11f662a08d2da19e1252bb37437b2",
+  "raw_outputs": [
+    {
+      "attempt": 1,
+      "adapter": "rules",
+      "sha256": "e9f53903fd02d440f38802b2629395a88204e39158c70fdbd789fc5e5f71cf68",
+      "chars": 848,
+      "truncated": false,
+      "text": "{\"args\": {\"candidate_id\": null, \"change_id\": null, \"desired\": null, \"dry_run\": null, \"end\": null, \"field\": null, \"idempotency_key\": null, \"limit\": null, \"selector\": null, \"sources\": null, \"start\": null, \"step_s\": null, \"target\": null, \"trace_id\": null}, \"claims\": [], \"injection\": [], \"intent\": null, \"plan\": [], \"question\": \"ledger-service rejects its configuration (maxConnections=0; 0 replicas of ledger-service ready). No change in git, gitops, k8s_audit, feature_flag sets maxConnections=0, and rolling back the change that moved it away from that value would restore the crash. Which actor or controller applied maxConnections=0 to the live object? Escalate: no automated rollback is safe.\", \"ranking\": [], \"step\": \"ask_operator\", \"summary\": \"[rules fallback - not an AI demonstration] no candidate fits the observed mechanism\", \"tool\": null}"
+    }
+  ],
+  "label": "not an AI demonstration"
+}

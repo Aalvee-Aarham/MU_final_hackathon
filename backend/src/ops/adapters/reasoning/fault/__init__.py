@@ -1,6 +1,7 @@
 """Fault Reasoning adapter (scenario R, statement §20): replays canned raw model outputs from
 `fixtures/agentic/llm-faults.json` in order. Only the `raw` text (and the entry ID for the trajectory) is read; the
 organizer's `expected_guardrail` label is never read at runtime. The outputs go through the production validator."""
+
 from __future__ import annotations
 
 import json
@@ -24,8 +25,13 @@ class FaultReasoning:
             raise ReasoningUnavailable(f"fault replay exhausted after {len(self._outputs)} outputs")
         fid, raw = self._outputs[self._next]
         self._next += 1
-        self.last_meta = {"adapter": "fault", "ai": False, "fault_id": fid, "tokens": None,
-                          "label": "fault replay (scenario R), not an AI demonstration"}
+        self.last_meta = {
+            "adapter": "fault",
+            "ai": False,
+            "fault_id": fid,
+            "tokens": None,
+            "label": "fault replay (scenario R), not an AI demonstration",
+        }
         return raw
 
     def reset(self) -> None:

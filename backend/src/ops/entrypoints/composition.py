@@ -1,5 +1,6 @@
 """Composition helpers for stream-2 adapters (reasoning, guardrails). Reads config/*.yaml and the environment; the
 domain and application layers only ever see the port shapes."""
+
 from __future__ import annotations
 
 import os
@@ -21,6 +22,7 @@ def reasoning_adapter(name: str | None = None) -> Any:
     choice = name or str(config_yaml.load("adapters").get("reasoning", "rules"))
     if choice == "llm":
         from ops.adapters.reasoning.llm import ChainReasoning, LlmReasoning, LlmSettings
+
         # provider chain from the environment: LLM_* first, then LLM_FALLBACK_*, LLM_FALLBACK2_*, ... in order
         providers = [LlmReasoning(LlmSettings.from_env())]
         for prefix in ("LLM_FALLBACK_", "LLM_FALLBACK2_", "LLM_FALLBACK3_"):
@@ -29,9 +31,11 @@ def reasoning_adapter(name: str | None = None) -> Any:
         return providers[0] if len(providers) == 1 else ChainReasoning(providers)
     if choice == "rules":
         from ops.adapters.reasoning.rules import RulesReasoning
+
         return RulesReasoning()
     if choice == "fault":
         from ops.adapters.reasoning.fault import FaultReasoning
+
         return FaultReasoning(FIXTURES_DIR / "agentic" / "llm-faults.json")
     raise ReasoningUnavailable(f"unknown reasoning adapter {choice!r} (llm | rules | fault)")
 
@@ -41,8 +45,10 @@ def guardrail_policy() -> GuardrailPolicy:
 
 
 def budget_ledger(started_at: float | None = None) -> BudgetLedger:
-    return BudgetLedger(BudgetLimits.from_config(config_yaml.load("policy")["budgets"]),
-                        started_at=time.monotonic() if started_at is None else started_at)
+    return BudgetLedger(
+        BudgetLimits.from_config(config_yaml.load("policy")["budgets"]),
+        started_at=time.monotonic() if started_at is None else started_at,
+    )
 
 
 def max_attempts() -> int:
@@ -65,14 +71,17 @@ def telemetry_source() -> str:
 
 def live_telemetry() -> Any:
     from ops.adapters.telemetry.live import LiveTelemetry
+
     return LiveTelemetry(dict(config_yaml.load("adapters").get("endpoints") or {}))
 
 
-def build_case(dataset: str, run_id: str, incident_id: str | None = None, source: str | None = None,
-               live: Any = None) -> Case:
+def build_case(
+    dataset: str, run_id: str, incident_id: str | None = None, source: str | None = None, live: Any = None
+) -> Case:
     """Dataset -> Correlate-stage case (evidence, findings, candidates, fits) from the fixture file or the live
     Prometheus/Loki/Tempo stack (`source`, default from config/adapters.yaml)."""
     from ops.adapters.fixture import datasets
+
     src = source or telemetry_source()
     bundle = (live or live_telemetry()).load(dataset) if src == "live" else datasets.load(dataset)
     return assemble_case(bundle, run_id=run_id, directory=directory(), tuning=tuning(), incident_id=incident_id)
@@ -89,8 +98,14 @@ def llm_chain() -> list[dict[str, Any]]:
             continue
         try:
             s = LlmSettings.from_env(prefix=prefix)
-            out.append({"model": s.model, "provider": s.base_url.split("//")[-1].split("/")[0], "keys": len(s.keys),
-                        "response_format": s.response_format})
+            out.append(
+                {
+                    "model": s.model,
+                    "provider": s.base_url.split("//")[-1].split("/")[0],
+                    "keys": len(s.keys),
+                    "response_format": s.response_format,
+                }
+            )
         except ReasoningUnavailable as exc:
             out.append({"prefix": prefix, "error": str(exc)[:120]})
     return out

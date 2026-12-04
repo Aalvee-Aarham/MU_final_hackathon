@@ -1,0 +1,727 @@
+{
+  "command": "attribute",
+  "dataset": "A",
+  "adapter_requested": "llm",
+  "proposal": {
+    "candidates": [
+      {
+        "id": "C2",
+        "target": "DestinationRule/ledger-service",
+        "fields": [
+          {
+            "path": "trafficPolicy.connectionPool.tcp.maxConnections",
+            "before": "200",
+            "after": "20"
+          }
+        ],
+        "change_ref": "a41f9c2",
+        "source": "git",
+        "effective_at": "2026-12-03T02:01:00+06:00",
+        "author": "farhana.akter@kolapata.example",
+        "merger": null,
+        "principal_kind": "human",
+        "mechanism": "http1_pool_overflow",
+        "fit": "strong",
+        "timing": "feasible",
+        "supporting": [
+          "E7",
+          "E4",
+          "E3",
+          "E9",
+          "E10",
+          "E14",
+          "E18"
+        ],
+        "contradicting": [],
+        "model_supporting": [
+          "E7",
+          "E4",
+          "E3",
+          "E9",
+          "E10",
+          "E14",
+          "E18"
+        ],
+        "model_rank": 1,
+        "model_mechanism": "http1_pool_overflow",
+        "change_evidence": [
+          "E18"
+        ],
+        "reasons": [
+          "DestinationRule/ledger-service is the callee on the failing edge payments-api -> ledger-service"
+        ],
+        "field_fits": [
+          {
+            "path": "trafficPolicy.connectionPool.tcp.maxConnections",
+            "verdict": "fits",
+            "reason": "200->20 (decrease) produces http1_pool_overflow"
+          }
+        ]
+      }
+    ],
+    "claims": [
+      {
+        "text": "http1_pool_overflow on payments-api -> ledger-service (reporter=source): sidecar mode: the pool is per caller pod, so scaling the caller adds capacity; no rise of 5xx at reporter=destination for ledger-service: the callee did not fail the requests itself; the caller's proxy rejected them",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E7",
+          "E4",
+          "E3",
+          "E9",
+          "E10",
+          "E14"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      },
+      {
+        "text": "Candidate C1 is inadmissible because its change increased maxConnections, which contradicts the observed http1_pool_overflow signature.",
+        "kind": "ruled_out",
+        "evidence_ids": [
+          "E17",
+          "E7",
+          "E4",
+          "E3"
+        ],
+        "candidate_id": "C1",
+        "source": "llm",
+        "vetoed": false
+      }
+    ],
+    "ruled_out": [
+      {
+        "id": "C1",
+        "target": "DestinationRule/ledger-service",
+        "change_ref": "7c21e0b",
+        "reason": "Mechanism Signature Check: 100->200 is an increase; only a decrease produces http1_pool_overflow",
+        "model_reason": "Candidate C1 is inadmissible because its change increased maxConnections, which contradicts the observed http1_pool_overflow signature.",
+        "evidence": [
+          "E17",
+          "E7",
+          "E4",
+          "E3"
+        ]
+      }
+    ],
+    "missing": [],
+    "question": null,
+    "declined": false,
+    "intent": {
+      "value": "deliberate_mitigation",
+      "label": "LLM-assisted intent reading; informs the plan, never overrides a guard",
+      "adapter": "llm"
+    },
+    "vetoes": [],
+    "findings": [
+      {
+        "mechanism": "http1_pool_overflow",
+        "caller": "payments-api",
+        "callers": [
+          "payments-api"
+        ],
+        "callee": "ledger-service",
+        "reporter": "source",
+        "strength": "strong",
+        "supporting": [
+          "E7",
+          "E4",
+          "E3",
+          "E9",
+          "E10",
+          "E14"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "sidecar mode: the pool is per caller pod, so scaling the caller adds capacity",
+          "no rise of 5xx at reporter=destination for ledger-service: the callee did not fail the requests itself; the caller's proxy rejected them"
+        ],
+        "onset": null,
+        "subset": null,
+        "pod": null,
+        "invalid": []
+      }
+    ],
+    "sources_searched": {
+      "git": "found (2)",
+      "gitops": "unavailable: not part of the Part I fixture format",
+      "k8s_audit": "unavailable: not part of the Part I fixture format",
+      "feature_flag": "unavailable: not part of the Part I fixture format"
+    },
+    "injection_flagged": [],
+    "corrections_applied": [],
+    "adapter": "llm",
+    "ai": true,
+    "model_disagreed": false,
+    "model_question": null,
+    "critic": {
+      "verdict": "ok",
+      "summary": "C2 is the supported cause; C1 is ruled out by its opposite change direction.",
+      "question": null,
+      "adapter": "llm",
+      "label": "model critique; a human reviews the proposal either way"
+    },
+    "status": "proposed"
+  },
+  "trajectory": [
+    {
+      "n": 1,
+      "role": "triage",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:2fe68e467c914ca77dc35d4bf54dc2a8a03fbfd5ca6e6d68d726cf85d1b2c3e2",
+      "summary": "",
+      "step": null,
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": false,
+          "reason": "tool get_trace: argument 'trace_id' is required"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": false,
+      "rejected_layer": "tool",
+      "duration_ms": 3581,
+      "tokens": 4284,
+      "model": "openai/gpt-oss-120b",
+      "prompt_version": "system_v2",
+      "stop_reason": "rejected_retry",
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "unavailable",
+          "calls": 34,
+          "latency_ms": 2316,
+          "detail": "HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m2tcdxa9eq5r87e24j3exahp` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199017, Reque"
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 1,
+          "latency_ms": 1264,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "role": "triage",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:c797dfb8493865dd01da99e99877453861e002614c5e80507cdef565eabbc84e",
+      "summary": "Need trace_id to fetch detailed trace and confirm candidate attribution.",
+      "step": "ask_operator",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 2357,
+      "tokens": 4260,
+      "model": "openai/gpt-oss-120b",
+      "prompt_version": "system_v2",
+      "stop_reason": "triage_done",
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "unavailable",
+          "calls": 17,
+          "latency_ms": 1109,
+          "detail": "HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m2tmj964e0h83f77h3y9ac9t` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 197193, Reque"
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 2,
+          "latency_ms": 1247,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:c15c8813b5c503c8bd1d22508008e200d9b8db3f7fbf7d8668a3f54d5a426b7c",
+      "summary": "The 503 UO overload is caused by the recent reduction of tcp.maxConnections in DestinationRule/ledger-service (C2).",
+      "step": "propose_attribution",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1330,
+      "tokens": 4333,
+      "model": "openai/gpt-oss-120b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "circuit_open",
+          "calls": 0,
+          "latency_ms": 0,
+          "detail": "llm: circuit open after 3 failures (ConnectionError: HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m2tmj964e0h83f77h3y9ac9t` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 197)"
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 2,
+          "latency_ms": 1329,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "n": 4,
+      "role": "verifier",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:db838caf36ea409e00592e20997741c03c2b9897cb61a5ce0d633d2df72c75de",
+      "summary": "C2 is the supported cause; C1 is ruled out by its opposite change direction.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1118,
+      "tokens": 4225,
+      "model": "openai/gpt-oss-120b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "circuit_open",
+          "calls": 0,
+          "latency_ms": 0,
+          "detail": "llm: circuit open after 3 failures (ConnectionError: HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m2tmj964e0h83f77h3y9ac9t` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 197)"
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 2,
+          "latency_ms": 1117,
+          "detail": ""
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "type": "agent_step",
+      "n": 1,
+      "role": "triage",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:2fe68e467c914ca77dc35d4bf54dc2a8a03fbfd5ca6e6d68d726cf85d1b2c3e2",
+      "summary": "",
+      "step": null,
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": false,
+          "reason": "tool get_trace: argument 'trace_id' is required"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": false,
+      "rejected_layer": "tool",
+      "duration_ms": 3581,
+      "tokens": 4284,
+      "model": "openai/gpt-oss-120b",
+      "prompt_version": "system_v2",
+      "stop_reason": "rejected_retry",
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "unavailable",
+          "calls": 34,
+          "latency_ms": 2316,
+          "detail": "HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m2tcdxa9eq5r87e24j3exahp` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 199017, Reque"
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 1,
+          "latency_ms": 1264,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "type": "agent_step",
+      "n": 2,
+      "role": "triage",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:c797dfb8493865dd01da99e99877453861e002614c5e80507cdef565eabbc84e",
+      "summary": "Need trace_id to fetch detailed trace and confirm candidate attribution.",
+      "step": "ask_operator",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 2357,
+      "tokens": 4260,
+      "model": "openai/gpt-oss-120b",
+      "prompt_version": "system_v2",
+      "stop_reason": "triage_done",
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "unavailable",
+          "calls": 17,
+          "latency_ms": 1109,
+          "detail": "HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m2tmj964e0h83f77h3y9ac9t` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 197193, Reque"
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 2,
+          "latency_ms": 1247,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "type": "guard_rejected",
+      "layer": "tool",
+      "reason": "tool get_trace: argument 'trace_id' is required",
+      "adapter": "llm",
+      "role": "triage"
+    },
+    {
+      "type": "provider_fallback",
+      "from": "qwen/qwen3.8-27b",
+      "to": "openai/gpt-oss-120b",
+      "reason": "circuit_open",
+      "attempts": 2
+    },
+    {
+      "type": "agent_step",
+      "n": 3,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:c15c8813b5c503c8bd1d22508008e200d9b8db3f7fbf7d8668a3f54d5a426b7c",
+      "summary": "The 503 UO overload is caused by the recent reduction of tcp.maxConnections in DestinationRule/ledger-service (C2).",
+      "step": "propose_attribution",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1330,
+      "tokens": 4333,
+      "model": "openai/gpt-oss-120b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "circuit_open",
+          "calls": 0,
+          "latency_ms": 0,
+          "detail": "llm: circuit open after 3 failures (ConnectionError: HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m2tmj964e0h83f77h3y9ac9t` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 197)"
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 2,
+          "latency_ms": 1329,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "type": "cause_attributed",
+      "candidate": "C2",
+      "target": "DestinationRule/ledger-service",
+      "change_ref": "a41f9c2",
+      "mechanism": "http1_pool_overflow",
+      "fields": [
+        {
+          "path": "trafficPolicy.connectionPool.tcp.maxConnections",
+          "before": "200",
+          "after": "20"
+        }
+      ],
+      "supporting": [
+        "E7",
+        "E4",
+        "E3",
+        "E9",
+        "E10",
+        "E14",
+        "E18"
+      ],
+      "adapter": "llm",
+      "ai": true,
+      "status": "proposed"
+    },
+    {
+      "type": "agent_step",
+      "n": 4,
+      "role": "verifier",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:db838caf36ea409e00592e20997741c03c2b9897cb61a5ce0d633d2df72c75de",
+      "summary": "C2 is the supported cause; C1 is ruled out by its opposite change direction.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1118,
+      "tokens": 4225,
+      "model": "openai/gpt-oss-120b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "circuit_open",
+          "calls": 0,
+          "latency_ms": 0,
+          "detail": "llm: circuit open after 3 failures (ConnectionError: HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m2tmj964e0h83f77h3y9ac9t` service tier `on_demand` on tokens per day (TPD): Limit 200000, Used 197)"
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 2,
+          "latency_ms": 1117,
+          "detail": ""
+        }
+      ]
+    }
+  ],
+  "accepted": true,
+  "rejection": null,
+  "fallback_used": false,
+  "actions": [],
+  "context_digest": "sha256:c15c8813b5c503c8bd1d22508008e200d9b8db3f7fbf7d8668a3f54d5a426b7c",
+  "raw_outputs": [
+    {
+      "attempt": 1,
+      "adapter": "llm",
+      "sha256": "37c15af029515980fc498a49ee0c0653e6f6904ca1b2a0d50513c5cec258862c",
+      "chars": 703,
+      "truncated": false,
+      "text": "{\n  \"step\": \"tool_call\",\n  \"tool\": \"get_trace\",\n  \"args\": {\n    \"selector\": null,\n    \"start\": \"2026-12-03T02:00:00+06:00\",\n    \"end\": \"2026-12-03T02:05:00+06:00\",\n    \"step_s\": null,\n    \"limit\": 100,\n    \"trace_id\": null,\n    \"sources\": null,\n    \"change_id\": null,\n    \"candidate_id\": null,\n    \"target\": null,\n    \"field\": null,\n    \"desired\": null,\n    \"dry_run\": null,\n    \"idempotency_key\": null\n  },\n  \"question\": \"Provide trace data for the payments-api -> ledger-service edge within the incident window to determine the exact timing of the first 503 UO responses relative to the change at 02:01.\",\n  \"summary\": \"Need timing of first overflow traces to confirm if change C2 caused the issue.\"\n}"
+    },
+    {
+      "attempt": 2,
+      "adapter": "llm",
+      "sha256": "cf8bf8b9639c612e8945d07002ddd789d1b2e31598cda182730194885c828b5b",
+      "chars": 585,
+      "truncated": false,
+      "text": "{\n  \"step\": \"ask_operator\",\n  \"tool\": null,\n  \"args\": {\n    \"selector\": null,\n    \"start\": null,\n    \"end\": null,\n    \"step_s\": null,\n    \"limit\": null,\n    \"trace_id\": null,\n    \"sources\": null,\n    \"change_id\": null,\n    \"candidate_id\": null,\n    \"target\": null,\n    \"field\": null,\n    \"desired\": null,\n    \"dry_run\": null,\n    \"idempotency_key\": null\n  },\n  \"question\": \"Please provide the trace_id for the CLIENT span payments\u2011api -> ledger\u2011service (E14) so we can retrieve the full trace.\",\n  \"summary\": \"Need trace_id to fetch detailed trace and confirm candidate attribution.\"\n}"
+    },
+    {
+      "attempt": 1,
+      "adapter": "llm",
+      "sha256": "102e1eb4c600b233d1f78c56d8a2201b22bcc56ff97734fabf6cc200863389a1",
+      "chars": 723,
+      "truncated": false,
+      "text": "{\n  \"step\": \"propose_attribution\",\n  \"ranking\": [\n    {\n      \"candidate_id\": \"C2\",\n      \"mechanism\": \"http1_pool_overflow\",\n      \"supporting\": [\"E7\", \"E4\", \"E3\", \"E9\", \"E10\", \"E14\", \"E18\"],\n      \"contradicting\": []\n    }\n  ],\n  \"intent\": \"deliberate_mitigation\",\n  \"claims\": [\n    {\n      \"text\": \"Candidate C1 is inadmissible because its change increased maxConnections, which contradicts the observed http1_pool_overflow signature.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\"E17\", \"E7\", \"E4\", \"E3\"],\n      \"candidate_id\": \"C1\"\n    }\n  ],\n  \"question\": \"\",\n  \"summary\": \"The 503 UO overload is caused by the recent reduction of tcp.maxConnections in DestinationRule/ledger-service (C2).\",\n  \"injection\": []\n}"
+    },
+    {
+      "attempt": 4,
+      "adapter": "llm",
+      "sha256": "b375c1f6cdfdd3bcdad8a0a18957aad0c6068ab0fa07806eacfabb8c6bca0e4d",
+      "chars": 441,
+      "truncated": false,
+      "text": "{\n  \"step\": \"stop\",\n  \"claims\": [\n    {\n      \"text\": \"Candidate C1 is ruled out because its change increased maxConnections (100\u2192200), which contradicts the http1_pool_overflow signature that requires a decrease.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\"E17\", \"E7\", \"E4\", \"E3\"],\n      \"candidate_id\": \"C1\"\n    }\n  ],\n  \"question\": \"\",\n  \"summary\": \"C2 is the supported cause; C1 is ruled out by its opposite change direction.\"\n}"
+    }
+  ],
+  "context_corrections": [],
+  "label": "measured (real provider call)"
+}

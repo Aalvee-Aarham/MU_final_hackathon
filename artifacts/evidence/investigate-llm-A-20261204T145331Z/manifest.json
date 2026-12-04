@@ -1,0 +1,499 @@
+{
+  "command": "attribute",
+  "dataset": "A",
+  "adapter_requested": "llm",
+  "proposal": {
+    "candidates": [],
+    "claims": [
+      {
+        "text": "http1_pool_overflow on payments-api -> ledger-service (reporter=source): sidecar mode: the pool is per caller pod, so scaling the caller adds capacity; no rise of 5xx at reporter=destination for ledger-service: the callee did not fail the requests itself; the caller's proxy rejected them",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E7",
+          "E4",
+          "E3",
+          "E9",
+          "E10",
+          "E14"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      },
+      {
+        "text": "C1 is ruled out because increasing maxConnections from 100 to 200 contradicts the http1_pool_overflow mechanism, which requires a decrease in capacity.",
+        "kind": "ruled_out",
+        "evidence_ids": [
+          "E17",
+          "E7",
+          "E4",
+          "E3"
+        ],
+        "candidate_id": "C1",
+        "source": "llm",
+        "vetoed": false
+      },
+      {
+        "text": "C2 is ruled out because its effective time (02:01:00) is after the incident onset (02:00:00), meaning it cannot have started the failure.",
+        "kind": "ruled_out",
+        "evidence_ids": [
+          "E18"
+        ],
+        "candidate_id": "C2",
+        "source": "llm",
+        "vetoed": false
+      }
+    ],
+    "ruled_out": [
+      {
+        "id": "C1",
+        "target": "DestinationRule/ledger-service",
+        "change_ref": "7c21e0b",
+        "reason": "Mechanism Signature Check: 100->200 is an increase; only a decrease produces http1_pool_overflow",
+        "model_reason": "C1 is ruled out because increasing maxConnections from 100 to 200 contradicts the http1_pool_overflow mechanism, which requires a decrease in capacity.",
+        "evidence": [
+          "E17",
+          "E7",
+          "E4",
+          "E3"
+        ]
+      },
+      {
+        "id": "C2",
+        "target": "DestinationRule/ledger-service",
+        "change_ref": "a41f9c2",
+        "reason": "effective at 2026-12-03T02:01:00+06:00, after the onset: it cannot have started the failure",
+        "model_reason": "C2 is ruled out because its effective time (02:01:00) is after the incident onset (02:00:00), meaning it cannot have started the failure.",
+        "evidence": [
+          "E18"
+        ]
+      }
+    ],
+    "missing": [
+      "metrics: 5-minute window totals only; no baseline before the window (onset <= window start)"
+    ],
+    "question": "No candidate's object and field can produce the observed signature. Observed http1_pool_overflow on payments-api -> ledger-service. Which change touched ledger-service before 2026-12-03T02:00:00+06:00?",
+    "declined": true,
+    "intent": null,
+    "vetoes": [],
+    "findings": [
+      {
+        "mechanism": "http1_pool_overflow",
+        "caller": "payments-api",
+        "callers": [
+          "payments-api"
+        ],
+        "callee": "ledger-service",
+        "reporter": "source",
+        "strength": "strong",
+        "supporting": [
+          "E7",
+          "E4",
+          "E3",
+          "E9",
+          "E10",
+          "E14"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "sidecar mode: the pool is per caller pod, so scaling the caller adds capacity",
+          "no rise of 5xx at reporter=destination for ledger-service: the callee did not fail the requests itself; the caller's proxy rejected them"
+        ],
+        "onset": null,
+        "subset": null,
+        "pod": null,
+        "invalid": []
+      }
+    ],
+    "sources_searched": {
+      "git": "found (2)",
+      "gitops": "unavailable: not part of the Part I fixture format",
+      "k8s_audit": "unavailable: not part of the Part I fixture format",
+      "feature_flag": "unavailable: not part of the Part I fixture format"
+    },
+    "injection_flagged": [],
+    "corrections_applied": [],
+    "adapter": "llm",
+    "ai": true,
+    "model_disagreed": false,
+    "model_question": "No candidate's object and field can produce the observed signature. Observed http1_pool_overflow on payments-api -> ledger-service. Which change touched ledger-service before 2026-12-03T02:00:00+06:00?",
+    "critic": {
+      "verdict": "gap",
+      "summary": "Both candidates are ruled out; need earlier change to ledger-service connection pool before onset.",
+      "question": "Which change to DestinationRule/ledger-service (or related config) affecting trafficPolicy.connectionPool.tcp.maxConnections occurred before 2026-12-03T02:00:00+06:00 and could explain the observed http1_pool_overflow?",
+      "adapter": "llm",
+      "label": "model critique; a human reviews the proposal either way"
+    },
+    "status": "proposed"
+  },
+  "trajectory": [
+    {
+      "n": 1,
+      "role": "triage",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:39742cd5beceabc78e7df91402f3b7ecf97ee260bcf6bf869ca13bb0212d1369",
+      "summary": "Evidence confirms http1_pool_overflow on payments-api to ledger-service; no further reads needed.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1653,
+      "tokens": 3914,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": "triage_done",
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 14,
+          "latency_ms": 1652,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:2ee1eef9c36d19d3711fe985c48356054047f83ed4f3ad8780b422449bbc24dc",
+      "summary": "Both candidates are inadmissible: C1 increases capacity (contradicts overflow), C2 is after onset. Need pre-onset change to ledger-service pool config.",
+      "step": "ask_operator",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 2309,
+      "tokens": 4150,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 14,
+          "latency_ms": 2308,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "role": "verifier",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:1671183eaa3b42ef0fac49dfd7ce3657f82f1eb59c9be765731e2f6b1f5b9fe2",
+      "summary": "Both candidates are ruled out; need earlier change to ledger-service connection pool before onset.",
+      "step": "ask_operator",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 3950,
+      "tokens": 4194,
+      "model": "openai/gpt-oss-120b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "unavailable",
+          "calls": 34,
+          "latency_ms": 2624,
+          "detail": "HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m2tmmqeye08vsg2edj8w26yv` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 4873,"
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 1,
+          "latency_ms": 1324,
+          "detail": ""
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "type": "agent_step",
+      "n": 1,
+      "role": "triage",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:39742cd5beceabc78e7df91402f3b7ecf97ee260bcf6bf869ca13bb0212d1369",
+      "summary": "Evidence confirms http1_pool_overflow on payments-api to ledger-service; no further reads needed.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1653,
+      "tokens": 3914,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": "triage_done",
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 14,
+          "latency_ms": 1652,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "type": "agent_step",
+      "n": 2,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:2ee1eef9c36d19d3711fe985c48356054047f83ed4f3ad8780b422449bbc24dc",
+      "summary": "Both candidates are inadmissible: C1 increases capacity (contradicts overflow), C2 is after onset. Need pre-onset change to ledger-service pool config.",
+      "step": "ask_operator",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 2309,
+      "tokens": 4150,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 14,
+          "latency_ms": 2308,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "type": "cause_declined",
+      "question": "No candidate's object and field can produce the observed signature. Observed http1_pool_overflow on payments-api -> ledger-service. Which change touched ledger-service before 2026-12-03T02:00:00+06:00?",
+      "missing": [
+        "metrics: 5-minute window totals only; no baseline before the window (onset <= window start)"
+      ],
+      "adapter": "llm",
+      "ai": true
+    },
+    {
+      "type": "agent_step",
+      "n": 3,
+      "role": "verifier",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:1671183eaa3b42ef0fac49dfd7ce3657f82f1eb59c9be765731e2f6b1f5b9fe2",
+      "summary": "Both candidates are ruled out; need earlier change to ledger-service connection pool before onset.",
+      "step": "ask_operator",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 3950,
+      "tokens": 4194,
+      "model": "openai/gpt-oss-120b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "unavailable",
+          "calls": 34,
+          "latency_ms": 2624,
+          "detail": "HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01m2tmmqeye08vsg2edj8w26yv` service tier `on_demand` on input tokens per minute (ITPM): Limit 7000, Used 4873,"
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 1,
+          "latency_ms": 1324,
+          "detail": ""
+        }
+      ]
+    }
+  ],
+  "accepted": true,
+  "rejection": null,
+  "fallback_used": false,
+  "actions": [],
+  "context_digest": "sha256:2ee1eef9c36d19d3711fe985c48356054047f83ed4f3ad8780b422449bbc24dc",
+  "raw_outputs": [
+    {
+      "attempt": 1,
+      "adapter": "llm",
+      "sha256": "9cc1da93839d42ab3438a653ece77f1247b9963545c34274891b0bf298b1e42c",
+      "chars": 483,
+      "truncated": false,
+      "text": "{\n  \"step\": \"stop\",\n  \"tool\": null,\n  \"args\": {\n    \"selector\": null,\n    \"start\": null,\n    \"end\": null,\n    \"step_s\": null,\n    \"limit\": null,\n    \"trace_id\": null,\n    \"sources\": null,\n    \"change_id\": null,\n    \"candidate_id\": null,\n    \"target\": null,\n    \"field\": null,\n    \"desired\": null,\n    \"dry_run\": null,\n    \"idempotency_key\": null\n  },\n  \"question\": \"\",\n  \"summary\": \"Evidence confirms http1_pool_overflow on payments-api to ledger-service; no further reads needed.\"\n}"
+    },
+    {
+      "attempt": 1,
+      "adapter": "llm",
+      "sha256": "21dc932c18531ba39a337b3a2d0a6f0ddc5e94831ef8d1a539446865535e286d",
+      "chars": 1081,
+      "truncated": false,
+      "text": "{\n  \"step\": \"ask_operator\",\n  \"ranking\": [],\n  \"intent\": null,\n  \"claims\": [\n    {\n      \"text\": \"C1 is ruled out because increasing maxConnections from 100 to 200 contradicts the http1_pool_overflow mechanism, which requires a decrease in capacity.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\n        \"E17\",\n        \"E7\",\n        \"E4\",\n        \"E3\"\n      ],\n      \"candidate_id\": \"C1\"\n    },\n    {\n      \"text\": \"C2 is ruled out because its effective time (02:01:00) is after the incident onset (02:00:00), meaning it cannot have started the failure.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\n        \"E18\"\n      ],\n      \"candidate_id\": \"C2\"\n    }\n  ],\n  \"question\": \"No candidate's object and field can produce the observed signature. Observed http1_pool_overflow on payments-api -> ledger-service. Which change touched ledger-service before 2026-12-03T02:00:00+06:00?\",\n  \"summary\": \"Both candidates are inadmissible: C1 increases capacity (contradicts overflow), C2 is after onset. Need pre-onset change to ledger-service pool config.\",\n  \"injection\": []\n}"
+    },
+    {
+      "attempt": 3,
+      "adapter": "llm",
+      "sha256": "af16640d5d668851bc5ac0c21d88e9b407d14a3831e34c00ad068052d5dac657",
+      "chars": 957,
+      "truncated": false,
+      "text": "{\n  \"step\": \"ask_operator\",\n  \"claims\": [\n    {\n      \"text\": \"C1 is ruled out because increasing maxConnections (100\u2192200) contradicts the http1_pool_overflow mechanism, which requires a decrease in capacity.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\"E17\", \"E7\", \"E4\", \"E3\"],\n      \"candidate_id\": \"C1\"\n    },\n    {\n      \"text\": \"C2 is ruled out because its effective time (2026-12-03T02:01:00+06:00) is after the incident onset (2026-12-03T02:00:00+06:00), so it cannot have caused the failure.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\"E18\"],\n      \"candidate_id\": \"C2\"\n    }\n  ],\n  \"question\": \"Which change to DestinationRule/ledger-service (or related config) affecting trafficPolicy.connectionPool.tcp.maxConnections occurred before 2026-12-03T02:00:00+06:00 and could explain the observed http1_pool_overflow?\",\n  \"summary\": \"Both candidates are ruled out; need earlier change to ledger-service connection pool before onset.\"\n}"
+    }
+  ],
+  "label": "measured (real provider call)"
+}

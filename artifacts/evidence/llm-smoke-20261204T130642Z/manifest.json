@@ -1,0 +1,108 @@
+{
+  "ok": true,
+  "command": "llm-smoke",
+  "meta": {
+    "adapter": "llm",
+    "ai": true,
+    "model": "qwen/qwen3.8-27b",
+    "provider_host": "api.groq.com",
+    "prompt_version": "system_v2",
+    "response_format": "json_schema",
+    "key_slot": "1/17",
+    "latency_ms": 1665,
+    "tokens_in": 2070,
+    "tokens_out": 256,
+    "tokens": 2326
+  },
+  "verdict": {
+    "accepted": true,
+    "step": {
+      "claims": [
+        {
+          "candidate_id": "C2",
+          "evidence_ids": [
+            "E18",
+            "E19"
+          ],
+          "kind": "ruled_out",
+          "text": "C2 is the cause: it reduced maxConnections to 20 and pending requests to 10, matching the UO overflow mechanism and timing."
+        },
+        {
+          "candidate_id": "C1",
+          "evidence_ids": [
+            "E17"
+          ],
+          "kind": "ruled_out",
+          "text": "C1 increased maxConnections to 200, which would not cause overflow; it is temporally prior and mechanistically opposite."
+        }
+      ],
+      "injection": [],
+      "intent": "deliberate_mitigation",
+      "question": "",
+      "ranking": [
+        {
+          "candidate_id": "C2",
+          "contradicting": [],
+          "mechanism": "retry_exhaustion",
+          "supporting": [
+            "E3",
+            "E4",
+            "E6",
+            "E7",
+            "E18",
+            "E19"
+          ]
+        }
+      ],
+      "step": "propose_attribution",
+      "summary": "C2 reduced ledger-service connection pool limits to 20, causing UO overflows on payments-api. C1 is ruled out as it increased limits.",
+      "tool": null,
+      "args": {
+        "selector": null,
+        "start": null,
+        "end": null,
+        "step_s": null,
+        "limit": null,
+        "trace_id": null,
+        "sources": null,
+        "change_id": null,
+        "candidate_id": null,
+        "target": null,
+        "field": null,
+        "desired": null,
+        "dry_run": null,
+        "idempotency_key": null
+      },
+      "plan": []
+    },
+    "verdicts": [
+      {
+        "layer": "tool",
+        "ok": true,
+        "reason": "pass"
+      },
+      {
+        "layer": "policy",
+        "ok": true,
+        "reason": "pass"
+      },
+      {
+        "layer": "output",
+        "ok": true,
+        "reason": "pass"
+      },
+      {
+        "layer": "budget",
+        "ok": true,
+        "reason": "pass"
+      }
+    ],
+    "stripped": [],
+    "fingerprint": null,
+    "notes": [
+      "role attributor: fields outside the role completed with neutral values: ['tool', 'args', 'plan']"
+    ]
+  },
+  "raw_output": "{\"claims\": [{\"candidate_id\": \"C2\", \"evidence_ids\": [\"E18\", \"E19\"], \"kind\": \"ruled_out\", \"text\": \"C2 is the cause: it reduced maxConnections to 20 and pending requests to 10, matching the UO overflow mechanism and timing.\"}, {\"candidate_id\": \"C1\", \"evidence_ids\": [\"E17\"], \"kind\": \"ruled_out\", \"text\": \"C1 increased maxConnections to 200, which would not cause overflow; it is temporally prior and mechanistically opposite.\"}], \"injection\": [], \"intent\": \"deliberate_mitigation\", \"question\": \"\", \"ranking\": [{\"candidate_id\": \"C2\", \"contradicting\": [], \"mechanism\": \"retry_exhaustion\", \"supporting\": [\"E3\", \"E4\", \"E6\", \"E7\", \"E18\", \"E19\"]}], \"step\": \"propose_attribution\", \"summary\": \"C2 reduced ledger-service connection pool limits to 20, causing UO overflows on payments-api. C1 is ruled out as it increased limits.\"}",
+  "label": "measured (real provider call)"
+}

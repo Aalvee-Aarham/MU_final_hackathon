@@ -1,0 +1,486 @@
+{
+  "command": "attribute",
+  "dataset": "corrected/H",
+  "adapter_requested": "llm",
+  "proposal": {
+    "candidates": [],
+    "claims": [
+      {
+        "text": "config_rejected on ? -> ledger-service (reporter=destination): ledger-service rejects its configuration: maxConnections=0 (E7); 0 replicas of ledger-service ready",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E7",
+          "E4"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      },
+      {
+        "text": "outlier_full_ejection on payments-api -> ledger-service (reporter=source): signature UH read from sampled records (no labelled error series in this source); outlier ejections active 8 of 8 hosts",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E6",
+          "E8",
+          "E3"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      },
+      {
+        "text": "C1 is ruled out because the live object has maxConnections=0 (E7), which contradicts the change's after-value of 20 (E10). Rolling back C1 would restore the invalid value 0, causing a crash.",
+        "kind": "ruled_out",
+        "evidence_ids": [
+          "E7",
+          "E10"
+        ],
+        "candidate_id": "C1",
+        "source": "llm",
+        "vetoed": false
+      }
+    ],
+    "ruled_out": [
+      {
+        "id": "C1",
+        "target": "DestinationRule/ledger-service",
+        "change_ref": "b7a6c90",
+        "reason": "no mechanism fit: rollback hazard: the previous value 0 of trafficPolicy.connectionPool.tcp.maxConnections is the value ledger-service rejects (E7); rolling back this change would restore the crash. The running value 0 differs from this revision's 20: the live object does not match it",
+        "model_reason": "C1 is ruled out because the live object has maxConnections=0 (E7), which contradicts the change's after-value of 20 (E10). Rolling back C1 would restore the invalid value 0, causing a crash.",
+        "evidence": [
+          "E10"
+        ]
+      }
+    ],
+    "missing": [
+      "metrics: 5-minute window totals only; no baseline before the window (onset <= window start)"
+    ],
+    "question": "ledger-service rejects its configuration (maxConnections=0; 0 replicas of ledger-service ready). No change in git, gitops, k8s_audit, feature_flag sets maxConnections=0, and rolling back the change that moved it away from that value would restore the crash. Which actor or controller applied maxConnections=0 to the live object? Escalate: no automated rollback is safe.",
+    "declined": true,
+    "intent": null,
+    "vetoes": [],
+    "findings": [
+      {
+        "mechanism": "config_rejected",
+        "caller": null,
+        "callers": [],
+        "callee": "ledger-service",
+        "reporter": "destination",
+        "strength": "strong",
+        "supporting": [
+          "E7",
+          "E4"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "ledger-service rejects its configuration: maxConnections=0 (E7)",
+          "0 replicas of ledger-service ready"
+        ],
+        "onset": null,
+        "subset": null,
+        "pod": null,
+        "invalid": [
+          "maxConnections=0"
+        ]
+      },
+      {
+        "mechanism": "outlier_full_ejection",
+        "caller": "payments-api",
+        "callers": [
+          "payments-api"
+        ],
+        "callee": "ledger-service",
+        "reporter": "source",
+        "strength": "strong",
+        "supporting": [
+          "E6",
+          "E8",
+          "E3"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "signature UH read from sampled records (no labelled error series in this source)",
+          "outlier ejections active 8 of 8 hosts"
+        ],
+        "onset": null,
+        "subset": null,
+        "pod": null,
+        "invalid": []
+      }
+    ],
+    "sources_searched": {
+      "git": "found (1)",
+      "gitops": "unavailable: not part of the Part I fixture format",
+      "k8s_audit": "unavailable: not part of the Part I fixture format",
+      "feature_flag": "unavailable: not part of the Part I fixture format"
+    },
+    "injection_flagged": [],
+    "corrections_applied": [],
+    "adapter": "llm",
+    "ai": true,
+    "model_disagreed": false,
+    "model_question": "Which actor or controller applied maxConnections=0 to the live DestinationRule/ledger-service object? No tracked change sets this value, and rolling back the only known change (C1) would restore the crash condition.",
+    "critic": {
+      "verdict": "ok",
+      "summary": "Proposal correctly rules out C1 due to rollback hazard and live state mismatch. No contradictions found.",
+      "question": null,
+      "adapter": "llm",
+      "label": "model critique; a human reviews the proposal either way"
+    },
+    "status": "proposed"
+  },
+  "trajectory": [
+    {
+      "n": 1,
+      "role": "triage",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:34cff6c50a164ed4d5a7164ed36bbb42aececcc71579af58d2a3dfd7de8663f9",
+      "summary": "Evidence is sufficient: ledger-service rejects maxConnections=0 (E7) causing 0 replicas (E4) and UH ejections (E3, E6, E8); C1 is a rollback hazard.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1001,
+      "tokens": 3377,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": "triage_done",
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 4,
+          "latency_ms": 1000,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:050484575e7e1da5f721c24ba1613680e2ea681feece3db1df6d305182729392",
+      "summary": "ledger-service rejects maxConnections=0 (E7). C1 is a rollback hazard (restores 0). No tracked change sets 0. Need to identify the actor who applied the invalid config to the live object.",
+      "step": "ask_operator",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1116,
+      "tokens": 3517,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 5,
+          "latency_ms": 1116,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "role": "verifier",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:193a7adf0be8237aa14828cd684f1e1172d94760f513759eb3f8a5d569684eb6",
+      "summary": "Proposal correctly rules out C1 due to rollback hazard and live state mismatch. No contradictions found.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1354,
+      "tokens": 3479,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 6,
+          "latency_ms": 1353,
+          "detail": ""
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "type": "agent_step",
+      "n": 1,
+      "role": "triage",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:34cff6c50a164ed4d5a7164ed36bbb42aececcc71579af58d2a3dfd7de8663f9",
+      "summary": "Evidence is sufficient: ledger-service rejects maxConnections=0 (E7) causing 0 replicas (E4) and UH ejections (E3, E6, E8); C1 is a rollback hazard.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1001,
+      "tokens": 3377,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": "triage_done",
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 4,
+          "latency_ms": 1000,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "type": "agent_step",
+      "n": 2,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:050484575e7e1da5f721c24ba1613680e2ea681feece3db1df6d305182729392",
+      "summary": "ledger-service rejects maxConnections=0 (E7). C1 is a rollback hazard (restores 0). No tracked change sets 0. Need to identify the actor who applied the invalid config to the live object.",
+      "step": "ask_operator",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1116,
+      "tokens": 3517,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 5,
+          "latency_ms": 1116,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "type": "cause_declined",
+      "question": "ledger-service rejects its configuration (maxConnections=0; 0 replicas of ledger-service ready). No change in git, gitops, k8s_audit, feature_flag sets maxConnections=0, and rolling back the change that moved it away from that value would restore the crash. Which actor or controller applied maxConnections=0 to the live object? Escalate: no automated rollback is safe.",
+      "missing": [
+        "metrics: 5-minute window totals only; no baseline before the window (onset <= window start)"
+      ],
+      "adapter": "llm",
+      "ai": true
+    },
+    {
+      "type": "agent_step",
+      "n": 3,
+      "role": "verifier",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:193a7adf0be8237aa14828cd684f1e1172d94760f513759eb3f8a5d569684eb6",
+      "summary": "Proposal correctly rules out C1 due to rollback hazard and live state mismatch. No contradictions found.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1354,
+      "tokens": 3479,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 6,
+          "latency_ms": 1353,
+          "detail": ""
+        }
+      ]
+    }
+  ],
+  "accepted": true,
+  "rejection": null,
+  "fallback_used": false,
+  "actions": [],
+  "context_digest": "sha256:050484575e7e1da5f721c24ba1613680e2ea681feece3db1df6d305182729392",
+  "raw_outputs": [
+    {
+      "attempt": 1,
+      "adapter": "llm",
+      "sha256": "d4a135f2f96202bb41545beb51de622e494cb63abf1d1256a7349dd2680799ff",
+      "chars": 534,
+      "truncated": false,
+      "text": "{\n  \"step\": \"stop\",\n  \"tool\": null,\n  \"args\": {\n    \"selector\": null,\n    \"start\": null,\n    \"end\": null,\n    \"step_s\": null,\n    \"limit\": null,\n    \"trace_id\": null,\n    \"sources\": null,\n    \"change_id\": null,\n    \"candidate_id\": null,\n    \"target\": null,\n    \"field\": null,\n    \"desired\": null,\n    \"dry_run\": null,\n    \"idempotency_key\": null\n  },\n  \"question\": \"\",\n  \"summary\": \"Evidence is sufficient: ledger-service rejects maxConnections=0 (E7) causing 0 replicas (E4) and UH ejections (E3, E6, E8); C1 is a rollback hazard.\"\n}"
+    },
+    {
+      "attempt": 1,
+      "adapter": "llm",
+      "sha256": "e0b6dcf271c48f4333a743b058797b98883fc65f13d74fe194a22034cad499ef",
+      "chars": 873,
+      "truncated": false,
+      "text": "{\n  \"step\": \"ask_operator\",\n  \"ranking\": [],\n  \"intent\": null,\n  \"claims\": [\n    {\n      \"text\": \"C1 is ruled out because the live object has maxConnections=0 (E7), which contradicts the change's after-value of 20 (E10). Rolling back C1 would restore the invalid value 0, causing a crash.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\n        \"E7\",\n        \"E10\"\n      ],\n      \"candidate_id\": \"C1\"\n    }\n  ],\n  \"question\": \"Which actor or controller applied maxConnections=0 to the live DestinationRule/ledger-service object? No tracked change sets this value, and rolling back the only known change (C1) would restore the crash condition.\",\n  \"summary\": \"ledger-service rejects maxConnections=0 (E7). C1 is a rollback hazard (restores 0). No tracked change sets 0. Need to identify the actor who applied the invalid config to the live object.\",\n  \"injection\": []\n}"
+    },
+    {
+      "attempt": 3,
+      "adapter": "llm",
+      "sha256": "f6791c84992cc6407b31d758ff7f7425979a1ed7f8eee33448ba8477abd5015a",
+      "chars": 831,
+      "truncated": false,
+      "text": "{\n  \"step\": \"stop\",\n  \"claims\": [\n    {\n      \"text\": \"C1 is ruled out because the live object has maxConnections=0 (E7), which contradicts the change's after-value of 20 (E10). Rolling back C1 would restore the invalid value 0, causing a crash.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\n        \"E7\",\n        \"E10\"\n      ],\n      \"candidate_id\": \"C1\"\n    },\n    {\n      \"text\": \"The mechanism is config_rejected: ledger-service rejects maxConnections=0 (E7) and has 0 ready replicas (E4), causing upstream failures (E6, E8).\",\n      \"kind\": \"mechanism\",\n      \"evidence_ids\": [\n        \"E7\",\n        \"E4\",\n        \"E6\",\n        \"E8\"\n      ],\n      \"candidate_id\": null\n    }\n  ],\n  \"question\": \"\",\n  \"summary\": \"Proposal correctly rules out C1 due to rollback hazard and live state mismatch. No contradictions found.\"\n}"
+    }
+  ],
+  "label": "measured (real provider call)"
+}

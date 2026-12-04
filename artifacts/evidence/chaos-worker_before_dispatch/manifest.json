@@ -1,13 +1,13 @@
 {
   "drill": "worker_before_dispatch",
-  "utc": "2026-12-04T12:37:43.516308+00:00",
-  "bst": "2026-12-04T18:37:43.516308+06:00",
-  "code_sha": "b851d59637e26b250326f2d2bc6dc8d18a554019+uncommitted",
+  "utc": "2026-12-04T14:50:49.371800+00:00",
+  "bst": "2026-12-04T20:50:49.371800+06:00",
+  "code_sha": "3010483d237c1ac7452a202e5aeebf1173f709ea",
   "fixture": "corrected/A",
   "fixture_sha256": "6360e131aa3c28e6dbe564c0268c7a2acd0f1c099e0be56a6f0a3a836f0f0ea7",
   "seed": 7,
   "versions": {
-    "python": "3.14.6",
+    "python": "3.14.7",
     "fastapi": "0.165.1",
     "psycopg": "3.3.9",
     "opentelemetry-sdk": "1.45.3"
@@ -30,17 +30,17 @@
     "receipt": "applied",
     "attempts": 2
   },
-  "command": "uv run pytest -q -rs",
+  "command": "uv run pytest tests/chaos -q -p no:cacheprovider",
   "pytest_outcome": "passed",
   "event_ids": [
-    "49347290-3eac-466a-8e56-4be8f8b8e0c3",
-    "7533ce12-5711-49e2-a954-43ae8824cf33",
-    "a375f84d-aa90-482d-ba17-4b7773b4f4de",
-    "69bed709-f8d9-47d5-bf3d-701706249157",
-    "29d944dd-4b18-40ac-b9b5-2b0ad65d9613",
-    "b8532177-8662-42f3-ae9c-20c9943961b4",
-    "96dffacd-a34d-47c4-95ea-9ce5bb55547e",
-    "cb070ef8-d232-4cf2-bf8e-8f0d7ce02cbf"
+    "42f52569-6bb9-48a6-9e2b-641b9cda1165",
+    "a6574b4f-cc7a-4c21-b240-610670a51a64",
+    "54f5f3de-b367-4a8a-9f25-a84d16444429",
+    "a85192c7-6365-40f7-928f-65db6c4ad8bf",
+    "66385ebb-b584-468b-8389-abb94d095784",
+    "ed52f5c2-266a-472d-9dea-170e287c383d",
+    "0da72fb9-8e83-40bc-a5fa-f883c35ee005",
+    "12f6adcf-4002-4bc8-9487-ae48ffe9e391"
   ],
   "limitations": [],
   "d23_label": "simulated"

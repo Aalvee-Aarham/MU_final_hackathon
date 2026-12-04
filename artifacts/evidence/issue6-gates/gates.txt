@@ -1,0 +1,19 @@
+commit 3010483  2026-12-04T14:50:23Z
+$ uv run ruff check .
+All checks passed!
+$ uv run ruff format --check .
+135 files already formatted
+$ DATABASE_URL=.../ops_test uv run pytest -q
+437 passed, 2 skipped, 1 warning in 24.92s
+$ DATABASE_URL=.../ops_test CHAOS_STACK=1 uv run pytest tests/chaos -q
+9 passed, 1 warning in 120.32s (0:02:00)
+started api-2 pid 156703 (log runtime/logs/api-2.log)
+$ bash scripts/kill-api.sh 2
+removal_s=1.4
+started api-2 pid 157270 (log runtime/logs/api-2.log)
+$ cli rebuild --verify
+  "equal": true,
+  "incidents": 4,
+$ npx tsc --noEmit && npm run build
+tsc --noEmit: exit 0
+✓ built in 742ms

@@ -10,6 +10,7 @@ Degradation (plan.md §11.1): metrics are required (no metrics, no analysis: `Li
 or a spent query budget, becomes a labelled gap plus an `adapter_degraded` record and the analysis continues on what
 was fetched. Nothing is filled in.
 """
+
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
@@ -27,13 +28,27 @@ from ..prometheus import PrometheusQuery
 from ..tempo import TempoQuery
 from . import replay
 
-METRICS = ("istio_requests_total", "envoy_cluster_upstream_cx_overflow", "envoy_cluster_upstream_rq_pending_overflow",
-           "envoy_cluster_upstream_rq_active_overflow", "envoy_cluster_outlier_detection_ejections_active",
-           'istio_request_duration_milliseconds_bucket{le="300"}', "istio_request_duration_milliseconds_count")
+METRICS = (
+    "istio_requests_total",
+    "envoy_cluster_upstream_cx_overflow",
+    "envoy_cluster_upstream_rq_pending_overflow",
+    "envoy_cluster_upstream_rq_active_overflow",
+    "envoy_cluster_outlier_detection_ejections_active",
+    'istio_request_duration_milliseconds_bucket{le="300"}',
+    "istio_request_duration_milliseconds_count",
+)
 GAUGES = {"envoy_cluster_outlier_detection_ejections_active"}
 LOG_SELECTOR = '{service_name=~".+"}'
-_BACKEND_ERRORS = (httpx.HTTPError, ConnectionError, TimeoutError, CircuitOpen, PermanentError, OSError, ValueError,
-                   KeyError)
+_BACKEND_ERRORS = (
+    httpx.HTTPError,
+    ConnectionError,
+    TimeoutError,
+    CircuitOpen,
+    PermanentError,
+    OSError,
+    ValueError,
+    KeyError,
+)
 
 
 class LiveUnavailable(Exception):
@@ -41,14 +56,24 @@ class LiveUnavailable(Exception):
 
 
 class LiveTelemetry:
-    def __init__(self, endpoints: dict[str, str], *, budget: QueryBudget | None = None, max_traces: int = 30,
-                 timeout_s: float = 10.0, recent: timedelta = timedelta(hours=6),
-                 transport: httpx.BaseTransport | None = None) -> None:
+    def __init__(
+        self,
+        endpoints: dict[str, str],
+        *,
+        budget: QueryBudget | None = None,
+        max_traces: int = 30,
+        timeout_s: float = 10.0,
+        recent: timedelta = timedelta(hours=6),
+        transport: httpx.BaseTransport | None = None,
+    ) -> None:
         self.recent = recent
         self.budget = budget or QueryBudget(40, 120.0)
-        mk = lambda name: LiveBackend(name, endpoints[name], self.budget, timeout_s=timeout_s,
-                                      transport=transport)
-        self.prom, self.loki, self.tempo = PrometheusQuery(mk("prometheus")), LokiQuery(mk("loki")), TempoQuery(mk("tempo"))
+        mk = lambda name: LiveBackend(name, endpoints[name], self.budget, timeout_s=timeout_s, transport=transport)
+        self.prom, self.loki, self.tempo = (
+            PrometheusQuery(mk("prometheus")),
+            LokiQuery(mk("loki")),
+            TempoQuery(mk("tempo")),
+        )
         self.max_traces = max_traces
         self._keys: tuple[int, int] | None = None
 
@@ -58,8 +83,10 @@ class LiveTelemetry:
     def load(self, dataset: str) -> TelemetryBundle:
         state = replay.loaded()
         if not state or state.get("dataset") != dataset:
-            raise LookupError(f"live stack holds {state.get('dataset') if state else 'nothing'}, not {dataset}; "
-                              f"run infra/otel/load-dataset.sh first")
+            raise LookupError(
+                f"live stack holds {state.get('dataset') if state else 'nothing'}, not {dataset}; "
+                f"run infra/otel/load-dataset.sh first"
+            )
         meta = datasets.load(dataset)  # window, context and change events only; telemetry below is live
         start, end, step = meta.window_start, meta.window_end, int(meta.step_seconds or 60)
         offset = timedelta(microseconds=int(state["offset_ns"]) // 1000)
@@ -75,9 +102,18 @@ class LiveTelemetry:
             except (*_BACKEND_ERRORS, QueryBudgetExceeded) as exc:
                 raise LiveUnavailable(f"prometheus: {type(exc).__name__}: {str(exc)[:200]}") from exc
             for rec in recs:
-                s = {"name": rec["name"], "labels": rec["labels"], "values": rec["values"][:n_expected],
-                     "rerun": {"backend": "prometheus", "query": rec["query"], "start": start.isoformat(),
-                               "end": end.isoformat(), "step_s": step}}
+                s = {
+                    "name": rec["name"],
+                    "labels": rec["labels"],
+                    "values": rec["values"][:n_expected],
+                    "rerun": {
+                        "backend": "prometheus",
+                        "query": rec["query"],
+                        "start": start.isoformat(),
+                        "end": end.isoformat(),
+                        "step_s": step,
+                    },
+                }
                 if rec["name"] in GAUGES:
                     s["type"] = "gauge"
                 series.append(s)
@@ -90,8 +126,10 @@ class LiveTelemetry:
         tag = state["replay_id"]
         logs: list[dict[str, Any]] = []
         try:
-            logs = [self._unshift_log(r, offset) for r in
-                    self.loki.search(f'{LOG_SELECTOR} | cha_bagan_replay_id="{tag}"', lo, hi, 500)]
+            logs = [
+                self._unshift_log(r, offset)
+                for r in self.loki.search(f'{LOG_SELECTOR} | cha_bagan_replay_id="{tag}"', lo, hi, 500)
+            ]
         except (*_BACKEND_ERRORS, QueryBudgetExceeded) as exc:
             self._degrade("loki", "logs", exc, gaps, degraded)
 
@@ -105,26 +143,47 @@ class LiveTelemetry:
             try:
                 spans += [self._unshift_span(sp, offset) for sp in self.tempo.get(str(t["trace_id"]))]
             except QueryBudgetExceeded as exc:
-                gaps.append(f"traces: query budget spent; {len(found) - i} of {len(found)} traces not fetched "
-                            f"({exc})")
+                gaps.append(f"traces: query budget spent; {len(found) - i} of {len(found)} traces not fetched ({exc})")
                 degraded.append({"adapter": "tempo", "reason": str(exc)[:200]})
                 break
             except _BACKEND_ERRORS as exc:
                 self._degrade("tempo", "traces", exc, gaps, degraded, missing=f"{len(found) - i} of {len(found)}")
                 break
         return TelemetryBundle(
-            window_start=start, window_end=end, decision_time=meta.decision_time, provenance="live",
-            adapter="live", step_seconds=step, series=series, spans=spans, logs=logs, changes=meta.changes,
-            context=meta.context, directory_context=None, sources_available=meta.sources_available,
+            window_start=start,
+            window_end=end,
+            decision_time=meta.decision_time,
+            provenance="live",
+            adapter="live",
+            step_seconds=step,
+            series=series,
+            spans=spans,
+            logs=logs,
+            changes=meta.changes,
+            context=meta.context,
+            directory_context=None,
+            sources_available=meta.sources_available,
             query_templates={"metric": "{q}", "log": "{q}", "trace": "{q}", "change": "fixture change source: {q}"},
-            gaps=gaps, degraded=degraded, replay_offset_ns=int(state["offset_ns"]))
+            gaps=gaps,
+            degraded=degraded,
+            replay_offset_ns=int(state["offset_ns"]),
+        )
 
     @staticmethod
-    def _degrade(adapter: str, signal: str, exc: BaseException, gaps: list[str], degraded: list[dict[str, Any]],
-                 missing: str | None = None) -> None:
+    def _degrade(
+        adapter: str,
+        signal: str,
+        exc: BaseException,
+        gaps: list[str],
+        degraded: list[dict[str, Any]],
+        missing: str | None = None,
+    ) -> None:
         reason = f"{type(exc).__name__}: {str(exc)[:200]}"
-        gaps.append(f"{signal}: {adapter} degraded ({reason})" + (f"; {missing} not fetched" if missing else "")
-                    + "; analysis continues read-only on what was fetched")
+        gaps.append(
+            f"{signal}: {adapter} degraded ({reason})"
+            + (f"; {missing} not fetched" if missing else "")
+            + "; analysis continues read-only on what was fetched"
+        )
         degraded.append({"adapter": adapter, "reason": reason})
 
     def _unshift_log(self, r: dict[str, Any], offset: timedelta) -> dict[str, Any]:

@@ -4,6 +4,7 @@ Every stored record has a run-scoped ID `run:<run_id>:<source>:<original id or f
 sees short aliases (`E12` for evidence, `C3` for candidates); the registry maps them back server-side. A token that
 does not resolve in *this* run is rejected by the output guard; a run-scoped ID from another run is "foreign".
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -49,10 +50,20 @@ class EvidenceRecord:
             raise ValueError(f"unknown signal {self.signal!r}")
 
     def public(self) -> dict[str, Any]:
-        return {"id": self.id, "alias": self.alias, "source_id": self.source_id, "signal": self.signal,
-                "adapter": self.adapter, "query": self.query, "range": list(self.range) if self.range else None,
-                "summary": self.summary, "normalized": dict(self.normalized), "provenance": self.provenance,
-                "gaps": list(self.gaps), "raw": self.raw}
+        return {
+            "id": self.id,
+            "alias": self.alias,
+            "source_id": self.source_id,
+            "signal": self.signal,
+            "adapter": self.adapter,
+            "query": self.query,
+            "range": list(self.range) if self.range else None,
+            "summary": self.summary,
+            "normalized": dict(self.normalized),
+            "provenance": self.provenance,
+            "gaps": list(self.gaps),
+            "raw": self.raw,
+        }
 
 
 class Registry:
@@ -133,6 +144,7 @@ class CandidateRegistry(Registry):
 @dataclass
 class RunScope:
     """What a model output may legitimately refer to in this run (output and tool guards)."""
+
     run_id: str
     incident_id: str | None = None
     targets: frozenset[str] = frozenset()  # exact Kind/name objects a plan may touch

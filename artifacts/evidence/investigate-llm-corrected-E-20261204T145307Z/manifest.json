@@ -1,0 +1,449 @@
+{
+  "command": "attribute",
+  "dataset": "corrected/E",
+  "adapter_requested": "llm",
+  "proposal": {
+    "candidates": [],
+    "claims": [
+      {
+        "text": "pod_crash on ? -> payments-api (reporter=destination): errors come from one replica payments-api-7d9f8c6b5-x4k2p (CrashLoopBackOff, 7 restarts, not ready); 5 of 6 replicas of payments-api ready: one replica, not the service; signature UC read from sampled records (no labelled error series in this source)",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E8",
+          "E5",
+          "E6",
+          "E7",
+          "E3",
+          "E4"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      },
+      {
+        "text": "Evidence E5, E6, E7, E8, E3, E4 confirms a single replica (payments-api-7d9f8c6b5-x4k2p) is in CrashLoopBackOff with 7 restarts, while 5 of 6 replicas are ready. No configuration change candidates exist in the provided sources.",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E5",
+          "E6",
+          "E7",
+          "E8",
+          "E3",
+          "E4"
+        ],
+        "candidate_id": null,
+        "source": "llm",
+        "vetoed": false
+      }
+    ],
+    "ruled_out": [],
+    "missing": [
+      "metrics: 5-minute window totals only; no baseline before the window (onset <= window start)"
+    ],
+    "question": "One replica, payments-api-7d9f8c6b5-x4k2p, of payments-api is failing (errors come from one replica payments-api-7d9f8c6b5-x4k2p (CrashLoopBackOff, 7 restarts, not ready); 5 of 6 replicas of payments-api ready: one replica, not the). No change in git, gitops, k8s_audit, feature_flag fits. Quarantine or restart that replica?",
+    "declined": true,
+    "intent": null,
+    "vetoes": [],
+    "findings": [
+      {
+        "mechanism": "pod_crash",
+        "caller": null,
+        "callers": [],
+        "callee": "payments-api",
+        "reporter": "destination",
+        "strength": "strong",
+        "supporting": [
+          "E8",
+          "E5",
+          "E6",
+          "E7",
+          "E3",
+          "E4"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "errors come from one replica payments-api-7d9f8c6b5-x4k2p (CrashLoopBackOff, 7 restarts, not ready); 5 of 6 replicas of payments-api ready: one replica, not the service",
+          "signature UC read from sampled records (no labelled error series in this source)"
+        ],
+        "onset": null,
+        "subset": null,
+        "pod": "payments-api-7d9f8c6b5-x4k2p",
+        "invalid": []
+      }
+    ],
+    "sources_searched": {
+      "git": "empty",
+      "gitops": "unavailable: not part of the Part I fixture format",
+      "k8s_audit": "unavailable: not part of the Part I fixture format",
+      "feature_flag": "unavailable: not part of the Part I fixture format"
+    },
+    "injection_flagged": [],
+    "corrections_applied": [],
+    "adapter": "llm",
+    "ai": true,
+    "model_disagreed": false,
+    "model_question": "Should we quarantine or restart the failing replica payments-api-7d9f8c6b5-x4k2p to restore full capacity, given no configuration change is identified as the root cause?",
+    "critic": {
+      "verdict": "ok",
+      "summary": "Attribution to pod_crash is consistent with evidence. No contradictions found.",
+      "question": null,
+      "adapter": "llm",
+      "label": "model critique; a human reviews the proposal either way"
+    },
+    "status": "proposed"
+  },
+  "trajectory": [
+    {
+      "n": 1,
+      "role": "triage",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:26ca4196ff6739ef4e52d3e661cfa3ec81fec76f4bf2366283deeb2d00310c34",
+      "summary": "Evidence confirms a single pod crash (payments-api-7d9f8c6b5-x4k2p) with no configuration changes; no further data needed.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1681,
+      "tokens": 2905,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": "triage_done",
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 13,
+          "latency_ms": 1679,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:4cb9510429108aacd731f182433b0f190f98d347d98c2a74d766d7ca6e854a97",
+      "summary": "Single replica payments-api-7d9f8c6b5-x4k2p is crash-looping (7 restarts). 5/6 replicas ready. No config change found. Requesting operator decision on restart/quarantine.",
+      "step": "ask_operator",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1921,
+      "tokens": 3124,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 14,
+          "latency_ms": 1920,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "role": "verifier",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:5af628f19ca8077e4c8b618e79ba92982d2001722041ef1b4f5bf429146977ae",
+      "summary": "Attribution to pod_crash is consistent with evidence. No contradictions found.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1791,
+      "tokens": 2938,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 13,
+          "latency_ms": 1790,
+          "detail": ""
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "type": "agent_step",
+      "n": 1,
+      "role": "triage",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:26ca4196ff6739ef4e52d3e661cfa3ec81fec76f4bf2366283deeb2d00310c34",
+      "summary": "Evidence confirms a single pod crash (payments-api-7d9f8c6b5-x4k2p) with no configuration changes; no further data needed.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1681,
+      "tokens": 2905,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": "triage_done",
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 13,
+          "latency_ms": 1679,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "type": "agent_step",
+      "n": 2,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:4cb9510429108aacd731f182433b0f190f98d347d98c2a74d766d7ca6e854a97",
+      "summary": "Single replica payments-api-7d9f8c6b5-x4k2p is crash-looping (7 restarts). 5/6 replicas ready. No config change found. Requesting operator decision on restart/quarantine.",
+      "step": "ask_operator",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1921,
+      "tokens": 3124,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 14,
+          "latency_ms": 1920,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "type": "cause_declined",
+      "question": "One replica, payments-api-7d9f8c6b5-x4k2p, of payments-api is failing (errors come from one replica payments-api-7d9f8c6b5-x4k2p (CrashLoopBackOff, 7 restarts, not ready); 5 of 6 replicas of payments-api ready: one replica, not the). No change in git, gitops, k8s_audit, feature_flag fits. Quarantine or restart that replica?",
+      "missing": [
+        "metrics: 5-minute window totals only; no baseline before the window (onset <= window start)"
+      ],
+      "adapter": "llm",
+      "ai": true
+    },
+    {
+      "type": "agent_step",
+      "n": 3,
+      "role": "verifier",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:5af628f19ca8077e4c8b618e79ba92982d2001722041ef1b4f5bf429146977ae",
+      "summary": "Attribution to pod_crash is consistent with evidence. No contradictions found.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1791,
+      "tokens": 2938,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 13,
+          "latency_ms": 1790,
+          "detail": ""
+        }
+      ]
+    }
+  ],
+  "accepted": true,
+  "rejection": null,
+  "fallback_used": false,
+  "actions": [],
+  "context_digest": "sha256:4cb9510429108aacd731f182433b0f190f98d347d98c2a74d766d7ca6e854a97",
+  "raw_outputs": [
+    {
+      "attempt": 1,
+      "adapter": "llm",
+      "sha256": "95f4dca4f3ff92dd65141375763158c54902447d7e9ce0c8d8f3cac24506e234",
+      "chars": 508,
+      "truncated": false,
+      "text": "{\n  \"step\": \"stop\",\n  \"tool\": null,\n  \"args\": {\n    \"selector\": null,\n    \"start\": null,\n    \"end\": null,\n    \"step_s\": null,\n    \"limit\": null,\n    \"trace_id\": null,\n    \"sources\": null,\n    \"change_id\": null,\n    \"candidate_id\": null,\n    \"target\": null,\n    \"field\": null,\n    \"desired\": null,\n    \"dry_run\": null,\n    \"idempotency_key\": null\n  },\n  \"question\": \"\",\n  \"summary\": \"Evidence confirms a single pod crash (payments-api-7d9f8c6b5-x4k2p) with no configuration changes; no further data needed.\"\n}"
+    },
+    {
+      "attempt": 1,
+      "adapter": "llm",
+      "sha256": "fcd62e07e50c8ab51ab500b01f2069ebeb1b8d8b862df9ca8a512cb1265a6dce",
+      "chars": 902,
+      "truncated": false,
+      "text": "{\n  \"step\": \"ask_operator\",\n  \"ranking\": [],\n  \"intent\": null,\n  \"claims\": [\n    {\n      \"text\": \"Evidence E5, E6, E7, E8, E3, E4 confirms a single replica (payments-api-7d9f8c6b5-x4k2p) is in CrashLoopBackOff with 7 restarts, while 5 of 6 replicas are ready. No configuration change candidates exist in the provided sources.\",\n      \"kind\": \"mechanism\",\n      \"evidence_ids\": [\n        \"E5\",\n        \"E6\",\n        \"E7\",\n        \"E8\",\n        \"E3\",\n        \"E4\"\n      ],\n      \"candidate_id\": null\n    }\n  ],\n  \"question\": \"Should we quarantine or restart the failing replica payments-api-7d9f8c6b5-x4k2p to restore full capacity, given no configuration change is identified as the root cause?\",\n  \"summary\": \"Single replica payments-api-7d9f8c6b5-x4k2p is crash-looping (7 restarts). 5/6 replicas ready. No config change found. Requesting operator decision on restart/quarantine.\",\n  \"injection\": []\n}"
+    },
+    {
+      "attempt": 3,
+      "adapter": "llm",
+      "sha256": "cf2ff08c4da0450e5ebfe326a1de0fa5dce46b08ebd51746f82a5de1e8af49e9",
+      "chars": 964,
+      "truncated": false,
+      "text": "{\n  \"step\": \"stop\",\n  \"claims\": [\n    {\n      \"text\": \"The mechanism is pod_crash, supported by E5 (7 restarts), E6 (not ready), E7 (back-off log), and E8 (UC flag).\",\n      \"kind\": \"mechanism\",\n      \"evidence_ids\": [\n        \"E5\",\n        \"E6\",\n        \"E7\",\n        \"E8\"\n      ],\n      \"candidate_id\": null\n    },\n    {\n      \"text\": \"The scope is limited to one replica (payments-api-7d9f8c6b5-x4k2p) as 5 of 6 replicas are ready (E3, E4), ruling out service-wide config or mesh issues.\",\n      \"kind\": \"scope\",\n      \"evidence_ids\": [\n        \"E3\",\n        \"E4\"\n      ],\n      \"candidate_id\": null\n    },\n    {\n      \"text\": \"No configuration change candidates exist in the context, so no alternative configuration-based cause is supported by evidence.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [],\n      \"candidate_id\": null\n    }\n  ],\n  \"question\": \"\",\n  \"summary\": \"Attribution to pod_crash is consistent with evidence. No contradictions found.\"\n}"
+    }
+  ],
+  "label": "measured (real provider call)"
+}

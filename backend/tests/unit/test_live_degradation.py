@@ -1,5 +1,6 @@
 """Live bundle degradation (R7/R9): a backend outage or a spent query budget becomes a labelled gap, never a silent
 partial result and never a crash of the whole analysis; only missing metrics are fatal."""
+
 from __future__ import annotations
 
 import httpx
@@ -23,13 +24,25 @@ def handler_factory(*, tempo_get_status=200, prom_status=200):
                 return httpx.Response(prom_status, text="down")
             return httpx.Response(200, json={"data": {"result": []}})
         if host == "loki.test":
-            return httpx.Response(200, json={"data": {"result": [
-                {"stream": {"service_name": "payments-api"}, "values": [["1796240400000000000", "overflow"]]}]}})
+            return httpx.Response(
+                200,
+                json={
+                    "data": {
+                        "result": [
+                            {
+                                "stream": {"service_name": "payments-api"},
+                                "values": [["1796240400000000000", "overflow"]],
+                            }
+                        ]
+                    }
+                },
+            )
         if path == "/api/search":
             return httpx.Response(200, json={"traces": [{"traceID": f"{i:032x}"} for i in range(5)]})
         if tempo_get_status != 200:
             return httpx.Response(tempo_get_status, text="tempo down")
         return httpx.Response(200, json={"batches": []})
+
     return handler
 
 
@@ -48,8 +61,11 @@ def test_trace_backend_outage_is_a_labelled_gap_and_metrics_logs_still_load():
 
 
 def test_spent_query_budget_stops_fetching_and_says_how_many_traces_were_skipped():
-    lt = LiveTelemetry(ENDPOINTS, budget=QueryBudget(len(live_mod.METRICS) + 2 + 2, 120),
-                       transport=httpx.MockTransport(handler_factory()))
+    lt = LiveTelemetry(
+        ENDPOINTS,
+        budget=QueryBudget(len(live_mod.METRICS) + 2 + 2, 120),
+        transport=httpx.MockTransport(handler_factory()),
+    )
     b = lt.load("advanced/I")
     gap = next(g for g in b.gaps if "query budget" in g)
     assert "3 of 5 traces not fetched" in gap

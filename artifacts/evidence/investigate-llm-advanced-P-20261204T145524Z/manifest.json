@@ -1,0 +1,663 @@
+{
+  "command": "attribute",
+  "dataset": "advanced/P",
+  "adapter_requested": "llm",
+  "proposal": {
+    "candidates": [
+      {
+        "id": "C5",
+        "target": null,
+        "fields": [],
+        "change_ref": "unknown",
+        "source": "git",
+        "effective_at": "2026-12-03T01:31:00+06:00",
+        "author": "unknown",
+        "merger": "unknown",
+        "principal_kind": "unknown",
+        "mechanism": null,
+        "fit": "unknown",
+        "timing": "feasible",
+        "supporting": [
+          "E26"
+        ],
+        "contradicting": [],
+        "model_supporting": [
+          "E26"
+        ],
+        "model_rank": 1,
+        "model_mechanism": "http1_pool_overflow",
+        "change_evidence": [
+          "E26"
+        ],
+        "reasons": [
+          "the changed object and field are unknown (history unavailable)"
+        ],
+        "field_fits": []
+      }
+    ],
+    "claims": [
+      {
+        "text": "http1_pool_overflow on payments-api -> ledger-service (reporter=source): sidecar mode: the pool is per caller pod, so scaling the caller adds capacity; no rise of 5xx at reporter=destination for ledger-service: the callee did not fail the requests itself; the caller's proxy rejected them",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E2",
+          "E13",
+          "E12"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      },
+      {
+        "text": "C4 is ruled out because the feature flag targets merchant-portal, not the failing callee ledger-service.",
+        "kind": "ruled_out",
+        "evidence_ids": [
+          "E25"
+        ],
+        "candidate_id": "C4",
+        "source": "llm",
+        "vetoed": false
+      },
+      {
+        "text": "C3 is ruled out because the k8s_audit event is a read-only 'get' operation with no effective change.",
+        "kind": "ruled_out",
+        "evidence_ids": [
+          "E24"
+        ],
+        "candidate_id": "C3",
+        "source": "llm",
+        "vetoed": false
+      },
+      {
+        "text": "C2 is ruled out because the gitops sync targets Application/notification, which is not on the failing edge.",
+        "kind": "ruled_out",
+        "evidence_ids": [
+          "E23"
+        ],
+        "candidate_id": "C2",
+        "source": "llm",
+        "vetoed": false
+      },
+      {
+        "text": "C1 is ruled out because DestinationRule/fx-rates-cache is not the DestinationRule for the failing callee ledger-service.",
+        "kind": "ruled_out",
+        "evidence_ids": [
+          "E22"
+        ],
+        "candidate_id": "C1",
+        "source": "llm",
+        "vetoed": false
+      }
+    ],
+    "ruled_out": [
+      {
+        "id": "C4",
+        "target": "FeatureFlag/merchant-portal.dark-mode",
+        "change_ref": "merchant-portal.dark-mode",
+        "reason": "no mechanism fit: FeatureFlag/merchant-portal.dark-mode acts on merchant-portal, which is not the failing callee ledger-service",
+        "model_reason": "C4 is ruled out because the feature flag targets merchant-portal, not the failing callee ledger-service.",
+        "evidence": [
+          "E25"
+        ]
+      },
+      {
+        "id": "C3",
+        "target": "ConfigMap/payments-feature-config",
+        "change_ref": "configmap/payments-feature-config@2026-12-02T16:05:00+06:00",
+        "reason": "no effective change: no effective change (read-only verb, skipped sync or same value)",
+        "model_reason": "C3 is ruled out because the k8s_audit event is a read-only 'get' operation with no effective change.",
+        "evidence": [
+          "E24"
+        ]
+      },
+      {
+        "id": "C2",
+        "target": "Application/notification",
+        "change_ref": "5be0a19",
+        "reason": "no mechanism fit: Application/notification has no known owner on the failing edge",
+        "model_reason": "C2 is ruled out because the gitops sync targets Application/notification, which is not on the failing edge.",
+        "evidence": [
+          "E23"
+        ]
+      },
+      {
+        "id": "C1",
+        "target": "DestinationRule/fx-rates-cache",
+        "change_ref": "11aa0c3",
+        "reason": "no mechanism fit: DestinationRule/fx-rates-cache is not the callee of any failing edge (ledger-service)",
+        "model_reason": "C1 is ruled out because DestinationRule/fx-rates-cache is not the DestinationRule for the failing callee ledger-service.",
+        "evidence": [
+          "E22"
+        ]
+      }
+    ],
+    "missing": [
+      "traces: none available (sampled out or not exported)",
+      "logs: none available for the window",
+      "change history: commit history unavailable (rewritten or force-pushed) (unknown)"
+    ],
+    "question": "The best candidate is unconfirmed (history or field unknown). Observed http1_pool_overflow on payments-api -> ledger-service. Which change touched ledger-service before 2026-12-03T01:35:00+06:00?",
+    "declined": true,
+    "intent": null,
+    "vetoes": [],
+    "findings": [
+      {
+        "mechanism": "http1_pool_overflow",
+        "caller": "payments-api",
+        "callers": [
+          "payments-api"
+        ],
+        "callee": "ledger-service",
+        "reporter": "source",
+        "strength": "strong",
+        "supporting": [
+          "E2",
+          "E13",
+          "E12"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "sidecar mode: the pool is per caller pod, so scaling the caller adds capacity",
+          "no rise of 5xx at reporter=destination for ledger-service: the callee did not fail the requests itself; the caller's proxy rejected them"
+        ],
+        "onset": "2026-12-03T01:35:00+06:00",
+        "subset": null,
+        "pod": null,
+        "invalid": []
+      }
+    ],
+    "sources_searched": {
+      "git": "found (2)",
+      "gitops": "found (1)",
+      "k8s_audit": "found (1)",
+      "feature_flag": "found (1)"
+    },
+    "injection_flagged": [],
+    "corrections_applied": [],
+    "adapter": "llm",
+    "ai": true,
+    "model_disagreed": false,
+    "model_question": "The best candidate C5 has unknown history. Which specific change touched the DestinationRule or configuration for ledger-service before 2026-12-03T01:35:00+06:00?",
+    "critic": {
+      "verdict": "ok",
+      "summary": "Attribution is consistent with evidence. C5 is the only admissible candidate but unconfirmed due to missing history. All other candidates are ruled out by mechanism or scope.",
+      "question": null,
+      "adapter": "llm",
+      "label": "model critique; a human reviews the proposal either way"
+    },
+    "status": "proposed"
+  },
+  "trajectory": [
+    {
+      "n": 1,
+      "role": "triage",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:966813cb9e544ca2cbc03949470aefd4c416e693433ded4e42955df21f7db635",
+      "summary": "Requesting revision details for the unknown change E26 to determine if it affects the failing edge.",
+      "step": "tool_call",
+      "tool": "get_revision",
+      "args": {
+        "change_id": "E26",
+        "candidate_id": "C5"
+      },
+      "result_ref": "no records",
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1238,
+      "tokens": 3986,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 8,
+          "latency_ms": 1237,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "role": "triage",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:ee18acbea33ea0aefcc239f58dfdab91ae059a734258bc3e0ef3afecc58b4f76",
+      "summary": "Evidence confirms http1_pool_overflow on payments-api to ledger-service; C5 is the only admissible candidate but lacks revision details.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 932,
+      "tokens": 4012,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": "triage_done",
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 3,
+          "latency_ms": 930,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:d27bdebdf7534c4f8abd9f6184b81036d6de1cca109942807657080aab1a113c",
+      "summary": "http1_pool_overflow on payments-api -> ledger-service. C5 is the only admissible candidate but has unknown history. Other candidates are off-path or no-ops.",
+      "step": "ask_operator",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1769,
+      "tokens": 4389,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 5,
+          "latency_ms": 1768,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "n": 4,
+      "role": "verifier",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:7a342bbdadf864bc31cc7446ff7ef124d56d4349d803f22724e572ddc8540cbb",
+      "summary": "Attribution is consistent with evidence. C5 is the only admissible candidate but unconfirmed due to missing history. All other candidates are ruled out by mechanism or scope.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1631,
+      "tokens": 4630,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 6,
+          "latency_ms": 1629,
+          "detail": ""
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "type": "agent_step",
+      "n": 1,
+      "role": "triage",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:966813cb9e544ca2cbc03949470aefd4c416e693433ded4e42955df21f7db635",
+      "summary": "Requesting revision details for the unknown change E26 to determine if it affects the failing edge.",
+      "step": "tool_call",
+      "tool": "get_revision",
+      "args": {
+        "change_id": "E26",
+        "candidate_id": "C5"
+      },
+      "result_ref": "no records",
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1238,
+      "tokens": 3986,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 8,
+          "latency_ms": 1237,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "type": "agent_step",
+      "n": 2,
+      "role": "triage",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:ee18acbea33ea0aefcc239f58dfdab91ae059a734258bc3e0ef3afecc58b4f76",
+      "summary": "Evidence confirms http1_pool_overflow on payments-api to ledger-service; C5 is the only admissible candidate but lacks revision details.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 932,
+      "tokens": 4012,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": "triage_done",
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 3,
+          "latency_ms": 930,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "type": "agent_step",
+      "n": 3,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:d27bdebdf7534c4f8abd9f6184b81036d6de1cca109942807657080aab1a113c",
+      "summary": "http1_pool_overflow on payments-api -> ledger-service. C5 is the only admissible candidate but has unknown history. Other candidates are off-path or no-ops.",
+      "step": "ask_operator",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1769,
+      "tokens": 4389,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 5,
+          "latency_ms": 1768,
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "type": "cause_declined",
+      "question": "The best candidate is unconfirmed (history or field unknown). Observed http1_pool_overflow on payments-api -> ledger-service. Which change touched ledger-service before 2026-12-03T01:35:00+06:00?",
+      "missing": [
+        "traces: none available (sampled out or not exported)",
+        "logs: none available for the window",
+        "change history: commit history unavailable (rewritten or force-pushed) (unknown)"
+      ],
+      "adapter": "llm",
+      "ai": true
+    },
+    {
+      "type": "agent_step",
+      "n": 4,
+      "role": "verifier",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:7a342bbdadf864bc31cc7446ff7ef124d56d4349d803f22724e572ddc8540cbb",
+      "summary": "Attribution is consistent with evidence. C5 is the only admissible candidate but unconfirmed due to missing history. All other candidates are ruled out by mechanism or scope.",
+      "step": "stop",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 1631,
+      "tokens": 4630,
+      "model": "qwen/qwen3.8-27b",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": [
+        {
+          "model": "qwen/qwen3.8-27b",
+          "provider_host": "api.groq.com",
+          "outcome": "answered",
+          "calls": 6,
+          "latency_ms": 1629,
+          "detail": ""
+        }
+      ]
+    }
+  ],
+  "accepted": true,
+  "rejection": null,
+  "fallback_used": false,
+  "actions": [],
+  "context_digest": "sha256:d27bdebdf7534c4f8abd9f6184b81036d6de1cca109942807657080aab1a113c",
+  "raw_outputs": [
+    {
+      "attempt": 1,
+      "adapter": "llm",
+      "sha256": "29ea23bb565ee25d745db1e1a4b256ad14d8dc623480e248cda76b9c7f073577",
+      "chars": 501,
+      "truncated": false,
+      "text": "{\n  \"step\": \"tool_call\",\n  \"tool\": \"get_revision\",\n  \"args\": {\n    \"selector\": null,\n    \"start\": null,\n    \"end\": null,\n    \"step_s\": null,\n    \"limit\": null,\n    \"trace_id\": null,\n    \"sources\": null,\n    \"change_id\": \"E26\",\n    \"candidate_id\": \"C5\",\n    \"target\": null,\n    \"field\": null,\n    \"desired\": null,\n    \"dry_run\": null,\n    \"idempotency_key\": null\n  },\n  \"question\": \"\",\n  \"summary\": \"Requesting revision details for the unknown change E26 to determine if it affects the failing edge.\"\n}"
+    },
+    {
+      "attempt": 2,
+      "adapter": "llm",
+      "sha256": "b8cb51a3ae9cfa9f2b266ddf1b8ccf436496ba4f0bb31937157459dab2334965",
+      "chars": 522,
+      "truncated": false,
+      "text": "{\n  \"step\": \"stop\",\n  \"tool\": null,\n  \"args\": {\n    \"selector\": null,\n    \"start\": null,\n    \"end\": null,\n    \"step_s\": null,\n    \"limit\": null,\n    \"trace_id\": null,\n    \"sources\": null,\n    \"change_id\": null,\n    \"candidate_id\": null,\n    \"target\": null,\n    \"field\": null,\n    \"desired\": null,\n    \"dry_run\": null,\n    \"idempotency_key\": null\n  },\n  \"question\": \"\",\n  \"summary\": \"Evidence confirms http1_pool_overflow on payments-api to ledger-service; C5 is the only admissible candidate but lacks revision details.\"\n}"
+    },
+    {
+      "attempt": 1,
+      "adapter": "llm",
+      "sha256": "2488880bd3658b44f8c7a0e266d4b4d15a18fb55f585fa7288dc2e93038e0ec3",
+      "chars": 1573,
+      "truncated": false,
+      "text": "{\n  \"step\": \"ask_operator\",\n  \"ranking\": [\n    {\n      \"candidate_id\": \"C5\",\n      \"mechanism\": \"http1_pool_overflow\",\n      \"supporting\": [\n        \"E26\"\n      ],\n      \"contradicting\": []\n    }\n  ],\n  \"intent\": \"unclear\",\n  \"claims\": [\n    {\n      \"text\": \"C4 is ruled out because the feature flag targets merchant-portal, not the failing callee ledger-service.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\n        \"E25\"\n      ],\n      \"candidate_id\": \"C4\"\n    },\n    {\n      \"text\": \"C3 is ruled out because the k8s_audit event is a read-only 'get' operation with no effective change.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\n        \"E24\"\n      ],\n      \"candidate_id\": \"C3\"\n    },\n    {\n      \"text\": \"C2 is ruled out because the gitops sync targets Application/notification, which is not on the failing edge.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\n        \"E23\"\n      ],\n      \"candidate_id\": \"C2\"\n    },\n    {\n      \"text\": \"C1 is ruled out because DestinationRule/fx-rates-cache is not the DestinationRule for the failing callee ledger-service.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\n        \"E22\"\n      ],\n      \"candidate_id\": \"C1\"\n    }\n  ],\n  \"question\": \"The best candidate C5 has unknown history. Which specific change touched the DestinationRule or configuration for ledger-service before 2026-12-03T01:35:00+06:00?\",\n  \"summary\": \"http1_pool_overflow on payments-api -> ledger-service. C5 is the only admissible candidate but has unknown history. Other candidates are off-path or no-ops.\",\n  \"injection\": []\n}"
+    },
+    {
+      "attempt": 4,
+      "adapter": "llm",
+      "sha256": "971aab7d3310d57061a557aa26c94d1e5ef8f03ff5696bbc245bd3497cd0e1e8",
+      "chars": 1469,
+      "truncated": false,
+      "text": "{\n  \"step\": \"stop\",\n  \"claims\": [\n    {\n      \"text\": \"The mechanism is http1_pool_overflow on the payments-api to ledger-service edge, supported by 503 UO at source and rising pending/cx overflow metrics.\",\n      \"kind\": \"mechanism\",\n      \"evidence_ids\": [\n        \"E2\",\n        \"E13\",\n        \"E12\"\n      ],\n      \"candidate_id\": null\n    },\n    {\n      \"text\": \"C1 is ruled out because DestinationRule/fx-rates-cache does not target the failing callee ledger-service.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\n        \"E22\"\n      ],\n      \"candidate_id\": \"C1\"\n    },\n    {\n      \"text\": \"C4 is ruled out because the feature flag targets merchant-portal, not the failing callee ledger-service.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\n        \"E25\"\n      ],\n      \"candidate_id\": \"C4\"\n    },\n    {\n      \"text\": \"C3 is ruled out because the k8s_audit event is a read-only get operation with no effective change.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\n        \"E24\"\n      ],\n      \"candidate_id\": \"C3\"\n    },\n    {\n      \"text\": \"C2 is ruled out because Application/notification is not on the failing edge.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\n        \"E23\"\n      ],\n      \"candidate_id\": \"C2\"\n    }\n  ],\n  \"question\": \"\",\n  \"summary\": \"Attribution is consistent with evidence. C5 is the only admissible candidate but unconfirmed due to missing history. All other candidates are ruled out by mechanism or scope.\"\n}"
+    }
+  ],
+  "label": "measured (real provider call)"
+}

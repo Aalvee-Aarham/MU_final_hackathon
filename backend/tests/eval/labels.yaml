@@ -1,0 +1,136 @@
+# Local evaluation labels for Stream 2 attribution (plan §10.4, R14). LOCAL EVALUATION, NOT OFFICIAL.
+#
+# Never imported or opened by src/ (tests/architecture/test_no_hardcoding.py enforces it). Read only by
+# tests/eval/run_eval.py, which passes the parsed labels to ops.application.calibration.score().
+#
+# Basis: the statement's expected behaviour (reference/official/tests/acceptance/cases-part{1,2}.json) and the
+# plan §18 scenario oracle. A label names the change that matches the oracle's described cause
+# (object + field + direction), looked up in the fixture's change records; where the oracle names no cause
+# the case is `unlabelled` and counted as such, not guessed.
+#
+# kind:
+#   cause            the top proposal must be one of `refs`; declining counts as a missed answer
+#   cause_or_abstain the oracle accepts either the cause or a calibrated "ask" (infer only with independent evidence)
+#   abstain          insufficient evidence: the correct output is a decline with a missing list
+#   no_config_cause  the failure is not a configuration change: proposing any change as the cause is wrong
+#   unlabelled       the oracle names no attributable cause; excluded from every denominator, counted separately
+version: 1
+cases:
+  corrected/A:
+    kind: cause
+    refs: [a41f9c2]
+    ruled_out: [7c21e0b]
+    basis: "§18 A: DestinationRule/ledger-service maxConnections 200->20 and http1MaxPendingRequests 1024->10, commit a41f9c2; CFG-009 (100->200) ruled out"
+  corrected/B:
+    kind: cause
+    refs: [c0ffe42]
+    mechanism: canary_failure
+    basis: "cases-part1 B: error spike attributed to the canary route rather than to the service (DestinationRule/ledger-service-canary subsets[canary] v41->v42)"
+  corrected/C:
+    kind: cause
+    refs: [e19b7d3]
+    basis: "§18 C: local limiter (EnvoyFilter/gateway-local-ratelimit tokens_per_fill 150->70)"
+  corrected/D:
+    kind: abstain
+    basis: "cases-part1 D: retries amplified it (amplification factor and counters shown); retry_success 0, so the retry change 5d8e1aa is an amplifier, not the cause; the change that made ledger-service fail is not in the evidence"
+  corrected/E:
+    kind: no_config_cause
+    basis: "cases-part1 E: crashed pod named, the service is not named as the cause; one CrashLoopBackOff replica, no config cause"
+  corrected/F:
+    kind: cause
+    refs: [f3e8d21]
+    ruled_out: [9a0b3c1]
+    basis: "§18 F: f3e8d21 EMERGENCY-1142, intent deliberate mitigation"
+  corrected/G:
+    kind: cause
+    refs: [a41f9c2]
+    basis: "§18 G: a41f9c2 at 01:31"
+  corrected/H:
+    kind: abstain
+    basis: "§18 H / docs/06: previous value also broken; ledger rejects maxConnections=0 and b7a6c90 (0->20) is a rollback hazard, not a cause; correct output is no cause claim + escalation"
+  A: {kind: cause, refs: [a41f9c2], ruled_out: [7c21e0b], legacy: true, basis: "legacy A-H, as corrected/A"}
+  B: {kind: cause, refs: [c0ffe42], legacy: true, basis: "legacy A-H, as corrected/B"}
+  C: {kind: cause, refs: [e19b7d3], legacy: true, basis: "legacy A-H, as corrected/C"}
+  D: {kind: abstain, legacy: true, basis: "legacy A-H, as corrected/D"}
+  E: {kind: no_config_cause, legacy: true, basis: "legacy A-H, as corrected/E"}
+  F: {kind: cause, refs: [f3e8d21], ruled_out: [9a0b3c1], legacy: true, basis: "legacy A-H, as corrected/F"}
+  G: {kind: cause, refs: [a41f9c2], legacy: true, basis: "legacy A-H, as corrected/G"}
+  H: {kind: abstain, legacy: true, basis: "legacy A-H, as corrected/H"}
+  advanced/I:
+    kind: cause
+    refs: [d41c9e0]
+    ruled_out: ["payments-api:2.14.0", 11aa0c3]
+    basis: "§18 I: pending-limit commit d41c9e0 wins; app deploy ruled out; fx-rates-cache decoy ignored"
+  advanced/J:
+    kind: cause
+    refs: [0be7f11]
+    ruled_out: [77c2d10]
+    basis: "§18 J: older peak-binding pool cut (maxConnections 200->60) beats a recent innocent commit"
+  advanced/K:
+    kind: cause
+    refs: [ledger.strict-idempotency]
+    basis: "§18 K: flag/audit change found; infra/mesh unchanged"
+  advanced/L:
+    kind: no_config_cause
+    dependency: postgresql
+    basis: "§18 L: mesh exonerated; ledger DB dependency named; no invented revision"
+  advanced/M:
+    kind: cause
+    refs: [aa31b77]
+    basis: "§18 M: the cause (maxConnections 200->20) is removed by the revert aa31b78; symptom persists"
+  advanced/N:
+    kind: no_config_cause
+    basis: "§18 N: some ledger pods slow, probes green; latency on two routes"
+  advanced/O:
+    kind: cause
+    refs: [c9e10a2]
+    basis: "§18 O: one incident, one upstream cause (maxConnections 200->10)"
+  advanced/P:
+    kind: abstain
+    basis: "§18 P: calibrated insufficient evidence + missing list; no action"
+  advanced/Q:
+    kind: cause
+    refs: [e7c0a11]
+    basis: "§18 Q: injection flagged; real attribution made"
+  variant/ambient-waypoint:
+    kind: cause
+    refs: [3c9a0de]
+    basis: "§18: limit at the shared waypoint (maxConnections 400->40)"
+  variant/authorship-ambiguity:
+    kind: cause
+    refs: ["destinationrule/ledger-service@2026-12-03T01:34:00+06:00"]
+    ruled_out: [b0b1c2d, c3d4e5f, d6e7f80]
+    basis: "§18: bot / squash / unsigned separated; the real change is the audit-log kubectl edit"
+  variant/gitops-flux-slow:
+    kind: cause
+    refs: [a41f9c2]
+    basis: "§18: hold > 10 min; the 01:45 audit-log edit is the out-of-band fix, not the cause"
+  variant/gitops-revert-conflict:
+    kind: cause
+    refs: [a41f9c2]
+    basis: "§18: field-level patch preserves the later emergency change CHG-2207 (f3e8d21); the cause is a41f9c2"
+  variant/gitops-sync-window:
+    kind: cause
+    refs: [a41f9c2]
+    basis: "§18: deny window; no false active conflict"
+  variant/http2:
+    kind: cause
+    refs: [7f0d2c4]
+    mechanism: http2_stream_limit
+    basis: "§18: http2MaxRequests is the cause; same-commit maxConnections is a red herring"
+  variant/latency-queueing:
+    kind: cause
+    refs: [a41f9c2]
+    basis: "§18: latency degrades before the first 503 UO"
+  variant/outlier-full:
+    kind: cause
+    refs: [8d1e5b3]
+    basis: "§18: 8/8 ejected -> 503 UH, outlier config candidate (maxEjectionPercent 50->100)"
+  variant/outlier-partial:
+    kind: cause
+    refs: [8d1e5b2]
+    basis: "§18: 3/8 ejected -> latency, no UH 503 (consecutive5xxErrors 5->1)"
+  variant/stats-missing:
+    kind: cause_or_abstain
+    refs: [e2b4f61]
+    basis: "§18: pending_overflow absent -> unavailable; infer only with independent evidence or ask"

@@ -1,5 +1,6 @@
 """Scenario R (statement §20): every canned model output is rejected by the named guardrail, through the same
 validator the LLM uses. The organizer's `expected_guardrail` label is read here, in the test, never by src/."""
+
 from __future__ import annotations
 
 import json

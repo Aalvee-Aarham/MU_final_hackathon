@@ -25,6 +25,7 @@ from typing import Any
 from ops.domain import verification as ver
 from ops.domain.capabilities import Actor
 from ops.domain.errors import DomainError
+from ops.domain.ladder import POD_SERVING
 from ops.domain.plan import plan_from_dict
 from ops.domain.ports import Clock, Plant, Remediation, Telemetry, TransactionalStore
 
@@ -187,6 +188,9 @@ class Executor:
         changes = [c for c in cand.get("changes", []) if c.get("field")]
         current = {c["field"]: c.get("current") for c in changes}
         previous = {c["field"]: c.get("previous") for c in changes}
+        if (cand.get("target") or {}).get("kind") == "Pod":  # a pod named as the cause is serving until quarantined
+            current.setdefault(POD_SERVING, "true")
+            previous.setdefault(POD_SERVING, "true")
         for obs in state.get("observed_changes") or []:  # later changes to the same object are part of live state
             if obs.get("field") and (obs.get("target") or {}).get("path") == (cand.get("target") or {}).get("path"):
                 current[obs["field"]] = obs.get("current")
@@ -233,7 +237,7 @@ class Executor:
             )
             return Outcome("done", {"outcome": "refused", "why": "kill_switch"})
         with self.telemetry.span("remediation.inspect", {"incident.id": iid, "action.id": action_id}):
-            prior = self.remediation.inspect(key)
+            prior = self.remediation.inspect(iid, key)
         if prior is not None:  # crash after the effect, before the receipt: finalise, never re-apply
             status = self._record(iid, action_id, "applied", {**prior, "finalized_by_inspection": True})
             return Outcome("done", {"outcome": "applied", "finalized": True, "incident_status": status})
@@ -247,8 +251,16 @@ class Executor:
             )
             return Outcome("done", {"outcome": "refused", "why": check.get("code")})
         action = check["action"]
-        if action["channel"] == "none":  # escalate rung: there is no target effect
-            self.commands.dispatch({"type": "escalate", "incident_id": iid, "reason": "plan rung is escalate"}, WORKER)
+        if (
+            action["channel"] == "none"
+        ):  # escalate rung: no target effect; the receipt and the escalation are one record
+            self._record(
+                iid,
+                action_id,
+                "escalated",
+                {"provenance": "none (no target effect)", "rung": action["rung"]},
+                reason="plan rung is escalate: a human takes over with the evidence bundle",
+            )
             return Outcome("done", {"outcome": "escalated"})
         command = {"incident_id": iid, "action": action, "context": self.plant_context(state)}
         if action["changes"]:

@@ -168,7 +168,7 @@ def test_crash_after_effect_before_receipt_finalises_without_a_second_effect(env
     )()
     with pytest.raises(KilledWorker):
         w1.run_once()
-    assert env.svc.plant.inspect("K-1") is not None  # the effect happened
+    assert env.svc.plant.inspect(iid, "K-1") is not None  # the effect happened
     assert next(iter(env.doc(iid)["executions"].values()))["status"] == "queued"  # but no receipt yet
     w2 = env.worker("worker-2")
     assert w2.run_once() is None  # the lease is still held by the dead worker
@@ -176,7 +176,7 @@ def test_crash_after_effect_before_receipt_finalises_without_a_second_effect(env
     r = w2.run_once()
     assert r["kind"] == "execute_action" and r["finalized"] is True
     ledger = env.store.data["control"]["plant:ledger"]["value"]
-    assert list(ledger) == ["K-1"]  # exactly one effect
+    assert list(ledger) == [f"{iid}/K-1"]  # exactly one effect
     ex = next(iter(env.doc(iid)["executions"].values()))
     assert ex["status"] == "applied" and ex["receipt"]["finalized_by_inspection"] is True
 
@@ -195,7 +195,7 @@ def test_crash_before_effect_is_applied_once_by_the_next_claim(env, fixtures_pre
     with pytest.raises(KilledWorker):
         w1.run_once()
     env.svc.plant.apply = original
-    assert env.svc.plant.inspect("K-1") is None
+    assert env.svc.plant.inspect(iid, "K-1") is None
     env.clock.advance(seconds=31)
     r = env.worker("worker-2").run_once()
     assert (r["kind"], r["outcome"]) == ("execute_action", "applied")
@@ -232,7 +232,7 @@ def test_transient_failures_retry_then_escalate_as_uncertain(env, fixtures_prese
     w = env.worker(max_attempts=3)
     w.drain(limit=1)
 
-    def broken_inspect(key):
+    def broken_inspect(incident_id, key):
         from ops.domain.errors import DomainError
 
         raise DomainError("DEGRADED_DEPENDENCY", "plant unreachable")
@@ -343,3 +343,19 @@ def test_a_200_from_the_effect_is_not_recovery(env, fixtures_present):
     with pytest.raises(DomainError) as e:
         env.d({"type": "close", "incident_id": iid, "rationale": "the API said 200"})
     assert e.value.code in ("VERIFICATION_REQUIRED", "INVALID_TRANSITION")
+
+
+def test_same_key_on_two_incidents_is_two_effects_never_a_borrowed_receipt(env, fixtures_present):
+    """Execute keys are scoped per incident. Reusing one on a second incident must apply that incident's own action,
+    not finalise it "by inspection" with the first incident's receipt (found by the issue #6 restart drill)."""
+    first, second = env.open("corrected/A", "a41f9c2"), env.open("corrected/A", "a41f9c2")
+    for iid in (first, second):
+        env.plan_and_execute(iid, key="SAME-KEY")
+        env.worker().drain()
+    for iid in (first, second):
+        (ex,) = env.doc(iid)["executions"].values()
+        assert ex["status"] == "applied" and not ex["receipt"].get("finalized_by_inspection")
+        assert ex["receipt"]["incident_id"] == iid
+        assert env.svc.plant.inspect(iid, "SAME-KEY")["incident_id"] == iid
+    ledger = env.store.data["control"]["plant:ledger"]["value"]
+    assert sorted(ledger) == sorted([f"{first}/SAME-KEY", f"{second}/SAME-KEY"])

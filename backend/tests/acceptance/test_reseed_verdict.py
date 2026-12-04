@@ -1,5 +1,6 @@
 """Metamorphic check for "no hard-coding" (plan.md §20, D20): rename every record ID, commit SHA, trace and span ID and
 shift every timestamp by three days; the verdict must be the same up to the renaming."""
+
 from __future__ import annotations
 
 import copy
@@ -36,7 +37,11 @@ def shift_iso(v):
 def reseed(b: TelemetryBundle) -> tuple[TelemetryBundle, dict[str, str]]:
     b = copy.deepcopy(b)
     sha_map: dict[str, str] = {}
-    b.window_start, b.window_end, b.decision_time = b.window_start + SHIFT, b.window_end + SHIFT, b.decision_time + SHIFT
+    b.window_start, b.window_end, b.decision_time = (
+        b.window_start + SHIFT,
+        b.window_end + SHIFT,
+        b.decision_time + SHIFT,
+    )
     for c in b.changes:
         for k in ("at", "committed_at", "merged_at", "synced_at"):
             c[k] = shift_iso(c.get(k))
@@ -63,8 +68,10 @@ def reseed(b: TelemetryBundle) -> tuple[TelemetryBundle, dict[str, str]]:
     return b, sha_map
 
 
-@pytest.mark.parametrize("dataset", ["corrected/A", "advanced/I", "advanced/K", "advanced/P", "variant/http2",
-                                     "variant/authorship-ambiguity"])
+@pytest.mark.parametrize(
+    "dataset",
+    ["corrected/A", "advanced/I", "advanced/K", "advanced/P", "variant/http2", "variant/authorship-ambiguity"],
+)
 def test_same_verdict_after_reseeding_ids_and_time(dataset):
     original = datasets.load(dataset)
     seeded, sha_map = reseed(original)
@@ -72,12 +79,15 @@ def test_same_verdict_after_reseeding_ids_and_time(dataset):
     a = assemble_case(original, run_id="orig", **kw)
     b = assemble_case(seeded, run_id="seed", **kw)
     assert (b.onset - SHIFT if b.onset else None) == a.onset
-    assert [(f.mechanism, f.caller, f.callee, f.reporter) for f in b.findings] == \
-        [(f.mechanism, f.caller, f.callee, f.reporter) for f in a.findings]
+    assert [(f.mechanism, f.caller, f.callee, f.reporter) for f in b.findings] == [
+        (f.mechanism, f.caller, f.callee, f.reporter) for f in a.findings
+    ]
     pa, pb = propose(a, None, adapter="analyzer", ai=False), propose(b, None, adapter="analyzer", ai=False)
+
     def ref(r: str) -> str:  # audit/flag/image refs embed their event time (`what@<iso>`), which was shifted
         head, sep, tail = r.partition("@")
         return f"{head}@{shift_iso(tail)}" if sep else sha_map.get(r, r)
+
     assert pb.declined == pa.declined
     assert [c["change_ref"] for c in pb.candidates] == [ref(c["change_ref"]) for c in pa.candidates]
     assert sorted(str(r["change_ref"]) for r in pb.ruled_out) == sorted(ref(str(r["change_ref"])) for r in pa.ruled_out)
