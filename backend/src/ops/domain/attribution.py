@@ -6,6 +6,7 @@ is admissible: a candidate whose exact object/field cannot produce the observed 
 after the onset, is vetoed whatever the model says; a mechanism the model names that contradicts the signature is
 replaced by the measured one and the veto is recorded. A proposal is never a confirmed cause.
 """
+
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
@@ -27,6 +28,7 @@ LOCAL_EVAL = "local evaluation, not official"
 @dataclass
 class Case:
     """Output of the Correlate stage for one incident window (built by `application.evidence.assemble_case`)."""
+
     scope: RunScope
     directory: Directory
     observations: Observations
@@ -58,19 +60,29 @@ def admissible(c: Candidate, fx: Fit) -> tuple[bool, str]:
     if fx.fit == "none":
         return False, "no mechanism fit: " + "; ".join(fx.reasons)
     if fx.timing == "after_onset":
-        return False, (f"effective at {c.effective_at.isoformat() if c.effective_at else '?'}, after the onset: it "
-                       "cannot have started the failure")
+        return False, (
+            f"effective at {c.effective_at.isoformat() if c.effective_at else '?'}, after the onset: it "
+            "cannot have started the failure"
+        )
     return True, "; ".join(fx.reasons)
 
 
 def analyzer_order(case: Case) -> list[Candidate]:
     """Deterministic order: mechanism fit, causal position, timing, contradictions; recency only breaks ties."""
+
     def key(c: Candidate) -> tuple:
         fx = case.fits[c.key]
         ok, _ = admissible(c, fx)
         rank = FIT_RANK.get(fx.fit, 0) if ok else -1
-        return (-rank, fx.causal != "on_path", fx.timing != "feasible", len(fx.contradicting),
-                -(c.effective_at.timestamp() if c.effective_at else 0.0), c.key)
+        return (
+            -rank,
+            fx.causal != "on_path",
+            fx.timing != "feasible",
+            len(fx.contradicting),
+            -(c.effective_at.timestamp() if c.effective_at else 0.0),
+            c.key,
+        )
+
     return sorted(case.candidates, key=key)
 
 
@@ -84,6 +96,7 @@ def analyzer_score(case: Case, c: Candidate) -> int:
 
 # ---- the context the Reasoning adapter receives ---------------------------------------------------------------------
 
+
 def candidate_table(case: Case, corrections: Sequence[Mapping[str, Any]] = ()) -> list[dict[str, Any]]:
     rows = []
     for c in analyzer_order(case):
@@ -94,19 +107,41 @@ def candidate_table(case: Case, corrections: Sequence[Mapping[str, Any]] = ()) -
         for cor in corrections:
             if cor.get("candidate_ref") and cor["candidate_ref"] in (c.change_ref, c.target):
                 notes.append(f"correction {cor['id']}: {cor.get('text')}")
-        rows.append({
-            "id": alias, "source": c.source, "target": c.target,
-            "fields": [{"path": f.path, "before": f.before, "after": f.after} for f in c.fields],
-            "change_ref": c.change_ref, "effective_at": _iso(c.effective_at), "committed_at": _iso(c.committed_at),
-            "merged_at": _iso(c.merged_at), "synced_at": _iso(c.synced_at), "author": c.author, "merger": c.merger,
-            "principal_kind": c.principal_kind, "signed": c.signed, "squash": c.squash,
-            "change_record": c.change_record, "is_emergency": c.is_emergency, "no_op": c.no_op,
-            "change_evidence": list(c.evidence), "notes": notes,
-            "analyzer": {"fit": fx.fit, "admissible": ok, "mechanism": fx.mechanism.value if fx.mechanism else None,
-                         "supporting": list(fx.supporting)[:8], "contradicting": list(fx.contradicting)[:6],
-                         "reason": why[:300], "timing": fx.timing, "causal": fx.causal,
-                         "field_fits": [{"path": p, "verdict": v} for p, v, _ in fx.field_fits],
-                         "score": analyzer_score(case, c)}})
+        rows.append(
+            {
+                "id": alias,
+                "source": c.source,
+                "target": c.target,
+                "fields": [{"path": f.path, "before": f.before, "after": f.after} for f in c.fields],
+                "change_ref": c.change_ref,
+                "effective_at": _iso(c.effective_at),
+                "committed_at": _iso(c.committed_at),
+                "merged_at": _iso(c.merged_at),
+                "synced_at": _iso(c.synced_at),
+                "author": c.author,
+                "merger": c.merger,
+                "principal_kind": c.principal_kind,
+                "signed": c.signed,
+                "squash": c.squash,
+                "change_record": c.change_record,
+                "is_emergency": c.is_emergency,
+                "no_op": c.no_op,
+                "change_evidence": list(c.evidence),
+                "notes": notes,
+                "analyzer": {
+                    "fit": fx.fit,
+                    "admissible": ok,
+                    "mechanism": fx.mechanism.value if fx.mechanism else None,
+                    "supporting": list(fx.supporting)[:8],
+                    "contradicting": list(fx.contradicting)[:6],
+                    "reason": why[:300],
+                    "timing": fx.timing,
+                    "causal": fx.causal,
+                    "field_fits": [{"path": p, "verdict": v} for p, v, _ in fx.field_fits],
+                    "score": analyzer_score(case, c),
+                },
+            }
+        )
     return rows
 
 
@@ -143,8 +178,9 @@ def evidence_digest(case: Case, limit: int = 40) -> list[dict[str, Any]]:
     return out
 
 
-def untrusted_blocks(case: Case, digest: Sequence[Mapping[str, Any]], flagged: Mapping[str, Sequence[str]]
-                     ) -> list[dict[str, Any]]:
+def untrusted_blocks(
+    case: Case, digest: Sequence[Mapping[str, Any]], flagged: Mapping[str, Sequence[str]]
+) -> list[dict[str, Any]]:
     aliases = {d["alias"] for d in digest}
     out = []
     for r in case.scope.evidence.records():
@@ -169,19 +205,30 @@ def _compact(row: Mapping[str, Any]) -> dict[str, Any]:
     return out
 
 
-def build_context(case: Case, *, role: str = "attributor", flagged: Mapping[str, Sequence[str]] | None = None,
-                  corrections: Sequence[Mapping[str, Any]] = (), budget: Mapping[str, Any] | None = None,
-                  evidence_limit: int = 30) -> dict[str, Any]:
+def build_context(
+    case: Case,
+    *,
+    role: str = "attributor",
+    flagged: Mapping[str, Sequence[str]] | None = None,
+    corrections: Sequence[Mapping[str, Any]] = (),
+    budget: Mapping[str, Any] | None = None,
+    evidence_limit: int = 30,
+) -> dict[str, Any]:
     flagged = flagged or {}
     digest = evidence_digest(case, evidence_limit)
     return {
         "role": role,
-        "incident": {"onset": _iso(case.onset), "window": [_iso(case.window[0]), _iso(case.window[1])],
-                     "decision_time": _iso(case.decision_time), "protocol": case.observations.protocol,
-                     "mesh_mode": case.observations.mesh_mode},
+        "incident": {
+            "onset": _iso(case.onset),
+            "window": [_iso(case.window[0]), _iso(case.window[1])],
+            "decision_time": _iso(case.decision_time),
+            "protocol": case.observations.protocol,
+            "mesh_mode": case.observations.mesh_mode,
+        },
         "findings": [f.public() for f in case.findings],
-        "mechanism_table": [{"mechanism": m, "must_see": s, "contradicted_by": x, "cause_fields": fld}
-                            for m, s, x, fld in TABLE],
+        "mechanism_table": [
+            {"mechanism": m, "must_see": s, "contradicted_by": x, "cause_fields": fld} for m, s, x, fld in TABLE
+        ],
         "evidence": digest,
         "candidates": [_compact(c) for c in candidate_table(case, corrections)],
         "sources_searched": case.sources_searched,
@@ -194,6 +241,7 @@ def build_context(case: Case, *, role: str = "attributor", flagged: Mapping[str,
 
 
 # ---- proposal ----------------------------------------------------------------------------------------------------------
+
 
 @dataclass
 class AttributionProposal:
@@ -216,27 +264,65 @@ class AttributionProposal:
     status: str = "proposed"  # a proposal is never a confirmed cause
 
     def to_dict(self) -> dict[str, Any]:
-        return {k: getattr(self, k) for k in (
-            "candidates", "claims", "ruled_out", "missing", "question", "declined", "intent", "vetoes", "findings",
-            "sources_searched", "injection_flagged", "corrections_applied", "adapter", "ai", "model_disagreed",
-            "model_question", "status")}
+        return {
+            k: getattr(self, k)
+            for k in (
+                "candidates",
+                "claims",
+                "ruled_out",
+                "missing",
+                "question",
+                "declined",
+                "intent",
+                "vetoes",
+                "findings",
+                "sources_searched",
+                "injection_flagged",
+                "corrections_applied",
+                "adapter",
+                "ai",
+                "model_disagreed",
+                "model_question",
+                "status",
+            )
+        }
 
     @property
     def top(self) -> dict[str, Any] | None:
         return self.candidates[0] if self.candidates and not self.declined else None
 
 
-def _cand_row(case: Case, c: Candidate, fx: Fit, *, model_supporting: Sequence[str] = (), model_rank: int | None,
-              model_mechanism: str | None) -> dict[str, Any]:
-    return {"id": case.candidate_alias[c.key], "target": c.target,
-            "fields": [{"path": f.path, "before": f.before, "after": f.after} for f in c.fields],
-            "change_ref": c.change_ref, "source": c.source, "effective_at": _iso(c.effective_at),
-            "author": c.author, "merger": c.merger, "principal_kind": c.principal_kind,
-            "mechanism": fx.mechanism.value if fx.mechanism else None, "fit": fx.fit, "timing": fx.timing,
-            "supporting": list(fx.supporting), "contradicting": list(fx.contradicting),
-            "model_supporting": list(model_supporting), "model_rank": model_rank, "model_mechanism": model_mechanism,
-            "change_evidence": list(c.evidence), "reasons": list(fx.reasons),
-            "field_fits": [{"path": p, "verdict": v, "reason": r} for p, v, r in fx.field_fits]}
+def _cand_row(
+    case: Case,
+    c: Candidate,
+    fx: Fit,
+    *,
+    model_supporting: Sequence[str] = (),
+    model_rank: int | None,
+    model_mechanism: str | None,
+) -> dict[str, Any]:
+    return {
+        "id": case.candidate_alias[c.key],
+        "target": c.target,
+        "fields": [{"path": f.path, "before": f.before, "after": f.after} for f in c.fields],
+        "change_ref": c.change_ref,
+        "source": c.source,
+        "effective_at": _iso(c.effective_at),
+        "author": c.author,
+        "merger": c.merger,
+        "principal_kind": c.principal_kind,
+        "mechanism": fx.mechanism.value if fx.mechanism else None,
+        "fit": fx.fit,
+        "timing": fx.timing,
+        "supporting": list(fx.supporting),
+        "contradicting": list(fx.contradicting),
+        "model_supporting": list(model_supporting),
+        "model_rank": model_rank,
+        "model_mechanism": model_mechanism,
+        "change_evidence": list(c.evidence),
+        "reasons": list(fx.reasons),
+        "field_fits": [{"path": p, "verdict": v, "reason": r} for p, v, r in fx.field_fits],
+    }
 
 
 def _signals(case: Case, aliases: Sequence[str]) -> set[str]:
@@ -250,8 +336,9 @@ def _signals(case: Case, aliases: Sequence[str]) -> set[str]:
 
 def _missing(case: Case) -> list[str]:
     missing = list(case.evidence_gaps)
-    if not any(r.signal == "trace" for r in case.scope.evidence.records()) \
-            and not any(m.startswith("traces:") for m in missing):
+    if not any(r.signal == "trace" for r in case.scope.evidence.records()) and not any(
+        m.startswith("traces:") for m in missing
+    ):
         missing.append("traces: no span for the failing edge")
     for f in case.findings:
         missing += [f"metric unavailable: {u}" for u in f.unavailable]
@@ -260,33 +347,51 @@ def _missing(case: Case) -> list[str]:
 
 def _question(case: Case, top: Candidate | None, declined: bool, why: str) -> str | None:
     if not case.findings:
-        unknown = [c for c in analyzer_order(case) if case.fits[c.key].fit == "unknown"
-                   and case.fits[c.key].causal == "on_path"]
+        unknown = [
+            c
+            for c in analyzer_order(case)
+            if case.fits[c.key].fit == "unknown" and case.fits[c.key].causal == "on_path"
+        ]
         if unknown:
             u = unknown[0]
             f0 = u.fields[0] if u.fields else None
-            return (f"No failure signal in {_iso(case.window[0])}..{_iso(case.window[1])}. "
-                    f"{case.candidate_alias[u.key]} ({u.target} {f0.path if f0 else ''} "
-                    f"{f0.before if f0 else ''}->{f0.after if f0 else ''}) is on the causal path and could bind at "
-                    "peak load: which window holds the reported symptom?")
+            return (
+                f"No failure signal in {_iso(case.window[0])}..{_iso(case.window[1])}. "
+                f"{case.candidate_alias[u.key]} ({u.target} {f0.path if f0 else ''} "
+                f"{f0.before if f0 else ''}->{f0.after if f0 else ''}) is on the causal path and could bind at "
+                "peak load: which window holds the reported symptom?"
+            )
         return "No failure signal was found in the analysis window: which symptom and time should be investigated?"
     f = case.findings[0]
     if declined and f.mechanism.value == "upstream_error":
         dep = next((n for n in f.notes if n.startswith("dependency named")), None)
-        return (f"No change in {', '.join(case.sources_searched)} fits a failure of {f.callee} itself"
-                + (f" ({dep})" if dep else "") + ". Was there a change to that dependency outside these sources?")
+        return (
+            f"No change in {', '.join(case.sources_searched)} fits a failure of {f.callee} itself"
+            + (f" ({dep})" if dep else "")
+            + ". Was there a change to that dependency outside these sources?"
+        )
     if declined:
-        return (f"{why} Observed {f.mechanism.value} on {f.caller or '?'} -> {f.callee}. Which change touched "
-                f"{f.callee} before {_iso(case.onset)}?")
+        return (
+            f"{why} Observed {f.mechanism.value} on {f.caller or '?'} -> {f.callee}. Which change touched "
+            f"{f.callee} before {_iso(case.onset)}?"
+        )
     if top is not None and case.fits[top.key].fit == "weak":
-        return (f"Confirm: can {top.target} ({top.change_ref}) by {top.author or 'unknown'} make {f.callee} fail as "
-                f"observed? The link is {('; '.join(case.fits[top.key].reasons))[:160]}")
+        return (
+            f"Confirm: can {top.target} ({top.change_ref}) by {top.author or 'unknown'} make {f.callee} fail as "
+            f"observed? The link is {('; '.join(case.fits[top.key].reasons))[:160]}"
+        )
     return None
 
 
-def propose(case: Case, step: Mapping[str, Any] | None, *, adapter: str, ai: bool,
-            injection_flagged: Sequence[Mapping[str, Any]] = (),
-            corrections: Sequence[Mapping[str, Any]] = ()) -> AttributionProposal:
+def propose(
+    case: Case,
+    step: Mapping[str, Any] | None,
+    *,
+    adapter: str,
+    ai: bool,
+    injection_flagged: Sequence[Mapping[str, Any]] = (),
+    corrections: Sequence[Mapping[str, Any]] = (),
+) -> AttributionProposal:
     """Merge one validated attributor step (or none: rules-only) with the analyzer under code-enforced vetoes."""
     order = analyzer_order(case)
     alias_of = case.candidate_alias
@@ -322,18 +427,39 @@ def propose(case: Case, step: Mapping[str, Any] | None, *, adapter: str, ai: boo
         if not ok:
             if a in model_rank:
                 vetoes.append({"candidate": a, "kind": "signature", "reason": why})
-            ruled.append({"id": a, "target": c.target, "change_ref": c.change_ref, "reason": why,
-                          "model_reason": model_ruled.get(a), "evidence": list(c.evidence) + list(fx.contradicting)})
+            ruled.append(
+                {
+                    "id": a,
+                    "target": c.target,
+                    "change_ref": c.change_ref,
+                    "reason": why,
+                    "model_reason": model_ruled.get(a),
+                    "evidence": list(c.evidence) + list(fx.contradicting),
+                }
+            )
             continue
         if a in model_mech and fx.mechanism and model_mech[a] != fx.mechanism.value:
-            vetoes.append({"candidate": a, "kind": "mechanism",
-                           "reason": f"model named {model_mech[a]}; the measured signature is {fx.mechanism.value}"})
+            vetoes.append(
+                {
+                    "candidate": a,
+                    "kind": "mechanism",
+                    "reason": f"model named {model_mech[a]}; the measured signature is {fx.mechanism.value}",
+                }
+            )
         kept.append((c, fx))
     # the model may reorder within the admissible set; candidates it did not rank follow in analyzer order
     kept.sort(key=lambda cf: (model_rank.get(alias_of[cf[0].key], 10_000), order.index(cf[0])))
-    rows = [_cand_row(case, c, fx, model_supporting=model_sup.get(alias_of[c.key], ()),
-                      model_rank=model_rank.get(alias_of[c.key]), model_mechanism=model_mech.get(alias_of[c.key]))
-            for c, fx in kept]
+    rows = [
+        _cand_row(
+            case,
+            c,
+            fx,
+            model_supporting=model_sup.get(alias_of[c.key], ()),
+            model_rank=model_rank.get(alias_of[c.key]),
+            model_mechanism=model_mech.get(alias_of[c.key]),
+        )
+        for c, fx in kept
+    ]
 
     top = kept[0] if kept else None
     reason = ""
@@ -352,9 +478,17 @@ def propose(case: Case, step: Mapping[str, Any] | None, *, adapter: str, ai: boo
         elif "metric" not in sig or not ({"trace", "log"} & sig):
             code_declined, reason = True, "The best candidate lacks a supporting metric and a span or log."
     declined = code_declined or model_declined
-    claims = [{"text": f"{f.mechanism.value} on {f.caller or '?'} -> {f.callee} (reporter={f.reporter}): "
-                       + "; ".join(f.notes)[:300], "kind": "mechanism", "evidence_ids": list(f.supporting)[:8],
-               "candidate_id": None, "source": "analyzer"} for f in case.findings]
+    claims = [
+        {
+            "text": f"{f.mechanism.value} on {f.caller or '?'} -> {f.callee} (reporter={f.reporter}): "
+            + "; ".join(f.notes)[:300],
+            "kind": "mechanism",
+            "evidence_ids": list(f.supporting)[:8],
+            "candidate_id": None,
+            "source": "analyzer",
+        }
+        for f in case.findings
+    ]
     vetoed_ids = {v["candidate"] for v in vetoes if v["kind"] == "signature"}
     for cl in model_claims:
         cl["vetoed"] = bool(cl.get("candidate_id") in vetoed_ids and cl.get("kind") != "ruled_out")
@@ -366,10 +500,22 @@ def propose(case: Case, step: Mapping[str, Any] | None, *, adapter: str, ai: boo
         intent = None  # no cause is proposed, so there is no change whose intent could be read
     applied = [dict(c) for c in corrections]
     return AttributionProposal(
-        candidates=rows, claims=claims, ruled_out=ruled, missing=_missing(case) if declined else
-        [g for g in _missing(case) if g.startswith("metric unavailable")], question=question, declined=declined,
-        intent=intent, vetoes=vetoes, findings=[f.public() for f in case.findings],
-        sources_searched=dict(case.sources_searched), injection_flagged=[dict(x) for x in injection_flagged],
-        corrections_applied=applied, adapter=adapter, ai=ai, model_question=model_question,
-        model_disagreed=bool(step is not None and (model_declined != code_declined or
-                                                    (rows and rows[0]["model_rank"] not in (None, 1)))))
+        candidates=rows,
+        claims=claims,
+        ruled_out=ruled,
+        missing=_missing(case) if declined else [g for g in _missing(case) if g.startswith("metric unavailable")],
+        question=question,
+        declined=declined,
+        intent=intent,
+        vetoes=vetoes,
+        findings=[f.public() for f in case.findings],
+        sources_searched=dict(case.sources_searched),
+        injection_flagged=[dict(x) for x in injection_flagged],
+        corrections_applied=applied,
+        adapter=adapter,
+        ai=ai,
+        model_question=model_question,
+        model_disagreed=bool(
+            step is not None and (model_declined != code_declined or (rows and rows[0]["model_rank"] not in (None, 1)))
+        ),
+    )

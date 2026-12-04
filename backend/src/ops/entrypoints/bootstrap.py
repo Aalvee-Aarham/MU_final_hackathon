@@ -51,8 +51,9 @@ def load_fixture_dataset(name: str) -> LoadedDataset:
     if name.startswith(("advanced/", "variant/")):
         # Part II carries 72 h counters and OTLP, not request rows: the run stores no rows and the stages read the file
         bundle = datasets.load(name)
-        return LoadedDataset("advanced", hashlib.sha256(path.read_bytes()).hexdigest(),
-                             bundle.window_start.isoformat(), [])
+        return LoadedDataset(
+            "advanced", hashlib.sha256(path.read_bytes()).hexdigest(), bundle.window_start.isoformat(), []
+        )
     ds = compact.load(name)
     rows = [
         (r.timestamp, r.route, r.service, r.outcome, r.attempt_number, r.is_canary, r.mesh_rejected, r.latency_ms)

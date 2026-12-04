@@ -251,7 +251,9 @@ class Executor:
             )
             return Outcome("done", {"outcome": "refused", "why": check.get("code")})
         action = check["action"]
-        if action["channel"] == "none":  # escalate rung: no target effect; the receipt and the escalation are one record
+        if (
+            action["channel"] == "none"
+        ):  # escalate rung: no target effect; the receipt and the escalation are one record
             self._record(
                 iid,
                 action_id,

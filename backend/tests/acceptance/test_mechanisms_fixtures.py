@@ -3,6 +3,7 @@
 These assert *observable* platform behaviour on fixture data. Expected values come from the statement's scenario
 descriptions (tests only); src/ never sees dataset names, scenario letters or these expectations.
 """
+
 from __future__ import annotations
 
 from datetime import datetime
@@ -139,8 +140,10 @@ def test_P_history_rewritten_and_no_traces_are_gaps():
 def test_corrected_A_two_fields_one_commit_and_the_older_raise_is_ruled_out():
     c = build_case("corrected/A", run_id="t-A")
     a = cand(c, "a41f9c2")
-    assert {f.path for f in a.fields} == {"trafficPolicy.connectionPool.tcp.maxConnections",
-                                          "trafficPolicy.connectionPool.http.http1MaxPendingRequests"}
+    assert {f.path for f in a.fields} == {
+        "trafficPolicy.connectionPool.tcp.maxConnections",
+        "trafficPolicy.connectionPool.http.http1MaxPendingRequests",
+    }
     assert a.synced_at == datetime.fromisoformat("2026-12-03T01:56:00+06:00")
     fa = c.fits[a.key]
     assert fa.fit == "strong"
@@ -155,13 +158,30 @@ def test_exact_identity_never_substitutes_a_similar_name():
     from ops.domain.mechanisms import Finding, fit_candidate
     from ops.domain.topology import Directory
 
-    d = Directory.from_config({"services": [{"id": "fx-rates-service", "edge_path": True},
-                                            {"id": "fx-rates-cache", "edge_path": False},
-                                            {"id": "payments-api", "edge_path": True}],
-                               "edges": [["payments-api", "fx-rates-service"]]})
-    finding = Finding(M.HTTP1_POOL_OVERFLOW, caller="payments-api", callee="fx-rates-service", reporter="source",
-                      strength="strong", supporting=("E1",))
-    cache = Candidate(key="git:x", source="git", target="DestinationRule/fx-rates-cache", service="fx-rates-cache",
-                      fields=(FieldChange("trafficPolicy.connectionPool.tcp.maxConnections", "50", "5"),),
-                      change_ref="x")
+    d = Directory.from_config(
+        {
+            "services": [
+                {"id": "fx-rates-service", "edge_path": True},
+                {"id": "fx-rates-cache", "edge_path": False},
+                {"id": "payments-api", "edge_path": True},
+            ],
+            "edges": [["payments-api", "fx-rates-service"]],
+        }
+    )
+    finding = Finding(
+        M.HTTP1_POOL_OVERFLOW,
+        caller="payments-api",
+        callee="fx-rates-service",
+        reporter="source",
+        strength="strong",
+        supporting=("E1",),
+    )
+    cache = Candidate(
+        key="git:x",
+        source="git",
+        target="DestinationRule/fx-rates-cache",
+        service="fx-rates-cache",
+        fields=(FieldChange("trafficPolicy.connectionPool.tcp.maxConnections", "50", "5"),),
+        change_ref="x",
+    )
     assert fit_candidate(cache, [finding], d, protocol="HTTP/1.1", onset=None).fit == "none"

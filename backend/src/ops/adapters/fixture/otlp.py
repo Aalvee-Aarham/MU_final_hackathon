@@ -4,6 +4,7 @@ Old and new semantic-convention names are both kept in `attrs` (raw preserved); 
 `http.response.status_code` wins over legacy `http.status_code`; resource `service.name` wins over a log attribute
 `Service_Name`. Names are copied exactly - a `-cache` suffix is never stripped.
 """
+
 from __future__ import annotations
 
 import base64
@@ -82,20 +83,33 @@ def spans_from_otlp(doc: Mapping[str, Any]) -> list[dict[str, Any]]:
     out = []
     for rs in doc.get("resourceSpans", []) or []:
         res = attrs((rs.get("resource") or {}).get("attributes"))
-        for ss in (rs.get("scopeSpans") or rs.get("instrumentationLibrarySpans") or []):
+        for ss in rs.get("scopeSpans") or rs.get("instrumentationLibrarySpans") or []:
             for sp in ss.get("spans", []) or []:
                 a = attrs(sp.get("attributes"))
                 start, end = _ts(sp.get("startTimeUnixNano")), _ts(sp.get("endTimeUnixNano"))
                 kind = _kind(sp.get("kind"))
-                out.append({
-                    "trace_id": _id(sp.get("traceId")), "span_id": _id(sp.get("spanId")),
-                    "parent_span_id": _id(sp.get("parentSpanId")), "name": sp.get("name"),
-                    "service": res.get("service.name"), "kind": kind, "start": start, "end": end,
-                    "duration_ms": (end - start).total_seconds() * 1000 if start and end else None,
-                    "status": status_code(a), "otel_status": _status((sp.get("status") or {}).get("code")),
-                    "flags": a.get("response_flags"), "peer": a.get("server.address"),
-                    "upstream_cluster": a.get("upstream_cluster"), "attrs": a, "resource": res,
-                    "orphan": kind == "CLIENT" and not sp.get("parentSpanId"), "raw": sp})
+                out.append(
+                    {
+                        "trace_id": _id(sp.get("traceId")),
+                        "span_id": _id(sp.get("spanId")),
+                        "parent_span_id": _id(sp.get("parentSpanId")),
+                        "name": sp.get("name"),
+                        "service": res.get("service.name"),
+                        "kind": kind,
+                        "start": start,
+                        "end": end,
+                        "duration_ms": (end - start).total_seconds() * 1000 if start and end else None,
+                        "status": status_code(a),
+                        "otel_status": _status((sp.get("status") or {}).get("code")),
+                        "flags": a.get("response_flags"),
+                        "peer": a.get("server.address"),
+                        "upstream_cluster": a.get("upstream_cluster"),
+                        "attrs": a,
+                        "resource": res,
+                        "orphan": kind == "CLIENT" and not sp.get("parentSpanId"),
+                        "raw": sp,
+                    }
+                )
     return out
 
 
@@ -108,9 +122,17 @@ def logs_from_otlp(doc: Mapping[str, Any]) -> list[dict[str, Any]]:
                 a = attrs(lr.get("attributes"))
                 body = lr.get("body") or {}
                 text = body.get("stringValue") if isinstance(body, Mapping) else str(body)
-                out.append({
-                    "time": _ts(lr.get("timeUnixNano")), "service": res.get("service.name") or a.get("Service_Name"),
-                    "level": str(lr.get("severityText") or "").upper(), "text": text or "",
-                    "trace_id": lr.get("traceId") or None, "attrs": a, "resource": res,
-                    "flags": a.get("response_flags"), "raw": lr})
+                out.append(
+                    {
+                        "time": _ts(lr.get("timeUnixNano")),
+                        "service": res.get("service.name") or a.get("Service_Name"),
+                        "level": str(lr.get("severityText") or "").upper(),
+                        "text": text or "",
+                        "trace_id": lr.get("traceId") or None,
+                        "attrs": a,
+                        "resource": res,
+                        "flags": a.get("response_flags"),
+                        "raw": lr,
+                    }
+                )
     return out

@@ -1,4 +1,5 @@
 """Shared HTTP plumbing for the live telemetry adapters: bounded GET with timeout, breaker and the query budget."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -9,12 +10,23 @@ from ._resilience import Bulkhead, CircuitBreaker, PermanentError, QueryBudget, 
 
 
 class LiveBackend:
-    def __init__(self, name: str, base_url: str, budget: QueryBudget, *, timeout_s: float = 10.0,
-                 transport: httpx.BaseTransport | None = None) -> None:
+    def __init__(
+        self,
+        name: str,
+        base_url: str,
+        budget: QueryBudget,
+        *,
+        timeout_s: float = 10.0,
+        transport: httpx.BaseTransport | None = None,
+    ) -> None:
         self.name, self.base_url, self.budget = name, base_url.rstrip("/"), budget
         self._client = httpx.Client(timeout=timeout_s, transport=transport)
-        self.resilient = Resilient(name, CircuitBreaker(name, failure_threshold=3, reset_after_s=30),
-                                   Bulkhead(name, max_concurrent=4, acquire_timeout_s=timeout_s), RetryBudget(2))
+        self.resilient = Resilient(
+            name,
+            CircuitBreaker(name, failure_threshold=3, reset_after_s=30),
+            Bulkhead(name, max_concurrent=4, acquire_timeout_s=timeout_s),
+            RetryBudget(2),
+        )
         self.queries: list[dict[str, Any]] = []  # every issued query, for the evidence drawer
 
     def get_json(self, path: str, params: dict[str, Any] | None = None, *, what: str) -> Any:
@@ -34,5 +46,9 @@ class LiveBackend:
         return out
 
     def status(self) -> dict[str, Any]:
-        return {**self.resilient.status(), "base_url": self.base_url, "queries": len(self.queries),
-                "budget": self.budget.status()}
+        return {
+            **self.resilient.status(),
+            "base_url": self.base_url,
+            "queries": len(self.queries),
+            "budget": self.budget.status(),
+        }

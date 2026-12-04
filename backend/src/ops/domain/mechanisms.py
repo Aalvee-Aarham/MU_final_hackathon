@@ -5,6 +5,7 @@ names the mechanism on a specific caller -> callee edge. `fit_candidate` asks wh
 field can produce that mechanism on that edge, in the direction it changed, before the onset. Recency is never a
 feature here; it is only a tie-break later.
 """
+
 from __future__ import annotations
 
 import re
@@ -35,15 +36,27 @@ M = Mechanism
 
 # Human-readable table (the prompt and the UI show this; the code below implements it).
 TABLE = (
-    ("http1_pool_overflow", "503 UO at reporter=source/waypoint; rq_pending_overflow rises; cx_overflow rises first",
-     "503 at reporter=destination with flag '-'", "http1MaxPendingRequests, tcp.maxConnections (HTTP/1.1)"),
-    ("http2_stream_limit", "503 UO; rq_active_overflow rises", "cx_overflow as the main signal",
-     "http2MaxRequests (a same-commit maxConnections change is a red herring)"),
+    (
+        "http1_pool_overflow",
+        "503 UO at reporter=source/waypoint; rq_pending_overflow rises; cx_overflow rises first",
+        "503 at reporter=destination with flag '-'",
+        "http1MaxPendingRequests, tcp.maxConnections (HTTP/1.1)",
+    ),
+    (
+        "http2_stream_limit",
+        "503 UO; rq_active_overflow rises",
+        "cx_overflow as the main signal",
+        "http2MaxRequests (a same-commit maxConnections change is a red herring)",
+    ),
     ("outlier_full_ejection", "503 UH; ejections_active = all hosts", "-", "outlierDetection.*"),
     ("outlier_partial_ejection", "latency up; ejections < hosts; no UH 503", "mass UH", "outlierDetection.*"),
     ("deadline", "504 UT", "-", "VirtualService timeout"),
-    ("upstream_error", "5xx at BOTH reporters, flag '-'; app/DB logs", "UO/UH",
-     "non-mesh dependency, app deploy, flag or configmap of the callee (no invented mesh field)"),
+    (
+        "upstream_error",
+        "5xx at BOTH reporters, flag '-'; app/DB logs",
+        "UO/UH",
+        "non-mesh dependency, app deploy, flag or configmap of the callee (no invented mesh field)",
+    ),
     ("upstream_latency", "slow SERVER spans at the callee; latency SLI up; no 5xx", "-", "callee or its dependency"),
     ("local_rate_limit", "429 RL", "-", "local rate limiter config"),
     ("retry_exhaustion", "URX with the underlying flag", "-", "retry policy"),
@@ -54,8 +67,10 @@ _LOG_HINTS = (
     (re.compile(r"overflow", re.IGNORECASE), "overflow"),
     (re.compile(r"no healthy upstream", re.IGNORECASE), "no_healthy_upstream"),
     (re.compile(r"upstream returned 5\d\d|returned 503", re.IGNORECASE), "upstream_5xx"),
-    (re.compile(r"db pool exhausted|connection pool exhausted|too many connections|database", re.IGNORECASE),
-     "database"),
+    (
+        re.compile(r"db pool exhausted|connection pool exhausted|too many connections|database", re.IGNORECASE),
+        "database",
+    ),
     (re.compile(r"invalid pool configuration|panic", re.IGNORECASE), "panic"),
     (re.compile(r"connection termination", re.IGNORECASE), "connection_termination"),
 )
@@ -80,11 +95,19 @@ class Finding:
     onset: datetime | None = None
 
     def public(self) -> dict:
-        return {"mechanism": self.mechanism.value, "caller": self.caller, "callers": list(self.callers),
-                "callee": self.callee, "reporter": self.reporter, "strength": self.strength,
-                "supporting": list(self.supporting), "contradicting": list(self.contradicting),
-                "unavailable": list(self.unavailable), "notes": list(self.notes),
-                "onset": self.onset.isoformat() if self.onset else None}
+        return {
+            "mechanism": self.mechanism.value,
+            "caller": self.caller,
+            "callers": list(self.callers),
+            "callee": self.callee,
+            "reporter": self.reporter,
+            "strength": self.strength,
+            "supporting": list(self.supporting),
+            "contradicting": list(self.contradicting),
+            "unavailable": list(self.unavailable),
+            "notes": list(self.notes),
+            "onset": self.onset.isoformat() if self.onset else None,
+        }
 
 
 def _uniq(xs: Iterable[str]) -> tuple[str, ...]:
@@ -123,9 +146,11 @@ def classify(obs: Observations) -> list[Finding]:
         client_spans = [s for s in obs.spans if s.kind == "CLIENT" and s.peer == dest]
 
         if uo:
-            pend, act, cx = (envoy("envoy_cluster_upstream_rq_pending_overflow", dest),
-                             envoy("envoy_cluster_upstream_rq_active_overflow", dest),
-                             envoy("envoy_cluster_upstream_cx_overflow", dest))
+            pend, act, cx = (
+                envoy("envoy_cluster_upstream_rq_pending_overflow", dest),
+                envoy("envoy_cluster_upstream_rq_active_overflow", dest),
+                envoy("envoy_cluster_upstream_cx_overflow", dest),
+            )
             act_up = bool(act and act.rising(floor, ratio))
             pend_up = bool(pend and pend.rising(floor, ratio))
             cx_up = bool(cx and cx.rising(floor, ratio))
@@ -135,34 +160,57 @@ def classify(obs: Observations) -> list[Finding]:
             support += [c.evidence for c, up in ((pend, pend_up), (act, act_up), (cx, cx_up)) if c and up]
             support += [lg.evidence for lg in caller_logs if "overflow" in log_hints(lg.text)][:3]
             support += [s.evidence for s in client_spans if s.flags == "UO"][:3]
-            relevant = (("envoy_cluster_upstream_rq_active_overflow",) if h2 else
-                        ("envoy_cluster_upstream_rq_pending_overflow", "envoy_cluster_upstream_cx_overflow"))
+            relevant = (
+                ("envoy_cluster_upstream_rq_active_overflow",)
+                if h2
+                else ("envoy_cluster_upstream_rq_pending_overflow", "envoy_cluster_upstream_cx_overflow")
+            )
             unavailable = tuple(f"{n}: {obs.unavailable[n]}" for n in relevant if n in obs.unavailable)
             notes: list[str] = []
             first_uo = _earliest(*(e.first_rise for e in uo))
             if cx_up and cx and cx.first_rise and first_uo and cx.first_rise < first_uo:
-                notes.append(f"cx_overflow rose at {cx.first_rise.isoformat()} before the first 503 UO at "
-                             f"{first_uo.isoformat()} (queueing before rejection)")
+                notes.append(
+                    f"cx_overflow rose at {cx.first_rise.isoformat()} before the first 503 UO at "
+                    f"{first_uo.isoformat()} (queueing before rejection)"
+                )
             if h2 and cx is not None and not cx_up:
                 notes.append("cx_overflow did not rise: the connection limit is not what is binding")
             reporters = {e.reporter for e in uo}
             if "waypoint" in reporters:
                 wp = next((w for w in obs.waypoints if w.get("for") == dest), {})
-                notes.append(f"limit sits at the shared waypoint {wp.get('name', dest + ' waypoint')} in front of "
-                             f"{dest}; callers {', '.join(callers)} share one pool, so scaling a caller will not "
-                             "raise it")
+                notes.append(
+                    f"limit sits at the shared waypoint {wp.get('name', dest + ' waypoint')} in front of "
+                    f"{dest}; callers {', '.join(callers)} share one pool, so scaling a caller will not "
+                    "raise it"
+                )
             else:
                 notes.append("sidecar mode: the pool is per caller pod, so scaling the caller adds capacity")
             if unavailable:
-                notes.append("a confirming Envoy counter is unavailable; the inference rests on the 503 UO flag, "
-                             "overflow logs and client spans")
+                notes.append(
+                    "a confirming Envoy counter is unavailable; the inference rests on the 503 UO flag, "
+                    "overflow logs and client spans"
+                )
             contra = [e.evidence for e in dash_dst]
             if not dash_dst:
-                notes.append(f"no rise of 5xx at reporter=destination for {dest}: the callee did not fail the "
-                             "requests itself; the caller's proxy rejected them")
-            findings.append(Finding(mech, callers[0] if callers else None, dest,
-                                    "waypoint" if "waypoint" in reporters else "source", "strong",
-                                    _uniq(support), _uniq(contra), unavailable, tuple(notes), callers, first_uo))
+                notes.append(
+                    f"no rise of 5xx at reporter=destination for {dest}: the callee did not fail the "
+                    "requests itself; the caller's proxy rejected them"
+                )
+            findings.append(
+                Finding(
+                    mech,
+                    callers[0] if callers else None,
+                    dest,
+                    "waypoint" if "waypoint" in reporters else "source",
+                    "strong",
+                    _uniq(support),
+                    _uniq(contra),
+                    unavailable,
+                    tuple(notes),
+                    callers,
+                    first_uo,
+                )
+            )
         if uh:
             ej = obs.ejections
             support = [e.evidence for e in uh] + ([ej.evidence] if ej and ej.window else [])
@@ -171,67 +219,141 @@ def classify(obs: Observations) -> list[Finding]:
             hosts = obs.hosts
             if ej and ej.window is not None and hosts:
                 notes.append(f"outlier ejections active {int(ej.window)} of {hosts} hosts")
-            findings.append(Finding(M.OUTLIER_FULL_EJECTION, callers[0] if callers else None, dest,
-                                    uh[0].reporter, "strong", _uniq(support), (), (), tuple(notes), callers,
-                                    _earliest(*(e.first_rise for e in uh))))
+            findings.append(
+                Finding(
+                    M.OUTLIER_FULL_EJECTION,
+                    callers[0] if callers else None,
+                    dest,
+                    uh[0].reporter,
+                    "strong",
+                    _uniq(support),
+                    (),
+                    (),
+                    tuple(notes),
+                    callers,
+                    _earliest(*(e.first_rise for e in uh)),
+                )
+            )
         if dash_dst and (dash_src or not uo):
             dest_logs = [lg for lg in obs.logs if lg.service == dest]
             support = [e.evidence for e in dash_src + dash_dst]
             support += [lg.evidence for lg in dest_logs if lg.level.upper() in ("ERROR", "FATAL")][:3]
             support += [lg.evidence for lg in caller_logs if "upstream_5xx" in log_hints(lg.text)][:2]
-            support += [s.evidence for s in obs.spans if s.kind == "SERVER" and s.service == dest
-                        and (s.status or 0) >= 500][:3]
+            support += [
+                s.evidence for s in obs.spans if s.kind == "SERVER" and s.service == dest and (s.status or 0) >= 500
+            ][:3]
             notes = []
             if dash_src:
-                notes.append(f"5xx with flag '-' at BOTH reporters for {dest}: the callee itself failed; mesh "
-                             "configuration is exonerated")
+                notes.append(
+                    f"5xx with flag '-' at BOTH reporters for {dest}: the callee itself failed; mesh "
+                    "configuration is exonerated"
+                )
             else:
                 notes.append(f"5xx with flag '-' at reporter=destination for {dest} only")
             for lg in dest_logs:
                 hints = log_hints(lg.text)
                 dep = lg.attrs.get("db.system") or lg.attrs.get("peer.service")
                 if dep or "database" in hints:
-                    notes.append(f"dependency named in evidence {lg.evidence}: {dep or 'database'} "
-                                 f"({lg.text[:80]})")
-            findings.append(Finding(M.UPSTREAM_ERROR, callers[0] if callers else None, dest,
-                                    "both" if dash_src else "destination", "strong" if dash_src else "weak",
-                                    _uniq(support), (), (), tuple(notes), callers,
-                                    _earliest(*(e.first_rise for e in dash_src + dash_dst))))
-        for flag, mech in (("UT", M.DEADLINE), ("RL", M.LOCAL_RATE_LIMIT), ("URX", M.RETRY_EXHAUSTION),
-                           ("UC", M.CONNECTION_TERMINATION)):
+                    notes.append(f"dependency named in evidence {lg.evidence}: {dep or 'database'} ({lg.text[:80]})")
+            findings.append(
+                Finding(
+                    M.UPSTREAM_ERROR,
+                    callers[0] if callers else None,
+                    dest,
+                    "both" if dash_src else "destination",
+                    "strong" if dash_src else "weak",
+                    _uniq(support),
+                    (),
+                    (),
+                    tuple(notes),
+                    callers,
+                    _earliest(*(e.first_rise for e in dash_src + dash_dst)),
+                )
+            )
+        for flag, mech in (
+            ("UT", M.DEADLINE),
+            ("RL", M.LOCAL_RATE_LIMIT),
+            ("URX", M.RETRY_EXHAUSTION),
+            ("UC", M.CONNECTION_TERMINATION),
+        ):
             if by_flag[flag]:
-                findings.append(Finding(mech, callers[0] if callers else None, dest, by_flag[flag][0].reporter,
-                                        "strong", _uniq(e.evidence for e in by_flag[flag]), callers=callers,
-                                        onset=_earliest(*(e.first_rise for e in by_flag[flag]))))
+                findings.append(
+                    Finding(
+                        mech,
+                        callers[0] if callers else None,
+                        dest,
+                        by_flag[flag][0].reporter,
+                        "strong",
+                        _uniq(e.evidence for e in by_flag[flag]),
+                        callers=callers,
+                        onset=_earliest(*(e.first_rise for e in by_flag[flag])),
+                    )
+                )
 
     if not findings and not obs.edge_errors:
         findings.extend(_record_signatures(obs))
     if not findings:
         ej = obs.ejections
-        lat = [x for x in obs.latency if x.slow_share is not None and x.baseline_share is not None
-               and x.slow_share >= obs.latency_ratio * max(x.baseline_share, 1e-9) and x.slow_share > 0.02]
+        lat = [
+            x
+            for x in obs.latency
+            if x.slow_share is not None
+            and x.baseline_share is not None
+            and x.slow_share >= obs.latency_ratio * max(x.baseline_share, 1e-9)
+            and x.slow_share > 0.02
+        ]
         ej_up = bool(ej and ej.window and ej.window > (ej.baseline or 0))
         hosts = obs.hosts
         if ej_up and ej and (hosts is None or (ej.window or 0) < hosts):
-            partial_notes = ((f"outlier ejections active {int(ej.window or 0)} of {hosts if hosts else 'unknown'} "
-                             "hosts; no 503 UH: the remaining hosts absorb the load at higher latency"),)
-            findings.append(Finding(M.OUTLIER_PARTIAL_EJECTION, ej.workload, ej.upstream, "source",
-                                    "strong" if lat else "weak", _uniq([ej.evidence] + [x.evidence for x in lat]),
-                                    notes=partial_notes, callers=_uniq([ej.workload or ""]),
-                                    onset=_earliest(ej.first_rise, *(x.first_rise for x in lat))))
+            partial_notes = (
+                (
+                    f"outlier ejections active {int(ej.window or 0)} of {hosts if hosts else 'unknown'} "
+                    "hosts; no 503 UH: the remaining hosts absorb the load at higher latency"
+                ),
+            )
+            findings.append(
+                Finding(
+                    M.OUTLIER_PARTIAL_EJECTION,
+                    ej.workload,
+                    ej.upstream,
+                    "source",
+                    "strong" if lat else "weak",
+                    _uniq([ej.evidence] + [x.evidence for x in lat]),
+                    notes=partial_notes,
+                    callers=_uniq([ej.workload or ""]),
+                    onset=_earliest(ej.first_rise, *(x.first_rise for x in lat)),
+                )
+            )
         elif lat:
             slow = [s for s in obs.spans if s.kind == "SERVER" and (s.duration_ms or 0) >= 300]
             callee = slow[0].service if slow else None
-            findings.append(Finding(M.UPSTREAM_LATENCY, None, callee, "destination", "weak",
-                                    _uniq([x.evidence for x in lat] + [s.evidence for s in slow][:3]),
-                                    notes=(f"latency SLI degraded without errors; slow SERVER spans at {callee}"
-                                           if callee else "latency SLI degraded without errors",),
-                                    onset=_earliest(*(x.first_rise for x in lat))))
+            findings.append(
+                Finding(
+                    M.UPSTREAM_LATENCY,
+                    None,
+                    callee,
+                    "destination",
+                    "weak",
+                    _uniq([x.evidence for x in lat] + [s.evidence for s in slow][:3]),
+                    notes=(
+                        f"latency SLI degraded without errors; slow SERVER spans at {callee}"
+                        if callee
+                        else "latency SLI degraded without errors",
+                    ),
+                    onset=_earliest(*(x.first_rise for x in lat)),
+                )
+            )
     return findings
 
 
-_FLAG_MECH = {"UO": None, "UH": M.OUTLIER_FULL_EJECTION, "UT": M.DEADLINE, "RL": M.LOCAL_RATE_LIMIT,
-              "URX": M.RETRY_EXHAUSTION, "UC": M.CONNECTION_TERMINATION}
+_FLAG_MECH = {
+    "UO": None,
+    "UH": M.OUTLIER_FULL_EJECTION,
+    "UT": M.DEADLINE,
+    "RL": M.LOCAL_RATE_LIMIT,
+    "URX": M.RETRY_EXHAUSTION,
+    "UC": M.CONNECTION_TERMINATION,
+}
 
 
 def _record_signatures(obs: Observations) -> list[Finding]:
@@ -242,8 +364,7 @@ def _record_signatures(obs: Observations) -> list[Finding]:
         flags = lg.response_flags or ("UO" if "overflow" in log_hints(lg.text) else None)
         if flags in _FLAG_MECH:
             upstream = lg.attrs.get("upstream") or None  # no upstream: the proxy answered locally (e.g. RL at edge)
-            groups.setdefault((flags, lg.service if upstream else None, upstream or lg.service),
-                              []).append(lg.evidence)
+            groups.setdefault((flags, lg.service if upstream else None, upstream or lg.service), []).append(lg.evidence)
     for sp in obs.spans:
         if sp.flags in _FLAG_MECH:
             caller = sp.service if sp.kind == "CLIENT" else None
@@ -254,42 +375,82 @@ def _record_signatures(obs: Observations) -> list[Finding]:
         if flags == "UO":
             h2 = (obs.protocol or "").upper().startswith("HTTP/2")
             mech = M.HTTP2_STREAM_LIMIT if h2 else M.HTTP1_POOL_OVERFLOW
-            names = (("envoy_cluster_upstream_rq_active_overflow",) if h2 else
-                     ("envoy_cluster_upstream_rq_pending_overflow", "envoy_cluster_upstream_cx_overflow"))
+            names = (
+                ("envoy_cluster_upstream_rq_active_overflow",)
+                if h2
+                else ("envoy_cluster_upstream_rq_pending_overflow", "envoy_cluster_upstream_cx_overflow")
+            )
         else:
             mech = _FLAG_MECH[flags]
             names = ("envoy_cluster_outlier_detection_ejections_active",) if flags == "UH" else ()
         assert mech is not None
-        confirm = [c for n in names if (c := obs.envoy.get(n) if n != "envoy_cluster_outlier_detection_ejections_active"
-                                        else obs.ejections) is not None and (c.window or 0) > 0
-                   and c.upstream in (None, callee)]
+        confirm = [
+            c
+            for n in names
+            if (c := obs.envoy.get(n) if n != "envoy_cluster_outlier_detection_ejections_active" else obs.ejections)
+            is not None
+            and (c.window or 0) > 0
+            and c.upstream in (None, callee)
+        ]
         notes = [f"signature {flags} read from sampled records (no labelled error series in this source)"]
         if mech is M.OUTLIER_FULL_EJECTION and obs.ejections is not None and obs.hosts:
             notes.append(f"outlier ejections active {int(obs.ejections.window or 0)} of {obs.hosts} hosts")
         same = [prior for prior in out if prior.mechanism is mech and prior.callee in (callee, None)]
         if same:
             prior = same[0]
-            out[out.index(prior)] = Finding(mech, prior.caller or caller, prior.callee or callee, prior.reporter,
-                                            prior.strength, _uniq(prior.supporting + tuple(evs)), prior.contradicting,
-                                            prior.unavailable, prior.notes, _uniq(prior.callers + (caller or "",)))
+            out[out.index(prior)] = Finding(
+                mech,
+                prior.caller or caller,
+                prior.callee or callee,
+                prior.reporter,
+                prior.strength,
+                _uniq(prior.supporting + tuple(evs)),
+                prior.contradicting,
+                prior.unavailable,
+                prior.notes,
+                _uniq(prior.callers + (caller or "",)),
+            )
             continue
-        out.append(Finding(mech, caller, callee, "source" if caller else "destination",
-                           "strong" if confirm else "weak", _uniq(evs + [c.evidence for c in confirm]),
-                           notes=tuple(notes), callers=_uniq([caller or ""])))
+        out.append(
+            Finding(
+                mech,
+                caller,
+                callee,
+                "source" if caller else "destination",
+                "strong" if confirm else "weak",
+                _uniq(evs + [c.evidence for c in confirm]),
+                notes=tuple(notes),
+                callers=_uniq([caller or ""]),
+            )
+        )
     dest_errs = [s for s in obs.spans if s.kind == "SERVER" and (s.status or 0) >= 500 and s.flags in (None, "-")]
     for s in dest_errs:
         if any(f.callee == s.service for f in out):
             continue
         clients = [c for c in obs.spans if c.kind == "CLIENT" and c.trace_id == s.trace_id and (c.status or 0) >= 500]
         if clients:
-            out.append(Finding(M.UPSTREAM_ERROR, clients[0].service, s.service, "both", "weak",
-                               _uniq([s.evidence, clients[0].evidence]),
-                               notes=((f"5xx with flag '-' on both the CLIENT and the {s.service} SERVER span of one "
-                                      "trace: the callee answered the error itself"),), callers=(clients[0].service or "",)))
+            out.append(
+                Finding(
+                    M.UPSTREAM_ERROR,
+                    clients[0].service,
+                    s.service,
+                    "both",
+                    "weak",
+                    _uniq([s.evidence, clients[0].evidence]),
+                    notes=(
+                        (
+                            f"5xx with flag '-' on both the CLIENT and the {s.service} SERVER span of one "
+                            "trace: the callee answered the error itself"
+                        ),
+                    ),
+                    callers=(clients[0].service or "",),
+                )
+            )
     return out
 
 
 # ---- field semantics and the Mechanism Signature Check ------------------------------------------------------------
+
 
 @dataclass(frozen=True)
 class FieldRule:
@@ -301,21 +462,55 @@ class FieldRule:
 
 
 _RULES = (
-    FieldRule("DestinationRule", re.compile(r"^trafficPolicy\.connectionPool\.http\.http1MaxPendingRequests$"),
-              frozenset({M.HTTP1_POOL_OVERFLOW}), "decrease", ("HTTP/1.1",)),
-    FieldRule("DestinationRule", re.compile(r"^trafficPolicy\.connectionPool\.tcp\.maxConnections$"),
-              frozenset({M.HTTP1_POOL_OVERFLOW}), "decrease", ("HTTP/1.1",)),
-    FieldRule("DestinationRule", re.compile(r"^trafficPolicy\.connectionPool\.http\.http2MaxRequests$"),
-              frozenset({M.HTTP2_STREAM_LIMIT}), "decrease", ("HTTP/2",)),
-    FieldRule("DestinationRule", re.compile(r"^trafficPolicy\.connectionPool\.http\.maxRequestsPerConnection$"),
-              frozenset({M.HTTP1_POOL_OVERFLOW}), "decrease", ("HTTP/1.1",)),
-    FieldRule("DestinationRule", re.compile(r"^trafficPolicy\.outlierDetection\.maxEjectionPercent$"),
-              frozenset({M.OUTLIER_FULL_EJECTION, M.OUTLIER_PARTIAL_EJECTION}), "increase"),
-    FieldRule("DestinationRule", re.compile(r"^trafficPolicy\.outlierDetection\.(consecutive5xxErrors|"
-                                            r"consecutiveGatewayErrors|consecutiveErrors)$"),
-              frozenset({M.OUTLIER_FULL_EJECTION, M.OUTLIER_PARTIAL_EJECTION}), "decrease"),
-    FieldRule("DestinationRule", re.compile(r"^trafficPolicy\.outlierDetection\.baseEjectionTime$"),
-              frozenset({M.OUTLIER_FULL_EJECTION, M.OUTLIER_PARTIAL_EJECTION}), "increase"),
+    FieldRule(
+        "DestinationRule",
+        re.compile(r"^trafficPolicy\.connectionPool\.http\.http1MaxPendingRequests$"),
+        frozenset({M.HTTP1_POOL_OVERFLOW}),
+        "decrease",
+        ("HTTP/1.1",),
+    ),
+    FieldRule(
+        "DestinationRule",
+        re.compile(r"^trafficPolicy\.connectionPool\.tcp\.maxConnections$"),
+        frozenset({M.HTTP1_POOL_OVERFLOW}),
+        "decrease",
+        ("HTTP/1.1",),
+    ),
+    FieldRule(
+        "DestinationRule",
+        re.compile(r"^trafficPolicy\.connectionPool\.http\.http2MaxRequests$"),
+        frozenset({M.HTTP2_STREAM_LIMIT}),
+        "decrease",
+        ("HTTP/2",),
+    ),
+    FieldRule(
+        "DestinationRule",
+        re.compile(r"^trafficPolicy\.connectionPool\.http\.maxRequestsPerConnection$"),
+        frozenset({M.HTTP1_POOL_OVERFLOW}),
+        "decrease",
+        ("HTTP/1.1",),
+    ),
+    FieldRule(
+        "DestinationRule",
+        re.compile(r"^trafficPolicy\.outlierDetection\.maxEjectionPercent$"),
+        frozenset({M.OUTLIER_FULL_EJECTION, M.OUTLIER_PARTIAL_EJECTION}),
+        "increase",
+    ),
+    FieldRule(
+        "DestinationRule",
+        re.compile(
+            r"^trafficPolicy\.outlierDetection\.(consecutive5xxErrors|"
+            r"consecutiveGatewayErrors|consecutiveErrors)$"
+        ),
+        frozenset({M.OUTLIER_FULL_EJECTION, M.OUTLIER_PARTIAL_EJECTION}),
+        "decrease",
+    ),
+    FieldRule(
+        "DestinationRule",
+        re.compile(r"^trafficPolicy\.outlierDetection\.baseEjectionTime$"),
+        frozenset({M.OUTLIER_FULL_EJECTION, M.OUTLIER_PARTIAL_EJECTION}),
+        "increase",
+    ),
     FieldRule("VirtualService", re.compile(r"^http\[\d+\]\.timeout$"), frozenset({M.DEADLINE}), "decrease"),
     FieldRule("VirtualService", re.compile(r"^http\[\d+\]\.retries(\..*)?$"), frozenset({M.RETRY_EXHAUSTION}), "any"),
     FieldRule("EnvoyFilter", re.compile(r"local_rate_limit|token_bucket"), frozenset({M.LOCAL_RATE_LIMIT}), "decrease"),
@@ -359,10 +554,16 @@ class Fit:
     causal: str = "unknown"  # on_path | off_path | unknown
 
     def public(self) -> dict:
-        return {"fit": self.fit, "mechanism": self.mechanism.value if self.mechanism else None,
-                "supporting": list(self.supporting), "contradicting": list(self.contradicting),
-                "reasons": list(self.reasons), "timing": self.timing, "causal": self.causal,
-                "field_fits": [{"path": p, "verdict": v, "reason": r} for p, v, r in self.field_fits]}
+        return {
+            "fit": self.fit,
+            "mechanism": self.mechanism.value if self.mechanism else None,
+            "supporting": list(self.supporting),
+            "contradicting": list(self.contradicting),
+            "reasons": list(self.reasons),
+            "timing": self.timing,
+            "causal": self.causal,
+            "field_fits": [{"path": p, "verdict": v, "reason": r} for p, v, r in self.field_fits],
+        }
 
 
 def _target(candidate) -> tuple[str | None, str | None]:
@@ -372,8 +573,15 @@ def _target(candidate) -> tuple[str | None, str | None]:
     return kind, name
 
 
-def fit_candidate(candidate, findings: Sequence[Finding], directory, *, protocol: str | None,
-                  onset: datetime | None, destination_series: dict[str, tuple[str, bool]] | None = None) -> Fit:
+def fit_candidate(
+    candidate,
+    findings: Sequence[Finding],
+    directory,
+    *,
+    protocol: str | None,
+    onset: datetime | None,
+    destination_series: dict[str, tuple[str, bool]] | None = None,
+) -> Fit:
     """Can this exact change produce the observed mechanism on the observed edge, before the onset?
 
     `destination_series` maps a service to (evidence alias, rose?) for its 5xx at reporter=destination, so an app
@@ -381,36 +589,74 @@ def fit_candidate(candidate, findings: Sequence[Finding], directory, *, protocol
     kind, name = _target(candidate)
     ev = tuple(candidate.evidence)
     if candidate.no_op:
-        return Fit("none", None, ev, (), ("no effective change (read-only verb, skipped sync or same value)",),
-                   timing=_timing(candidate, onset), causal="unknown")
+        return Fit(
+            "none",
+            None,
+            ev,
+            (),
+            ("no effective change (read-only verb, skipped sync or same value)",),
+            timing=_timing(candidate, onset),
+            causal="unknown",
+        )
     if kind is None:
-        return Fit("unknown", None, ev, (), ("the changed object and field are unknown (history unavailable)",),
-                   timing=_timing(candidate, onset))
+        return Fit(
+            "unknown",
+            None,
+            ev,
+            (),
+            ("the changed object and field are unknown (history unavailable)",),
+            timing=_timing(candidate, onset),
+        )
     timing = _timing(candidate, onset)
     failing = {f.callee for f in findings if f.callee}
     svc = candidate.service
     edge_services = {s for s in directory.services if directory.on_edge_path(s)}
     if findings:
-        causal = ("on_path" if svc in failing else
-                  "off_path" if (svc and not directory.affects(svc, failing)) or (not svc and kind == "DestinationRule")
-                  else "unknown")
+        causal = (
+            "on_path"
+            if svc in failing
+            else "off_path"
+            if (svc and not directory.affects(svc, failing)) or (not svc and kind == "DestinationRule")
+            else "unknown"
+        )
     else:
-        causal = ("on_path" if svc and directory.affects(svc, edge_services) else
-                  "off_path" if svc or kind in ("DestinationRule", "Deployment") else "unknown")
+        causal = (
+            "on_path"
+            if svc and directory.affects(svc, edge_services)
+            else "off_path"
+            if svc or kind in ("DestinationRule", "Deployment")
+            else "unknown"
+        )
 
     field_fits: list[tuple[str, str, str]] = []
     mesh_rules = [(f, field_rule(kind, f.path)) for f in candidate.fields]
     if not findings:
         possible = [r for _, r in mesh_rules if r]
         if causal == "off_path":
-            return Fit("none", None, ev, (), (f"{candidate.target} is off the causal path to the edge",),
-                       timing=timing, causal=causal)
+            return Fit(
+                "none",
+                None,
+                ev,
+                (),
+                (f"{candidate.target} is off the causal path to the edge",),
+                timing=timing,
+                causal=causal,
+            )
         reasons = ["no failure signal was observed in the analysis window; the change is unconfirmed"]
         if possible:
-            reasons.append(f"field semantics allow {sorted(m.value for r in possible for m in r.mechanisms)} if load "
-                           "reaches the new limit (for example at peak)")
-        return Fit("unknown", next(iter(possible[0].mechanisms)) if possible else None, ev, (), tuple(reasons),
-                   timing=timing, causal=causal)
+            reasons.append(
+                f"field semantics allow {sorted(m.value for r in possible for m in r.mechanisms)} if load "
+                "reaches the new limit (for example at peak)"
+            )
+        return Fit(
+            "unknown",
+            next(iter(possible[0].mechanisms)) if possible else None,
+            ev,
+            (),
+            tuple(reasons),
+            timing=timing,
+            causal=causal,
+        )
 
     best: tuple[int, Fit] | None = None
     for f in findings:
@@ -431,43 +677,88 @@ def fit_candidate(candidate, findings: Sequence[Finding], directory, *, protocol
                     continue
                 proto_ok = not rule.protocols or (protocol or "HTTP/1.1") in rule.protocols
                 if f.mechanism not in rule.mechanisms or not proto_ok:
-                    verdict = "red_herring" if not proto_ok or rule.mechanisms & {M.HTTP1_POOL_OVERFLOW,
-                                                                                    M.HTTP2_STREAM_LIMIT} else "unrelated"
-                    why = (f"under {protocol} this field cannot produce {f.mechanism.value}"
-                           if not proto_ok else f"this field produces {sorted(m.value for m in rule.mechanisms)}, "
-                                                f"not {f.mechanism.value}")
+                    verdict = (
+                        "red_herring"
+                        if not proto_ok or rule.mechanisms & {M.HTTP1_POOL_OVERFLOW, M.HTTP2_STREAM_LIMIT}
+                        else "unrelated"
+                    )
+                    why = (
+                        f"under {protocol} this field cannot produce {f.mechanism.value}"
+                        if not proto_ok
+                        else f"this field produces {sorted(m.value for m in rule.mechanisms)}, not {f.mechanism.value}"
+                    )
                     ffits.append((fc.path, verdict, why))
                     continue
                 d = _direction(fc.before, fc.after)
                 if rule.harmful == "any" or d == rule.harmful:
-                    ffits.append((fc.path, "fits", (f"{fc.before}->{fc.after} ({rule.harmful}) produces "
-                                                   f"{f.mechanism.value}")))
+                    ffits.append(
+                        (fc.path, "fits", (f"{fc.before}->{fc.after} ({rule.harmful}) produces {f.mechanism.value}"))
+                    )
                     score = max(score, 2)
                 elif d in ("increase", "decrease"):
-                    ffits.append((fc.path, "contradicts", (f"{fc.before}->{fc.after} is an {d}; only a "
-                                                          f"{rule.harmful} produces {f.mechanism.value}")))
+                    ffits.append(
+                        (
+                            fc.path,
+                            "contradicts",
+                            (f"{fc.before}->{fc.after} is an {d}; only a {rule.harmful} produces {f.mechanism.value}"),
+                        )
+                    )
                 else:
                     ffits.append((fc.path, "fits", "value is not numeric; direction unknown"))
                     score = max(score, 1)
             verdicts = {v for _, v, _ in ffits}
             if score == 2 and unbound:
-                fx = Fit("weak", f.mechanism, _uniq(f.supporting + ev), f.contradicting,
-                         ((f"{candidate.target} changes a field that produces {f.mechanism.value}; which workloads it "
-                          "binds to (route host / workload selector) is not in the evidence"),), tuple(ffits), timing,
-                         "on_path")
+                fx = Fit(
+                    "weak",
+                    f.mechanism,
+                    _uniq(f.supporting + ev),
+                    f.contradicting,
+                    (
+                        (
+                            f"{candidate.target} changes a field that produces {f.mechanism.value}; which workloads it "
+                            "binds to (route host / workload selector) is not in the evidence"
+                        ),
+                    ),
+                    tuple(ffits),
+                    timing,
+                    "on_path",
+                )
                 rank = 2
             elif score == 2:
-                fx = Fit("strong" if f.strength == "strong" else "weak", f.mechanism, _uniq(f.supporting + ev),
-                         f.contradicting, ((f"{candidate.target} is the callee on the failing edge "
-                                           f"{f.caller or '?'} -> {f.callee}"),), tuple(ffits), timing, "on_path")
+                fx = Fit(
+                    "strong" if f.strength == "strong" else "weak",
+                    f.mechanism,
+                    _uniq(f.supporting + ev),
+                    f.contradicting,
+                    ((f"{candidate.target} is the callee on the failing edge {f.caller or '?'} -> {f.callee}"),),
+                    tuple(ffits),
+                    timing,
+                    "on_path",
+                )
                 rank = 3
             elif score == 1:
-                fx = Fit("weak", f.mechanism, _uniq(f.supporting + ev), f.contradicting,
-                         ("field direction unknown",), tuple(ffits), timing, "on_path")
+                fx = Fit(
+                    "weak",
+                    f.mechanism,
+                    _uniq(f.supporting + ev),
+                    f.contradicting,
+                    ("field direction unknown",),
+                    tuple(ffits),
+                    timing,
+                    "on_path",
+                )
                 rank = 2
             elif "contradicts" in verdicts:
-                fx = Fit("contradicted", f.mechanism, ev, f.supporting[:3],
-                         tuple(r for _, v, r in ffits if v == "contradicts"), tuple(ffits), timing, "on_path")
+                fx = Fit(
+                    "contradicted",
+                    f.mechanism,
+                    ev,
+                    f.supporting[:3],
+                    tuple(r for _, v, r in ffits if v == "contradicts"),
+                    tuple(ffits),
+                    timing,
+                    "on_path",
+                )
                 rank = 1
             else:
                 fx = Fit("none", f.mechanism, ev, (), tuple(r for _, _, r in ffits), tuple(ffits), timing, "on_path")
@@ -475,35 +766,74 @@ def fit_candidate(candidate, findings: Sequence[Finding], directory, *, protocol
         else:
             # Non-mesh change (flag, configmap, image, app config): can only cause the callee's own failure.
             if f.mechanism in _APP_SOURCES_MECH and svc and svc == f.callee:
-                fx = Fit("weak", f.mechanism, _uniq(f.supporting + ev), (),
-                         ((f"{candidate.target} is owned by {svc}, the failing callee; the link is semantic "
-                          "(service catalog), so a human or the model must read the change"),), (), timing, "on_path")
+                fx = Fit(
+                    "weak",
+                    f.mechanism,
+                    _uniq(f.supporting + ev),
+                    (),
+                    (
+                        (
+                            f"{candidate.target} is owned by {svc}, the failing callee; the link is semantic "
+                            "(service catalog), so a human or the model must read the change"
+                        ),
+                    ),
+                    (),
+                    timing,
+                    "on_path",
+                )
                 rank = 2
             elif kind == "Deployment" and svc and destination_series and svc in destination_series:
                 alias, rose = destination_series[svc]
                 if rose:
-                    fx = Fit("weak", M.UPSTREAM_ERROR, _uniq((alias,) + ev), (),
-                             (f"{svc}'s own 5xx at reporter=destination rose after the deploy",), (), timing,
-                             "on_path")
+                    fx = Fit(
+                        "weak",
+                        M.UPSTREAM_ERROR,
+                        _uniq((alias,) + ev),
+                        (),
+                        (f"{svc}'s own 5xx at reporter=destination rose after the deploy",),
+                        (),
+                        timing,
+                        "on_path",
+                    )
                     rank = 2
                 else:
-                    reasons.append(f"an application deploy of {svc} would show 5xx at reporter=destination for {svc}; "
-                                   f"{alias} shows no rise, while the observed signature is {f.mechanism.value} "
-                                   f"on {f.caller or '?'} -> {f.callee}")
-                    fx = Fit("contradicted", f.mechanism, ev, (alias,) + f.supporting[:2], tuple(reasons), (),
-                             timing, "on_path" if svc in {x.caller for x in findings} else causal)
+                    reasons.append(
+                        f"an application deploy of {svc} would show 5xx at reporter=destination for {svc}; "
+                        f"{alias} shows no rise, while the observed signature is {f.mechanism.value} "
+                        f"on {f.caller or '?'} -> {f.callee}"
+                    )
+                    fx = Fit(
+                        "contradicted",
+                        f.mechanism,
+                        ev,
+                        (alias,) + f.supporting[:2],
+                        tuple(reasons),
+                        (),
+                        timing,
+                        "on_path" if svc in {x.caller for x in findings} else causal,
+                    )
                     rank = 1
             else:
-                why = (f"{candidate.target} acts on {svc}, which is not the failing callee {f.callee}" if svc else
-                       f"{candidate.target} has no known owner on the failing edge")
+                why = (
+                    f"{candidate.target} acts on {svc}, which is not the failing callee {f.callee}"
+                    if svc
+                    else f"{candidate.target} has no known owner on the failing edge"
+                )
                 fx = Fit("none", f.mechanism, ev, (), (why,), (), timing, causal)
                 rank = 0
         if best is None or rank > best[0]:
             best = (rank, fx)
     if best is None:
-        return Fit("none", None, ev, (), ((f"{candidate.target} is not the callee of any failing edge "
-                                          f"({', '.join(sorted(failing)) or 'none'})"),), tuple(field_fits), timing,
-                   "off_path" if causal != "on_path" else causal)
+        return Fit(
+            "none",
+            None,
+            ev,
+            (),
+            ((f"{candidate.target} is not the callee of any failing edge ({', '.join(sorted(failing)) or 'none'})"),),
+            tuple(field_fits),
+            timing,
+            "off_path" if causal != "on_path" else causal,
+        )
     return best[1]
 
 

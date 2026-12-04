@@ -1,4 +1,5 @@
 """Counter arithmetic used by the evidence builder: resets, gaps (no-data, never zero) and diurnal baselines."""
+
 from __future__ import annotations
 
 from ops.domain.signals import deltas, first_sustained_rise, increase
