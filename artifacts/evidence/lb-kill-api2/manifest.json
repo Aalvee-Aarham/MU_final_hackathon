@@ -1,0 +1,17 @@
+{
+ "drill": "kill-api-2",
+ "label": "measured",
+ "at_utc": "2026-12-04T12:26:54.103763+00:00",
+ "lb": "http://127.0.0.1:8080",
+ "removal_s": 1.29,
+ "served_before_kill": [
+  "api-1",
+  "api-2"
+ ],
+ "probes_after_kill": 138,
+ "probes_to_dead_instance_or_error": 7,
+ "served_after_removal": [
+  "api-1"
+ ],
+ "expected": "at most about 4 s (active health check every 2 s, 1 s timeout)"
+}

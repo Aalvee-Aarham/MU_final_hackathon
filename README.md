@@ -1,6 +1,46 @@
 # CHA-BAGAN OPS AI — Agent Implementation Pack
 
-**Status:** planning pack, not a working implementation or official organizer document. Prepared for the 24-hour Grand Finale. The official 45-page statement, Part II (pp. 41–45), and official repository remain authoritative. Read `docs/00-SOURCE-OF-TRUTH.md` before coding.
+**Status:** working application (streams 1–3 merged and integrated end to end; see `PROGRESS.md`) plus the original planning pack, which is not an official organizer document. Prepared for the 24-hour Grand Finale. The official 45-page statement, Part II (pp. 41–45), and official repository remain authoritative. Read `docs/00-SOURCE-OF-TRUTH.md` before coding.
+
+## Run the app (one command)
+
+Prerequisites: Git Bash (Windows) or bash (Linux), `uv`, Node 20+, PostgreSQL 17 client binaries on `PATH`
+(`initdb`, `pg_ctl`, `psql`), the binaries in `tools/bin/` (see `infra/BINARIES.md`), organizer fixtures in
+`reference/official/`.
+
+```bash
+cp .env.example .env            # then put real LLM key pools in LLM_API_KEYS / GROQ_API_KEYS / GEMINI_API_KEYS
+(cd backend && uv sync) && npm --prefix frontend install
+LOAD_DATASET=I bash scripts/demo-up.sh     # PostgreSQL + Tempo/Loki/Prometheus/Collector + api-1/api-2 + worker + Traefik + UI
+# UI: http://localhost:5173 (UI_PORT=...)   API via the load balancer: http://127.0.0.1:8080
+bash scripts/demo-down.sh                  # stop everything; data stays in runtime/
+bash scripts/pg-local.sh reset             # fresh demo database (scoped reset)
+```
+
+Ports can be moved if taken: `API1_PORT`, `API2_PORT`, `LB_PORT`, `UI_PORT`, `PGPORT`.
+
+**What happens when you click Run on a scenario** (Command center): `POST /runs` stores the replay and an outbox row;
+the worker runs Observe (SLO math), Correlate (metrics, logs, spans, changes as run-scoped evidence) and Attribute (one
+schema-locked step from the LLM chain: Groq `qwen/qwen3.8-27b` → Groq `openai/gpt-oss-120b` → Gemini
+`gemini-3.5-flash`, rotating key pools, then the labelled rules adapter), validated by five guardrail layers in code. It
+opens the incident as `system` and the agent can only *propose*. A human confirms or corrects the cause, proposes a plan
+(ladder + 8 guards), the right role approves the exact digest, an idempotent execute queues the action, the worker
+re-checks every guard, applies it (simulated plant or Git PR saga), verifies cause-removed / symptom-resolved / hold
+separately, and only a human closes.
+
+Demo roles (header selector): SRE, Platform engineer, Service owner, Manager. The API enforces the capability matrix.
+
+Verification commands (all pass on the dev laptop, 2026-12-04):
+
+```bash
+cd backend
+uv run ruff check .
+DATABASE_URL=postgresql://ops:ops@127.0.0.1:55432/ops_test uv run pytest -q      # unit/integration/acceptance/replay/contract
+CHAOS_STACK=1 uv run pytest tests/chaos -q                                        # needs demo-up: kill api-2, Collector outage, ...
+uv run python -m ops.entrypoints.cli llm-smoke --adapter llm                      # real provider call
+uv run python -m ops.entrypoints.cli fault-drill                                  # scenario R: 9/9 refused, 0 actions
+cd ../frontend && npx tsc --noEmit && npm run build
+```
 
 ## Quick start for the team leader
 
@@ -42,4 +82,4 @@ These organizer scripts validate **their fixtures**, not your implementation. Co
 - `STRATEGY.md`, `arkoSolution.md`, `docs/Cha-Bagan Ops AI Solution.md`: earlier strategy drafts, partly superseded (see their banners).
 - `PROGRESS.md`: initial unimplemented checklist.
 
-All implementation choices in this pack are proposed defaults unless explicitly identified as official requirements. No features are marked implemented. The source documents must be reread by the agents before the build; this pack is not a replacement for them.
+All implementation choices in this pack are proposed defaults unless explicitly identified as official requirements. Implementation status, with commands and evidence, is in `PROGRESS.md`. The source documents must be reread by the agents before the build; this pack is not a replacement for them.

@@ -1,6 +1,14 @@
+import os
+
 import pytest
 
 from ops.adapters.paths import FIXTURES_DIR
+
+# Tests are hermetic: the worker's pipeline uses the deterministic rules adapter, never a paid provider.
+# Real-model runs are the CLI `llm-smoke` / `attribute --adapter llm` and the live app, recorded as evidence.
+os.environ["CHABAGAN_REASONING"] = "rules"
+# The demo .env (LLM keys, the demo DATABASE_URL) is never loaded by tests: DB tests use an explicit DATABASE_URL.
+os.environ["CHABAGAN_NO_DOTENV"] = "1"
 
 
 @pytest.fixture(scope="session")

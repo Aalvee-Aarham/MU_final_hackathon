@@ -1,0 +1,34 @@
+{
+  "drill": "collector_outage",
+  "utc": "2026-12-04T12:28:36.595034+00:00",
+  "bst": "2026-12-04T18:28:36.595034+06:00",
+  "code_sha": "b851d59637e26b250326f2d2bc6dc8d18a554019+uncommitted",
+  "fixture": null,
+  "fixture_sha256": null,
+  "seed": 7,
+  "versions": {
+    "python": "3.14.6",
+    "fastapi": "0.165.1",
+    "psycopg": "3.3.9",
+    "opentelemetry-sdk": "1.45.3"
+  },
+  "adapters": {},
+  "steps": [
+    "stop the Collector for 90 s; /platform/status must stay readable and say degraded"
+  ],
+  "expected": {
+    "degraded_label": true,
+    "status_readable": true,
+    "recovered": true
+  },
+  "observed": {
+    "degraded_label": true,
+    "status_readable": true,
+    "recovered": true
+  },
+  "command": "uv run pytest -q tests/chaos -rs",
+  "pytest_outcome": "passed",
+  "event_ids": [],
+  "limitations": [],
+  "d23_label": "measured"
+}

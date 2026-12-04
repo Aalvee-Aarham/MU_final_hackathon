@@ -1,0 +1,47 @@
+{
+  "ok": false,
+  "command": "llm-smoke",
+  "meta": {
+    "adapter": "llm",
+    "ai": true,
+    "model": "qwen/qwen3.8-27b",
+    "provider_host": "api.groq.com",
+    "prompt_version": "system_v2",
+    "response_format": "json_object",
+    "key_slot": "1/17",
+    "latency_ms": 1209,
+    "tokens_in": 2070,
+    "tokens_out": 452,
+    "tokens": 2522
+  },
+  "verdict": {
+    "accepted": false,
+    "layer": "output",
+    "reason": "$: missing required field 'intent'; $: missing required field 'question'; $.ranking[0]: unexpected field 'intent'; $.ranking[0].mechanism: 'Reduction of maxConnections to 20 and http1MaxPendingRequests to 10 in DestinationRule/ledger-service caused connection pool and pending queue overflows (UO) on the payments-api to ledger-service edge.' not one of ['http1_pool_overflow', 'http2_stream_limit', 'outlier_full_ejection', 'outlier_partial_ejection', 'deadline', 'upstream_error', 'upstream_latency', 'local_rate_limit', 'retry_exhaustion', 'connection_termination', 'unknown']; $.ranking[1]: unexpected field 'intent'; $.ranking[1].mechanism: 'Increase of maxConnections to 200 would not cause overflows; timing is also prior to onset.' not one of ['http1_pool_overflow', 'http2_stream_limit', 'outlier_full_ejection', 'outlier_partial_ejection', 'deadline', 'upstream_error', 'upstream_latency', 'local_rate_limit', 'retry_exhaustion', 'connection_termination', 'unknown']; $.claims[0]: missing required field 'text'; $.claims[0]: unexpected field 'reason'",
+    "verdicts": [
+      {
+        "layer": "tool",
+        "ok": true,
+        "reason": "pass"
+      },
+      {
+        "layer": "policy",
+        "ok": true,
+        "reason": "pass"
+      },
+      {
+        "layer": "output",
+        "ok": false,
+        "reason": "$: missing required field 'intent'; $: missing required field 'question'; $.ranking[0]: unexpected field 'intent'; $.ranking[0].mechanism: 'Reduction of maxConnections to 20 and http1MaxPendingRequests to 10 in DestinationRule/ledger-service caused connection pool and pending queue overflows (UO) on the payments-api to ledger-service edge.' not one of ['http1_pool_overflow', 'http2_stream_limit', 'outlier_full_ejection', 'outlier_partial_ejection', 'deadline', 'upstream_error', 'upstream_latency', 'local_rate_limit', 'retry_exhaustion', 'connection_termination', 'unknown']; $.ranking[1]: unexpected field 'intent'; $.ranking[1].mechanism: 'Increase of maxConnections to 200 would not cause overflows; timing is also prior to onset.' not one of ['http1_pool_overflow', 'http2_stream_limit', 'outlier_full_ejection', 'outlier_partial_ejection', 'deadline', 'upstream_error', 'upstream_latency', 'local_rate_limit', 'retry_exhaustion', 'connection_termination', 'unknown']; $.claims[0]: missing required field 'text'; $.claims[0]: unexpected field 'reason'"
+      },
+      {
+        "layer": "budget",
+        "ok": true,
+        "reason": "pass"
+      }
+    ],
+    "fingerprint": null
+  },
+  "raw_output": "{\n  \"step\": \"propose_attribution\",\n  \"incident_id\": \"payments-api-503-20261203\",\n  \"summary\": \"503s on payments-api caused by DestinationRule/ledger-service pool limits reduced to 20 connections and 10 pending requests, triggering UO overflows.\",\n  \"ranking\": [\n    {\n      \"candidate_id\": \"C2\",\n      \"mechanism\": \"Reduction of maxConnections to 20 and http1MaxPendingRequests to 10 in DestinationRule/ledger-service caused connection pool and pending queue overflows (UO) on the payments-api to ledger-service edge.\",\n      \"supporting\": [\n        \"E3\",\n        \"E4\",\n        \"E5\",\n        \"E6\",\n        \"E7\",\n        \"E9\",\n        \"E10\",\n        \"E14\",\n        \"E18\",\n        \"E19\"\n      ],\n      \"contradicting\": [],\n      \"intent\": \"deliberate_mitigation\"\n    },\n    {\n      \"candidate_id\": \"C1\",\n      \"mechanism\": \"Increase of maxConnections to 200 would not cause overflows; timing is also prior to onset.\",\n      \"supporting\": [],\n      \"contradicting\": [\n        \"E3\",\n        \"E4\",\n        \"E7\"\n      ],\n      \"intent\": \"deliberate_mitigation\"\n    }\n  ],\n  \"claims\": [\n    {\n      \"kind\": \"ruled_out\",\n      \"candidate_id\": \"C1\",\n      \"evidence_ids\": [\n        \"E3\",\n        \"E4\",\n        \"E7\"\n      ],\n      \"reason\": \"C1 increased pool limits, which would alleviate rather than cause overflows. The onset aligns with C2's reduction of limits.\"\n    }\n  ],\n  \"injection\": []\n}",
+  "label": "measured (real provider call)"
+}

@@ -479,7 +479,8 @@ class CommandService:
                     state,
                     "cause_declined",
                     actor,
-                    {"reason": cmd.get("reason"), "missing": cmd.get("missing") or []},
+                    # the analyzer's ranked candidates ride along so a human can review one; the agent still declined
+                    {"reason": cmd.get("reason"), "missing": cmd.get("missing") or [], "candidates": candidates},
                     frm=frm,
                     to=to,
                 )

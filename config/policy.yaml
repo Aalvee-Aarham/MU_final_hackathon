@@ -17,18 +17,18 @@ ladder:
 # Which rungs can fix a mechanism (R4 "least invasive action valid for the mechanism"). The planner walks the
 # ladder in order, picks the first valid rung and records why every lower rung was skipped.
 mechanisms:
-  config_capacity_limit:
+  config_capacity_limit: &capacity
     valid: [roll_back, open_revert_pr]
     skip:
       retry_with_backoff: "retries add load to a pool that is already overflowing (×1.08 amplification or worse)"
       refresh: "no stale state is involved; the limit is in the applied configuration"
       circuit_break: "the proxy is already shedding at the configured limit; breaking further adds failures"
       fall_back: "no fallback path restores capacity; the configuration itself is the cause"
-  host_ejection:
+  host_ejection: &ejection
     valid: [roll_back, open_revert_pr]
     skip:
       retry_with_backoff: "every host is ejected; retries cannot reach a healthy upstream"
-  retry_storm:
+  retry_storm: &retries
     valid: [circuit_break, fall_back]
     skip:
       retry_with_backoff: "retries are the load that keeps the system overloaded"
@@ -41,10 +41,21 @@ mechanisms:
     valid: [quarantine]
     skip:
       retry_with_backoff: "a single crashing replica; the service is otherwise healthy"
-  dependency_failure:
+  dependency_failure: &dependency
     valid: [escalate]
   unknown:
     valid: [escalate]
+  # The analyzer's measured mechanisms (plan.md §8.3, domain/mechanisms.py) map onto the ladder families above.
+  http1_pool_overflow: *capacity
+  http2_stream_limit: *capacity
+  local_rate_limit: *capacity
+  deadline: *capacity
+  outlier_full_ejection: *ejection
+  outlier_partial_ejection: *ejection
+  retry_exhaustion: *retries
+  upstream_error: *dependency
+  upstream_latency: *dependency
+  connection_termination: *dependency
 mesh_kinds: [DestinationRule, VirtualService, Sidecar, EnvoyFilter, PeerAuthentication, AuthorizationPolicy, Gateway, ServiceEntry]
 autonomy: { default: L1, max_operator_settable: L3, kill_switch: false }
 budgets: { max_agent_steps: 12, max_tool_calls: 30, max_tokens: 60000, max_wall_clock_seconds: 300,

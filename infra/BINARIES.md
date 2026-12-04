@@ -7,7 +7,12 @@ Every row is verified against the release's own `sha256sums.txt` before use. Add
 |---|---|---|---|---|---|
 | Prometheus + promtool | 2.54.1 (D4) | https://github.com/prometheus/prometheus/releases/download/v2.54.1/prometheus-2.54.1.windows-amd64.zip | `f94b88724a6deaab5a3c3b9f93baba655e93607f5319477bfede05bbf86d192c` | 2026-12-04, matches `sha256sums.txt` | `tools/bin/prometheus.exe`, `tools/bin/promtool.exe` |
 
-Still to add (owners per plan.md §16): otelcol-contrib 0.111.0, Loki 3.2.0, Tempo 2.6.0, Traefik v3.
+| otelcol-contrib | 0.111.0 | https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.111.0/otelcol-contrib_0.111.0_windows_amd64.tar.gz | `4767c61a93f96f781e138632616aed21edbc9081fe1aabb6411dfd7320696a25` | 2026-12-04, matches the release checksums file | `tools/bin/otelcol-contrib.exe` |
+| Loki | 3.2.0 | https://github.com/grafana/loki/releases/download/v3.2.0/loki-windows-amd64.exe.zip | `04996a52c59e186e2535847c38a5dfede7ec4c14f3289d10439922a9a5f8e6cb` | 2026-12-04, matches `SHA256SUMS` | `tools/bin/loki.exe` |
+| Tempo | 2.6.0 | https://github.com/grafana/tempo/releases/download/v2.6.0/tempo_2.6.0_windows_amd64.tar.gz | `bbea3a37e8523eb2376edff56465e3f79428702ca53577c776af0a4e8643d31f` | 2026-12-04, matches `SHA256SUMS` | `tools/bin/tempo.exe` |
+| Traefik | 3.1.6 | https://github.com/traefik/traefik/releases/download/v3.1.6/traefik_v3.1.6_windows_amd64.zip | `611b36ccd8a83e37bc54928247db39ce74c588afe8a1921c693adb3759f4189e` | 2026-12-04, matches the release checksums file | `tools/bin/traefik.exe` |
+
+All five components ran natively on the Windows dev laptop on 2026-12-04 through `scripts/stack-up.sh` (Git Bash).
 
 Re-download and verify (Git Bash):
 
@@ -54,7 +59,13 @@ The binaries live in `tools/bin/`, which git ignores. Download each one from its
 | — (system) | PostgreSQL 17 | distribution package | shared store (`DATABASE_URL`) |
 | — (system) | git ≥ 2.40 | distribution package | R11 PR saga (local bare repo) |
 
-### Status on the build host (2026-12-04)
+### Status on the Windows dev laptop (2026-12-04, after the binaries above)
+
+All present. `bash scripts/demo-up.sh` starts PostgreSQL (`scripts/pg-local.sh`, data in `runtime/pgdata-demo`, port
+55432, no admin rights), the five binaries, api-1/api-2, the worker and the UI. `CHAOS_STACK=1 uv run pytest
+tests/chaos` passes (9 drills) and `tests/contract` passes with scenario I loaded.
+
+### Status on the Linux build host (2026-12-04, Stream 3B)
 
 | Component | Present | Consequence |
 |---|---|---|

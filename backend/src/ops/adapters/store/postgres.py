@@ -321,7 +321,7 @@ class PostgresStore:
         sql = "SELECT incident_id, status, severity, doc, last_seq FROM incident_view"
         if where:
             sql += " WHERE " + " AND ".join(where)
-        sql += " ORDER BY incident_id LIMIT %s OFFSET %s"
+        sql += " ORDER BY last_seq DESC, incident_id LIMIT %s OFFSET %s"  # inbox: most recently changed first
         params += [int(filters.get("limit", 100)), int(filters.get("offset", 0))]
         return self._query(sql, params)
 
@@ -347,6 +347,26 @@ class PostgresStore:
         return self._query(
             "SELECT incident_id, status, severity, doc, last_seq FROM incident_view ORDER BY incident_id"
         )
+
+    def corrections(self) -> list[dict[str, Any]]:
+        rows = self._query(
+            "SELECT id, key, incident_id, before, after, rationale, actor, created_at, version FROM corrections "
+            "WHERE active ORDER BY created_at"
+        )
+        for r in rows:
+            r["created_at"] = r["created_at"].isoformat() if r["created_at"] else None
+        return rows
+
+    def runs(self, limit: int = 50) -> list[dict[str, Any]]:
+        rows = self._query(
+            "SELECT r.run_id, r.source, r.reading, r.seed, r.started_at, r.status, "
+            "(SELECT e.payload->>'dataset' FROM events e WHERE e.stream_id = 'run:' || r.run_id AND e.version = 1) "
+            "AS dataset FROM runs r ORDER BY r.started_at DESC LIMIT %s",
+            (limit,),
+        )
+        for r in rows:
+            r["started_at"] = r["started_at"].isoformat() if r["started_at"] else None
+        return rows
 
     def run(self, run_id: str) -> dict[str, Any] | None:
         rows = self._query(

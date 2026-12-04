@@ -96,6 +96,10 @@ def apply(state: dict[str, Any], event: Mapping[str, Any]) -> dict[str, Any]:
             "by": actor,
             "at": at,
         }
+        if p.get("candidates"):  # unconfirmed analyzer candidates a human may still review (never auto-confirmed)
+            s["attribution"]["proposals"].append(
+                {"candidates": p["candidates"], "by": actor, "at": at, "declined": True}
+            )
     elif t in ("attribution_confirmed", "human_corrected"):
         s["attribution"]["confirmed"] = p["candidate"]
         s["attribution"]["declined"] = None

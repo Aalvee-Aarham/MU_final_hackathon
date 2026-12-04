@@ -122,6 +122,39 @@ def test_llm_timeout_is_not_retried_a_slow_model_must_not_double_the_wait():
     assert len(calls) == 1
 
 
+def test_key_pool_rotates_and_skips_a_rate_limited_key():
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        key = request.headers["authorization"]
+        seen.append(key)
+        if key == "Bearer k1":
+            return httpx.Response(429, text="rate limited")
+        return httpx.Response(200, json=_ok_body("<think>hmm</think>{\"step\":\"stop\"}"))
+
+    llm = LlmReasoning(LlmSettings(base_url="http://llm.test/v1", model="m", api_key="", api_keys=("k1", "k2", "k3"),
+                                   timeout_s=5), transport=httpx.MockTransport(handler))
+    assert llm.step(CONTEXT) == '{"step":"stop"}'  # k1 refused -> k2 answers; <think> stripped
+    assert seen == ["Bearer k1", "Bearer k2"]
+    llm.step(CONTEXT)
+    assert seen[-1] == "Bearer k2"  # next call starts on k2 (round robin)
+    assert "k2" not in json.dumps(llm.last_meta) and llm.last_meta["key_slot"] == "2/3"
+
+
+def test_chain_falls_back_to_the_next_provider_and_records_why():
+    from ops.adapters.reasoning.llm import ChainReasoning
+
+    down = LlmReasoning(LlmSettings(base_url="http://a.test/v1", model="primary", api_key="k", timeout_s=1),
+                        transport=httpx.MockTransport(lambda r: httpx.Response(401, text="no")))
+    up = LlmReasoning(LlmSettings(base_url="http://b.test/v1", model="backup", api_key="k", timeout_s=1),
+                      transport=httpx.MockTransport(lambda r: httpx.Response(200, json=_ok_body("{}"))))
+    chain = ChainReasoning([down, up])
+    assert chain.step(CONTEXT) == "{}"
+    assert chain.last_meta["model"] == "backup" and "primary" in chain.last_meta["fallback_errors"][0]
+    with pytest.raises(ReasoningUnavailable):
+        ChainReasoning([down]).step(CONTEXT)
+
+
 def test_llm_transient_5xx_is_retried_within_the_budget():
     calls = []
 

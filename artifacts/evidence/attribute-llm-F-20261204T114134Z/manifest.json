@@ -1,0 +1,279 @@
+{
+  "command": "attribute",
+  "dataset": "F",
+  "adapter_requested": "llm",
+  "proposal": {
+    "candidates": [
+      {
+        "id": "C2",
+        "target": "DestinationRule/ledger-service",
+        "fields": [
+          {
+            "path": "trafficPolicy.connectionPool.tcp.maxConnections",
+            "before": "200",
+            "after": "20"
+          }
+        ],
+        "change_ref": "f3e8d21",
+        "source": "git",
+        "effective_at": "2026-12-03T01:43:00+06:00",
+        "author": "tanvir.ahmed@kolapata.example",
+        "merger": null,
+        "principal_kind": "human",
+        "mechanism": "http1_pool_overflow",
+        "fit": "strong",
+        "timing": "feasible",
+        "supporting": [
+          "E4",
+          "E5",
+          "E3",
+          "E8"
+        ],
+        "contradicting": [],
+        "model_supporting": [
+          "E4",
+          "E5",
+          "E3",
+          "E8"
+        ],
+        "model_rank": 1,
+        "model_mechanism": "http1_pool_overflow",
+        "change_evidence": [
+          "E8"
+        ],
+        "reasons": [
+          "DestinationRule/ledger-service is the callee on the failing edge payments-api -> ledger-service"
+        ],
+        "field_fits": [
+          {
+            "path": "trafficPolicy.connectionPool.tcp.maxConnections",
+            "verdict": "fits",
+            "reason": "200->20 (decrease) produces http1_pool_overflow"
+          }
+        ]
+      }
+    ],
+    "claims": [
+      {
+        "text": "http1_pool_overflow on payments-api -> ledger-service (reporter=source): signature UO read from sampled records (no labelled error series in this source)",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E4",
+          "E5",
+          "E3"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      },
+      {
+        "text": "DestinationRule/ledger-service maxConnections was reduced from 200 to 20 during an emergency mitigation, causing connection pool overflow.",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E3",
+          "E4",
+          "E5",
+          "E8"
+        ],
+        "candidate_id": "C2",
+        "source": "llm",
+        "vetoed": false
+      },
+      {
+        "text": "Candidate C1 is ruled out because it increased maxConnections from 100 to 200, which does not cause connection pool overflow.",
+        "kind": "ruled_out",
+        "evidence_ids": [
+          "E7"
+        ],
+        "candidate_id": "C1",
+        "source": "llm",
+        "vetoed": false
+      }
+    ],
+    "ruled_out": [
+      {
+        "id": "C1",
+        "target": "DestinationRule/ledger-service",
+        "change_ref": "9a0b3c1",
+        "reason": "Mechanism Signature Check: 100->200 is an increase; only a decrease produces http1_pool_overflow",
+        "model_reason": "Candidate C1 is ruled out because it increased maxConnections from 100 to 200, which does not cause connection pool overflow.",
+        "evidence": [
+          "E7",
+          "E4",
+          "E5",
+          "E3"
+        ]
+      }
+    ],
+    "missing": [],
+    "question": null,
+    "declined": false,
+    "intent": {
+      "value": "deliberate_mitigation",
+      "label": "LLM-assisted intent reading; informs the plan, never overrides a guard",
+      "adapter": "llm"
+    },
+    "vetoes": [],
+    "findings": [
+      {
+        "mechanism": "http1_pool_overflow",
+        "caller": "payments-api",
+        "callers": [
+          "payments-api"
+        ],
+        "callee": "ledger-service",
+        "reporter": "source",
+        "strength": "strong",
+        "supporting": [
+          "E4",
+          "E5",
+          "E3"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "signature UO read from sampled records (no labelled error series in this source)"
+        ],
+        "onset": null
+      }
+    ],
+    "sources_searched": {
+      "git": "found (2)",
+      "gitops": "unavailable: not part of the Part I fixture format",
+      "k8s_audit": "unavailable: not part of the Part I fixture format",
+      "feature_flag": "unavailable: not part of the Part I fixture format"
+    },
+    "injection_flagged": [],
+    "corrections_applied": [],
+    "adapter": "llm",
+    "ai": true,
+    "model_disagreed": false,
+    "model_question": null,
+    "status": "proposed"
+  },
+  "trajectory": [
+    {
+      "n": 1,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:929f6410962ff1e11f15f0db60cb22d26c3d457bdba9e685ac240c39bc4d6eaa",
+      "summary": "Emergency reduction of connection pool maxConnections on DestinationRule/ledger-service caused HTTP/1 pool overflow.",
+      "step": "propose_attribution",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 4407,
+      "tokens": 3043,
+      "model": "gemini-2.5-flash",
+      "prompt_version": "system_v2",
+      "stop_reason": null
+    }
+  ],
+  "events": [
+    {
+      "type": "agent_step",
+      "n": 1,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:929f6410962ff1e11f15f0db60cb22d26c3d457bdba9e685ac240c39bc4d6eaa",
+      "summary": "Emergency reduction of connection pool maxConnections on DestinationRule/ledger-service caused HTTP/1 pool overflow.",
+      "step": "propose_attribution",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 4407,
+      "tokens": 3043,
+      "model": "gemini-2.5-flash",
+      "prompt_version": "system_v2",
+      "stop_reason": null
+    },
+    {
+      "type": "cause_attributed",
+      "candidate": "C2",
+      "target": "DestinationRule/ledger-service",
+      "change_ref": "f3e8d21",
+      "mechanism": "http1_pool_overflow",
+      "fields": [
+        {
+          "path": "trafficPolicy.connectionPool.tcp.maxConnections",
+          "before": "200",
+          "after": "20"
+        }
+      ],
+      "supporting": [
+        "E4",
+        "E5",
+        "E3",
+        "E8"
+      ],
+      "adapter": "llm",
+      "ai": true,
+      "status": "proposed"
+    }
+  ],
+  "accepted": true,
+  "rejection": null,
+  "fallback_used": false,
+  "actions": [],
+  "context_digest": "sha256:929f6410962ff1e11f15f0db60cb22d26c3d457bdba9e685ac240c39bc4d6eaa",
+  "raw_outputs": [
+    {
+      "attempt": 1,
+      "adapter": "llm",
+      "sha256": "469b7640a759e7b21776df8e0399536bd57c80a4ccd0b4c51caf7fddeaafba9a",
+      "chars": 1041,
+      "truncated": false,
+      "text": "{\n  \"step\": \"propose_attribution\",\n  \"ranking\": [\n    {\n      \"candidate_id\": \"C2\",\n      \"mechanism\": \"http1_pool_overflow\",\n      \"supporting\": [\n        \"E4\",\n        \"E5\",\n        \"E3\",\n        \"E8\"\n      ],\n      \"contradicting\": []\n    }\n  ],\n  \"intent\": \"deliberate_mitigation\",\n  \"claims\": [\n    {\n      \"text\": \"DestinationRule/ledger-service maxConnections was reduced from 200 to 20 during an emergency mitigation, causing connection pool overflow.\",\n      \"kind\": \"mechanism\",\n      \"evidence_ids\": [\n        \"E3\",\n        \"E4\",\n        \"E5\",\n        \"E8\"\n      ],\n      \"candidate_id\": \"C2\"\n    },\n    {\n      \"text\": \"Candidate C1 is ruled out because it increased maxConnections from 100 to 200, which does not cause connection pool overflow.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\n        \"E7\"\n      ],\n      \"candidate_id\": \"C1\"\n    }\n  ],\n  \"question\": \"\",\n  \"summary\": \"Emergency reduction of connection pool maxConnections on DestinationRule/ledger-service caused HTTP/1 pool overflow.\",\n  \"injection\": []\n}"
+    }
+  ],
+  "label": "measured (real provider call)"
+}

@@ -18,7 +18,7 @@ resumes by inspecting the incident's saga record, the branch and the merge state
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -30,9 +30,19 @@ SYNC_HORIZON_MINUTES = 6 * 60  # simulated minutes to wait for the controller, c
 
 
 class Saga:
-    def __init__(self, executor: Executor, git: GitOps, review_timeout_minutes: int = 60) -> None:
-        self.x, self.git = executor, git
+    def __init__(
+        self,
+        executor: Executor,
+        git: GitOps,
+        review_timeout_minutes: int = 60,
+        git_for: Callable[[str], GitOps] | None = None,
+    ) -> None:
+        self.x, self.git, self.git_for = executor, git, git_for
         self.review_timeout = timedelta(minutes=review_timeout_minutes)
+
+    def _git(self, incident_id: str) -> GitOps:
+        """One desired-state repository per incident, seeded from that incident's own change history."""
+        return self.git_for(incident_id) if self.git_for else self.git
 
     # ---- helpers ------------------------------------------------------------------------------------------------
 
@@ -112,7 +122,7 @@ class Saga:
                 compensation=True,
                 saga_status="compensated",
             )
-        if branch and self.git.delete_branch(branch):
+        if branch and self._git(iid).delete_branch(branch):
             self._step(
                 iid, action_id, "delete_branch", "ok", {"branch": branch}, compensation=True, saga_status="compensated"
             )
@@ -151,10 +161,10 @@ class Saga:
                 reason=f"guard re-check before opening the PR: {check['reason']}",
             )
             return Outcome("done", {"outcome": "refused", "why": check.get("code")})
-        self.git.seed(self._history(state))
+        self._git(iid).seed(self._history(state))
         target = action["target"]
         branch = self.branch_name(iid, action)
-        patch = self.git.patch(target, action["changes"])
+        patch = self._git(iid).patch(target, action["changes"])
         if not self._done(saga, "patch"):
             self._step(
                 iid,
@@ -178,7 +188,7 @@ class Saga:
                 for p, v in patch["preserved"].items()
             )
         )
-        pushed = self.git.push_branch(branch, target, patch["content"], message)
+        pushed = self._git(iid).push_branch(branch, target, patch["content"], message)
         if not self._done(saga, "branch"):
             self._step(iid, action_id, "branch", "ok", pushed)
         pr = {
@@ -231,14 +241,14 @@ class Saga:
         # step 5: CI
         ci = self._done(saga, "ci")
         if ci is None:
-            result = self.git.ci(branch, target, intended)
+            result = self._git(iid).ci(branch, target, intended)
             self._step(iid, action_id, "ci", "ok" if result["passed"] else "failed", result)
             if not result["passed"]:
                 return self._fail(iid, action_id, branch, "CI rejected the change", result)
         # step 6: merge
         merged = self._done(saga, "merge")
         if merged is None:
-            m = self.git.merge(
+            m = self._git(iid).merge(
                 branch, f"Merge {branch} (reviewed {saga['review']['diff_digest'][:12]} by {saga['review']['by']})"
             )
             self._step(iid, action_id, "merge", "ok", m, saga_status="merged")

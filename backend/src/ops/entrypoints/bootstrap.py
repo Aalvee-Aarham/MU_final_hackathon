@@ -45,7 +45,14 @@ class Services:
 
 
 def load_fixture_dataset(name: str) -> LoadedDataset:
-    path = compact.resolve(name)
+    from ops.adapters.fixture import datasets
+
+    path = datasets.path_for(name)  # raises NOT_FOUND; never substitutes another dataset
+    if name.startswith(("advanced/", "variant/")):
+        # Part II carries 72 h counters and OTLP, not request rows: the run stores no rows and the stages read the file
+        bundle = datasets.load(name)
+        return LoadedDataset("advanced", hashlib.sha256(path.read_bytes()).hexdigest(),
+                             bundle.window_start.isoformat(), [])
     ds = compact.load(name)
     rows = [
         (r.timestamp, r.route, r.service, r.outcome, r.attempt_number, r.is_canary, r.mesh_rejected, r.latency_ms)
@@ -76,8 +83,14 @@ def build(
         clock,
         plant,
         AlertService(store, clock, evaluator),
-        PlatformStatus(store, clock, plant, telemetry),
+        PlatformStatus(store, clock, plant, telemetry, llm=_llm_chain),
     )
+
+
+def _llm_chain() -> list[dict[str, Any]]:
+    from ops.entrypoints import composition
+
+    return composition.llm_chain()
 
 
 def objective_for(service: str | None) -> float:
@@ -96,6 +109,7 @@ def build_worker(
 ) -> Executor:
     """The worker's executor: plant (out_of_band channel), Git saga (git channel), alerts, stage runner shell."""
     from ops.adapters.remediation.gitpr import GitRepo
+    from ops.entrypoints.pipeline import Pipeline
 
     cfg = WorkerConfig(owner=owner, objective=objective_for, **config)
     alerts = AlertService(services.store, services.clock, owner)
@@ -107,12 +121,15 @@ def build_worker(
         alerts,
         telemetry=telemetry,
         config=cfg,
-        stages=StageRunner(services.store, services.clock),
+        stages=StageRunner(services.store, services.clock, Pipeline(services).stages()),
     )
+    root = git_root or runtime_dir() / "gitops"
     executor.saga = Saga(
         executor,
-        GitRepo(git_root or runtime_dir() / "gitops"),
+        GitRepo(root),
         review_timeout_minutes=services.policy.approval_timeout_minutes,
+        # production worker: one local bare repo per incident (tests inject one shared repo via git_root)
+        git_for=None if git_root else (lambda iid: GitRepo(root / iid)),
     )
     return executor
 
@@ -123,6 +140,9 @@ _services: Services | None = None
 def get() -> Services:
     global _services
     if _services is None:
+        from ops.adapters.settings import load_dotenv
+
+        load_dotenv()  # an exported DATABASE_URL wins; otherwise the gitignored .env supplies it
         url = os.environ.get("DATABASE_URL")
         if not url:
             raise DomainError(

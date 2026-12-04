@@ -23,6 +23,22 @@ TRAJECTORY_TYPES = frozenset(
 _ENTITY_PREFIXES = ("incident:", "run:", "control:")
 
 
+def _cause_summary(doc: Mapping[str, Any]) -> dict[str, Any] | None:
+    """Inbox line: the confirmed cause, else the latest proposal's top candidate, else the decline."""
+    att = doc.get("attribution") or {}
+    c, certainty = att.get("confirmed"), "confirmed"
+    if not c and att.get("proposals"):
+        last = att["proposals"][-1]
+        c = (last.get("candidates") or [None])[0]
+        certainty = "declined (candidate for review)" if last.get("declined") else "proposed"
+    if not c:
+        return {"certainty": "declined"} if att.get("declined") else None
+    return {"certainty": certainty, "change_ref": c.get("change_ref") or (c.get("changes") or [{}])[0].get("commit"),
+            "target": c.get("target_label") or "/".join(x for x in ((c.get("target") or {}).get("kind"),
+                                                                     (c.get("target") or {}).get("name")) if x),
+            "mechanism": c.get("mechanism")}
+
+
 class Queries:
     def __init__(self, store: TransactionalStore) -> None:
         self.store = store
@@ -37,6 +53,10 @@ class Queries:
                     "severity": r["severity"],
                     "service": r["doc"].get("service"),
                     "decision_time": r["doc"].get("decision_time"),
+                    "opened_at": r["doc"].get("opened_at"),
+                    "run_id": r["doc"].get("run_id"),
+                    "cause": _cause_summary(r["doc"]),
+                    "approval_owner": (r["doc"].get("approval_request") or {}).get("approver_role"),
                     "version": r["last_seq"],
                 }
                 for r in rows

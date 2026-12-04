@@ -49,6 +49,7 @@ class Candidate:
     is_emergency: bool = False
     message: str | None = None
     repo: str | None = None
+    path: str | None = None  # file path inside `repo` (git changes); the PR saga patches this file
     no_op: bool = False
     mesh: bool = False  # lives in a mesh config repo / is a mesh object
     evidence: tuple[str, ...] = ()  # change evidence aliases
@@ -154,6 +155,7 @@ def generate(changes: Sequence[Mapping[str, Any]], directory: Directory, *, deci
                 merger=c.get("merged_by"), principal_kind=principal_kind(c.get("author")), signed=c.get("signed"),
                 squash=bool(c.get("squash")), change_record=c.get("change_record"),
                 is_emergency=bool(c.get("is_emergency")), message=c.get("message"), repo=repo,
+                path=c.get("path") if c.get("path") and not str(c["path"]).startswith("(") else None,
                 mesh=bool(repo and repo in directory.mesh_repos) or (target or "").startswith("DestinationRule/"),
                 evidence=ev,
                 notes=(("commit history unavailable (rewritten or force-pushed)",) if target is None else ()))

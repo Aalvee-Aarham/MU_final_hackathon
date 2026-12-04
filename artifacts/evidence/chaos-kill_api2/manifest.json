@@ -1,0 +1,32 @@
+{
+  "drill": "kill_api2",
+  "utc": "2026-12-04T12:26:54.806431+00:00",
+  "bst": "2026-12-04T18:26:54.806431+06:00",
+  "code_sha": "b851d59637e26b250326f2d2bc6dc8d18a554019+uncommitted",
+  "fixture": null,
+  "fixture_sha256": null,
+  "seed": 7,
+  "versions": {
+    "python": "3.14.6",
+    "fastapi": "0.165.1",
+    "psycopg": "3.3.9",
+    "opentelemetry-sdk": "1.45.3"
+  },
+  "adapters": {},
+  "steps": [
+    "both api-1 and api-2 answer through the LB; scripts/kill-api.sh 2 kills api-2 and measures"
+  ],
+  "expected": {
+    "only_api1_after_removal": true,
+    "removal_s": "measured, plan expects about 4 s"
+  },
+  "observed": {
+    "only_api1_after_removal": true,
+    "removal_s": 1.29
+  },
+  "command": "uv run pytest -q tests/chaos -rs",
+  "pytest_outcome": "passed",
+  "event_ids": [],
+  "limitations": [],
+  "d23_label": "measured"
+}

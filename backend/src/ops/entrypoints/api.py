@@ -6,6 +6,7 @@ PostgreSQL event store. Nothing here keeps process-local state, so api-1 and api
 
 from __future__ import annotations
 
+import functools
 import json
 import logging
 import os
@@ -13,6 +14,7 @@ import threading
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Annotated
 
 import yaml
@@ -25,7 +27,7 @@ from ops.adapters.fixture import advanced, compact
 from ops.adapters.otel import Telemetry
 from ops.application import observe
 from ops.domain.errors import HTTP_STATUS, DomainError
-from ops.entrypoints import bootstrap, routes
+from ops.entrypoints import bootstrap, insights, routes
 
 INSTANCE_ID = os.environ.get("INSTANCE_ID", "api-local")
 TELEMETRY = Telemetry("cha-bagan-ops-api", INSTANCE_ID)
@@ -103,6 +105,7 @@ def readyz() -> JSONResponse:
 
 
 app.include_router(routes.router)
+app.include_router(insights.router)
 
 
 CONFIG_EDITORS = ("sre", "platform")  # plan.md §7.4: the roles that tune policy; the agent never edits config
@@ -152,7 +155,24 @@ def datasets(fixtures: str = Query("official")) -> dict:
     found += [p.name[9] for p in sorted(root.glob("scenario-?.compact.json"))]
     found += [f"advanced/{p.name[9]}" for p in sorted((root / "advanced").glob("scenario-?.json"))]
     found += [f"advanced/variants/{p.stem}" for p in sorted((root / "advanced" / "variants").glob("*.json"))]
-    return {"fixtures": fixtures, "fixture_sets": paths.fixture_sets(), "datasets": found}
+    return {"fixtures": fixtures, "fixture_sets": paths.fixture_sets(), "datasets": found,
+            "titles": _titles(str(root))}
+
+
+@functools.lru_cache(maxsize=8)
+def _titles(root: str) -> dict[str, str]:
+    """Organizer-supplied scenario titles, for the launcher only (display text; never read by decision code)."""
+    base, out = Path(root), {}
+    files = [(f"corrected/{p.name[9]}", p) for p in (base / "corrected").glob("scenario-?.compact.json")]
+    files += [(p.name[9], p) for p in base.glob("scenario-?.compact.json")]
+    files += [(f"advanced/{p.name[9]}", p) for p in (base / "advanced").glob("scenario-?.json")]
+    files += [(f"advanced/variants/{p.stem}", p) for p in (base / "advanced" / "variants").glob("*.json")]
+    for name, p in files:
+        try:
+            out[name] = str(json.loads(p.read_text(encoding="utf-8")).get("title") or "")
+        except (OSError, ValueError):
+            out[name] = ""
+    return out
 
 
 @app.get("/preview/slo")

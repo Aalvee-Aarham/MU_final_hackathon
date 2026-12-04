@@ -7,7 +7,8 @@ All statuses are NOT STARTED. This pack contains plans only. Integrator updates 
 - **Start / checkpoint / freeze / form deadline (BST + UTC):** TBD. The form closes 24 h after the official start.
 - **Host path (A Docker / B native):** B native on the Linux build host (Stream 3B, `scripts/*.sh` twins of the §14.5 `.ps1`; see `infra/BINARIES.md`). Team-wide choice still TBD.
 - **Environment (dev laptop):** i5-1145G7, 15.8 GB, Iris Xe, Win 11 Pro, Python 3.14.6 via uv/py, Node 26.3, PostgreSQL 17.7 (stopped); no WSL, no Docker, no Ollama.
-- **LLM provider/model:** TBD.
+- **LLM provider/model:** Groq `qwen/qwen3.8-27b` (strict json_schema, reasoning off) → Groq `openai/gpt-oss-120b` → Gemini `gemini-3.5-flash`, each with a rotating key pool from `.env`; labelled rules fallback. Team confirmation still pending.
+- **Status table below:** rows R4–R6, R11–R13, R17 come from Stream 3's own log. The 2026-12-04 integration entry at the end supersedes the "NOT STARTED" rows for R1–R3, R7–R10, R14–R16 and the scenarios; the integrator should re-mark them after review.
 - **Plan of record:** `plan.md`; stream plans in `docs/plans/`. Audit: `docs/AUDIT.md`.
 
 | Req | Owner | Status | Commit | Test/evidence | Blocker |
@@ -160,3 +161,31 @@ Add timestamp, owner, task, branch/commit, test command and status, evidence fil
   - 0.1: unowned formatter-only edits keep the tree dirty.
   - 0.2: `tests/architecture/test_domain_imports.py` and `tests/unit/test_slo.py` (base app) are not format-clean.
 - **BLOCKED:** PostgreSQL, the LB/Collector drills, the UI rows and the Stream 2 rows (see the report summary).
+
+### 2026-12-04 UTC — Integration of streams 1–3 into one running app (after pulling issues #1–#3)
+- **Requirement IDs:** R1–R17 end to end; D6, D9, D13, D14, D20, D21.
+- **What was missing after the merges:** the worker's `StageRunner` had no stage bodies, so `POST /runs` only recorded `stage_stopped` and no incident was ever opened; the LLM agent was CLI-only; `RunService` loaded Part I datasets only; the two mechanism vocabularies (analyzer vs ladder) did not meet; candidates lost the git file path the PR saga needs; the saga used one shared Git repo for all incidents; `/calibration`, `/incidents/{id}/decision-diff`, `/pir`, `/runs` (list) did not exist; the UI read field names the API does not return and sent no demo identity on GETs (every protected read was 403).
+- **Changes (contract changes announced here):**
+  - `entrypoints/pipeline.py` (new): observe → correlate → attribute stage bodies; dispatches `open_incident` (system) and `propose_attribution` (agent) through `CommandService` only; deterministic incident id per run (re-claimed outbox row inspects, never re-opens); records `evidence_collected`, `agent_step`, `attribution_detail` on the incident stream.
+  - `commands.py` / `incident.py`: a declined proposal may carry the analyzer's candidates (`proposals[-1].declined = true`) so a human can review one; never auto-confirmed.
+  - `domain/candidates.py`: `Candidate.path` (git file path). `application/saga.py`: optional per-incident `git_for` (one bare repo per incident under `runtime/gitops/<incident>`).
+  - `config/policy.yaml`: analyzer mechanisms mapped onto the ladder families (YAML anchors).
+  - `adapters/reasoning/llm`: key pools (`*_API_KEYS`, round-robin start, next key on 401/403/404/429/503), provider chain `ChainReasoning` (`LLM_`, `LLM_FALLBACK_`, `LLM_FALLBACK2_`), `reasoning_effort`, `<think>` stripping, Groq `json_validate_failed` retried once then next provider.
+  - `entrypoints/insights.py` (new): `GET /runs`, `/agent/config`, `/calibration` (local, from human review verdicts, with denominators), `/incidents/{id}/decision-diff`, `/incidents/{id}/pir`, `POST /evidence/rerun`. `/platform/status` reports the LLM chain and the kill switch. `/datasets` adds organizer titles. Inbox rows carry cause, approval owner, opened time.
+  - Frontend rebuilt (same stack, no new deps): Command center (scenario launcher, run feed, waiting-on-you), guided incident page (lifecycle stepper, role-aware Next step card: confirm/correct/decline, plan, approve digest, execute with idempotency key, PR diff review, close), tabs for cause & evidence (live re-run button), plan & guards (8 Guard Proof Cards, ladder skips), execution & verification, AI trajectory + Decision Diff, timeline, PIR; AI agent, Platform health and Learn pages formatted.
+  - Scripts work on Windows Git Bash: `_lib.sh` (`py`, tree kill, configurable ports, generated Traefik config), `load-dataset.sh` native promtool branch, `kill-api.sh` measures with a pre-started prober, new `pg-local.sh`, `demo-up.sh`, `demo-down.sh`. Binaries downloaded and checksum-verified (`infra/BINARIES.md`).
+  - Tests: `tests/integration/test_pipeline.py` (3), `tests/chaos/test_agent_drills.py` (LLM down, agent runaway; replaces the two Stream-2 placeholders), key-pool and chain unit tests; one test-clock bug fixed in `test_postgres_store.py` (fixed 04:00 UTC vs the DB's real `now()`). Tests never read `.env` (`CHABAGAN_NO_DOTENV`) and force the rules adapter (`CHABAGAN_REASONING=rules`).
+- **Commands (dev laptop, Windows 11, PostgreSQL 17 user cluster on 55432), all exit 0:**
+  - `uv run ruff check .` → clean. `npx tsc --noEmit`, `npm run build` → clean.
+  - `DATABASE_URL=…/ops_test uv run pytest -q` → 420 passed, 11 skipped (2 need `CHAOS_STACK=1`, the rest were run separately and pass: `tests/contract` 6/6 with scenario I loaded, `test_config_store` 4/4).
+  - `CHAOS_STACK=1 uv run pytest tests/chaos -q` → 9 passed (kill api-2 through Traefik, 90 s Collector outage, worker before/after dispatch, kill switch mid-run, DB down, same key on two APIs, LLM down, agent runaway).
+  - `bash scripts/kill-api.sh 2` → `removal_s=1.0`, 6 of 125 probes in the window got an LB error, then api-1 only (`artifacts/evidence/lb-kill-api2/manifest.json`).
+  - `cli rerun-evidence advanced/I` → 6/6 PromQL/LogQL/TraceQL match live (`artifacts/evidence/rerun-evidence-advanced-I-*`).
+  - All 35 datasets through `POST /runs` with the real model: every LLM step accepted. A → `a41f9c2` both fields, then confirm → plan (recency NEEDS_APPROVAL, platform) → approve → execute (duplicate key replayed, one effect) → verify (SIMULATED) → human close = RESOLVED. G → self-heal REFUSE + `open_revert_pr` offered → field-level PR diff in a local bare repo → platform PR review → CI → merge → sync → verified. I `d41c9e0`, K flag, L declined + DB named, M `aa31b77`, O one incident, P declined, Q `e7c0a11` with 2 injections flagged, http2 `7f0d2c4` stream limit, outlier-full ejection config, authorship-ambiguity the audit-log `kubectl edit`.
+- **Known gaps / limitations (not claimed as done):**
+  - R15: the model is used for the attributor step; planning is the deterministic ladder and execution is human/worker; there is no multi-step autonomous tool loop. The kill switch stops worker effects, not an in-flight model call.
+  - R14: calibration is computed from human review verdicts in the event log; correction reuse is wired into the next prompt but not yet shown on a recorded pair of incidents.
+  - Part I B, C, D, E, H decline or give a weak candidate (the analyzer finds no span/log for the edge or no config cause); a human can still confirm a listed candidate. E's pod quarantine and H's escalation are not reachable from a declined proposal without a manual correction.
+  - Live trace search (Tempo) returned a subset about 15 min after a replay once; reloading the dataset restored it (contract tests then 6/6).
+  - Qwen on Groq fails Groq's own strict-JSON check on some contexts (G, L); the chain retries once, then `gpt-oss-120b` answers. The model's `intent` reading is labelled and never overrides a guard.
+  - Not committed (repo rule: leave changes uncommitted). 39 pre-existing files still fail `ruff format --check`.

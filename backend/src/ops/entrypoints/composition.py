@@ -20,8 +20,13 @@ def reasoning_adapter(name: str | None = None) -> Any:
     load_dotenv()
     choice = name or str(config_yaml.load("adapters").get("reasoning", "rules"))
     if choice == "llm":
-        from ops.adapters.reasoning.llm import LlmReasoning, LlmSettings
-        return LlmReasoning(LlmSettings.from_env())
+        from ops.adapters.reasoning.llm import ChainReasoning, LlmReasoning, LlmSettings
+        # provider chain from the environment: LLM_* first, then LLM_FALLBACK_*, LLM_FALLBACK2_*, ... in order
+        providers = [LlmReasoning(LlmSettings.from_env())]
+        for prefix in ("LLM_FALLBACK_", "LLM_FALLBACK2_", "LLM_FALLBACK3_"):
+            if os.environ.get(f"{prefix}BASE_URL"):
+                providers.append(LlmReasoning(LlmSettings.from_env(prefix=prefix)))
+        return providers[0] if len(providers) == 1 else ChainReasoning(providers)
     if choice == "rules":
         from ops.adapters.reasoning.rules import RulesReasoning
         return RulesReasoning()
@@ -71,6 +76,24 @@ def build_case(dataset: str, run_id: str, incident_id: str | None = None, source
     src = source or telemetry_source()
     bundle = (live or live_telemetry()).load(dataset) if src == "live" else datasets.load(dataset)
     return assemble_case(bundle, run_id=run_id, directory=directory(), tuning=tuning(), incident_id=incident_id)
+
+
+def llm_chain() -> list[dict[str, Any]]:
+    """The configured provider chain: model, host and key-pool size per provider. Never a key."""
+    load_dotenv()
+    from ops.adapters.reasoning.llm import LlmSettings
+
+    out: list[dict[str, Any]] = []
+    for prefix in ("LLM_", "LLM_FALLBACK_", "LLM_FALLBACK2_", "LLM_FALLBACK3_"):
+        if not os.environ.get(f"{prefix}BASE_URL"):
+            continue
+        try:
+            s = LlmSettings.from_env(prefix=prefix)
+            out.append({"model": s.model, "provider": s.base_url.split("//")[-1].split("/")[0], "keys": len(s.keys),
+                        "response_format": s.response_format})
+        except ReasoningUnavailable as exc:
+            out.append({"prefix": prefix, "error": str(exc)[:120]})
+    return out
 
 
 def llm_configured() -> bool:

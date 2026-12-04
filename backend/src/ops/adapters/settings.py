@@ -10,7 +10,7 @@ from .paths import REPO_ROOT
 def load_dotenv(path: Path | None = None, *, override: bool = False) -> list[str]:
     """Load KEY=VALUE lines into os.environ. Returns the key names loaded (never the values)."""
     p = path or REPO_ROOT / ".env"
-    if not p.exists():
+    if os.environ.get("CHABAGAN_NO_DOTENV") == "1" or not p.exists():  # tests never read the demo .env
         return []
     loaded = []
     for line in p.read_text(encoding="utf-8").splitlines():

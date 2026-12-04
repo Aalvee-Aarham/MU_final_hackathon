@@ -20,10 +20,20 @@ curl -sf -X POST -g "$PROM/api/v1/admin/tsdb/delete_series?match[]={__name__=~\"
 curl -sf -X POST "$PROM/api/v1/admin/tsdb/clean_tombstones" >/dev/null
 
 echo "[2/4] counters -> OpenMetrics -> promtool blocks (offset 0)"
-python3 "$ROOT/reference/official/tools/counters_to_openmetrics.py" "$DS" > "$WORK/counters.om"
-"${COMPOSE[@]}" cp "$WORK/counters.om" prometheus:/tmp/counters.om
-"${COMPOSE[@]}" exec -T prometheus sh -c 'rm -rf /tmp/blocks && promtool tsdb create-blocks-from openmetrics /tmp/counters.om /tmp/blocks >/dev/null && cp -r /tmp/blocks/* /prometheus/ && rm -rf /tmp/blocks /tmp/counters.om'
-"${COMPOSE[@]}" restart prometheus >/dev/null
+if python3 -c '' >/dev/null 2>&1; then PY=(python3); else PY=(uv run --no-project python); fi
+"${PY[@]}" "$ROOT/reference/official/tools/counters_to_openmetrics.py" "$DS" | tr -d '\r' > "$WORK/counters.om"  # Windows CRLF
+if command -v docker >/dev/null 2>&1 && "${COMPOSE[@]}" ps prometheus >/dev/null 2>&1; then
+  "${COMPOSE[@]}" cp "$WORK/counters.om" prometheus:/tmp/counters.om
+  "${COMPOSE[@]}" exec -T prometheus sh -c 'rm -rf /tmp/blocks && promtool tsdb create-blocks-from openmetrics /tmp/counters.om /tmp/blocks >/dev/null && cp -r /tmp/blocks/* /prometheus/ && rm -rf /tmp/blocks /tmp/counters.om'
+  "${COMPOSE[@]}" restart prometheus >/dev/null
+else  # native Path B: promtool from tools/bin into the stack-up storage dir, then restart Prometheus
+  source "$ROOT/scripts/_lib.sh"
+  rm -rf "$WORK/blocks"
+  "$BIN/promtool" tsdb create-blocks-from openmetrics "$WORK/counters.om" "$WORK/blocks" >/dev/null
+  stop prometheus
+  cp -r "$WORK/blocks/"* "$RUNTIME/prom/"
+  start_prometheus
+fi
 for _ in $(seq 1 30); do curl -sf "$PROM/-/ready" >/dev/null && break; sleep 1; done
 
 echo "[3/4] replay OTLP traces and logs through the Collector (shift to now, offset recorded)"

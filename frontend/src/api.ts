@@ -2,7 +2,12 @@
 export type ApiError = { status: number; error: string; message: string; detail: string };
 export type Result<T> = { data: T; instance: string | null; at: Date };
 
-async function call<T>(method: string, path: string, body?: unknown, headers: Record<string, string> = {}): Promise<Result<T>> {
+// The demo identity (D21) goes on every request, reads included: the API authorises reads by role too.
+let identity: Record<string, string> = {};
+export const setIdentity = (h: Record<string, string>) => { identity = h; };
+
+async function call<T>(method: string, path: string, body?: unknown, extra: Record<string, string> = {}): Promise<Result<T>> {
+  const headers = { ...identity, ...extra };
   const res = await fetch(path, {
     method, headers: body === undefined ? headers : { "Content-Type": "application/json", ...headers },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -77,4 +82,12 @@ export type CountersPreview = {
   severity: Severity; signals: Signal[]; triggers: Trigger[];
   labels: Record<string, unknown>;
 };
-export type Datasets = { fixtures: string; fixture_sets: string[]; datasets: string[] };
+export type Datasets = { fixtures: string; fixture_sets: string[]; datasets: string[]; titles?: Record<string, string> };
+
+export type Rec = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+export type Ev = { global_seq: number; type: string; actor: string; role: string; occurred_at: string; recorded_at?: string; payload: Rec };
+export type InboxItem = { incident_id: string; status: string; severity: string | null; service: string; decision_time: string;
+  opened_at: string | null; run_id: string | null; approval_owner: string | null; version: number;
+  cause: { certainty: string; change_ref?: string; target?: string; mechanism?: string } | null };
+export type RunRow = { run_id: string; dataset: string; reading: string; started_at: string; stage: string; incident_id: string | null };
+export type Incident = Rec & { incident_id: string; status: string; severity: string | null; service: string; history: Ev[] };

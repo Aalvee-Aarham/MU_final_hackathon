@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import os
 import threading
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from support import fixture_facts as ff
@@ -155,14 +155,16 @@ def test_fifty_concurrent_appends_get_versions_one_to_fifty(store):
 
 
 def test_outbox_claim_is_exclusive_and_expired_leases_are_reclaimed(store):
-    now = datetime(2026, 12, 4, 4, 0, tzinfo=UTC)
+    # available_at defaults to the DB's real now(), so the worker clock here must be the real operational clock too
+    now = datetime.now(UTC) + timedelta(seconds=1)
     with store.transaction() as tx:
         tx.append("s:3", 0, [ev(5)], [{"event_id": ev(5)["event_id"], "kind": "k", "payload": {}}])
     with store.transaction() as tx:
         first = tx.claim_outbox("w1", now, 30)
+    assert first is not None
     with store.transaction() as tx:
         assert tx.claim_outbox("w2", now, 30) is None  # leased to w1
-    later = datetime(2026, 12, 4, 4, 1, tzinfo=UTC)
+    later = now + timedelta(minutes=1)
     with store.transaction() as tx:
         again = tx.claim_outbox("w2", later, 30)
     assert again["id"] == first["id"] and again["attempts"] == 2

@@ -1,8 +1,8 @@
 // Shared display helpers. Rules (plan.md §13): BST with UTC on hover; unknown is never 0 and never green;
 // severity and state are always text, colour is only a secondary cue.
 import type { ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { getJson, notBuilt, type ApiError, type Tier } from "./api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { getJson, notBuilt, patchJson, postJson, type ApiError, type Tier } from "./api";
 import { useSession, type Cap } from "./session";
 
 export const pct = (x: number | null | undefined, d = 3) => (x == null ? "unknown" : `${(x * 100).toFixed(d)}%`);
@@ -26,7 +26,18 @@ const TONE: Record<string, string> = {
   SIMULATED: "violet", ESTIMATED: "violet",
   pass: "green", ok: "green", verified: "green", allow: "green", READ_ONLY: "grey",
   active: "cyan", EXECUTING: "cyan", ATTRIBUTING: "cyan", VERIFYING: "cyan",
+  // lifecycle
+  DETECTED: "cyan", ATTRIBUTED: "cyan", PLANNING: "cyan", AWAITING_APPROVAL: "amber", NEEDS_REVIEW: "amber",
+  ESCALATED: "red", RESOLVED: "green",
+  // guards and plans
+  PASS: "green", NEEDS_APPROVAL: "amber", HOLD_UNTIL: "amber", REFUSE: "red",
+  ALLOWED: "green", HELD: "amber", REFUSED: "red",
+  // attribution
+  strong: "green", weak: "amber", none: "grey", contradicted: "red", confirmed: "green", proposed: "cyan", declined: "amber",
+  AI: "violet", RULES: "grey", running: "cyan", done: "green", awaiting_review: "amber", merged: "cyan", compensated: "red",
+  applied: "green", queued: "cyan", uncertain: "red", "no incident": "grey", MEASURED: "green", LIVE: "green",
 };
+export const tone = (k: string) => TONE[k] ?? "grey";
 export function Badge({ children, kind }: { children: ReactNode; kind?: string }) {
   const k = kind ?? String(children);
   return <span className={`badge tone-${TONE[k] ?? "grey"}`}>{children}</span>;
@@ -92,10 +103,38 @@ export function ApiState({ error, what }: { error: unknown; what: string }) {
   return <p role="alert" className="err"><strong>{e.error}</strong>: {e.message} {e.detail && <small>{e.detail}</small>}</p>;
 }
 
+/** Tab strip; the active tab is plain state, panels render below it. */
+export function Tabs<K extends string>({ tabs, active, set }: { tabs: [K, ReactNode][]; active: K; set: (k: K) => void }) {
+  return (
+    <div className="tabs" role="tablist">
+      {tabs.map(([k, label]) => (
+        <button key={k} role="tab" aria-selected={active === k} className={active === k ? "on" : undefined} onClick={() => set(k)}>{label}</button>))}
+    </div>
+  );
+}
+
+/** One POST/PATCH as the demo identity; invalidates the given query keys on success. */
+export function useSend(path: string, invalidate: string[] = [], method: "POST" | "PATCH" = "POST") {
+  const { identity } = useSession();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ body, headers }: { body: unknown; headers?: Record<string, string> }) =>
+      (method === "POST" ? postJson : patchJson)(path, body, { ...identity, ...(headers ?? {}) }),
+    onSuccess: () => { for (const k of invalidate) qc.invalidateQueries({ queryKey: [k] }); },
+  });
+}
+
+export const short = (x: unknown, n = 12) => (x == null ? "—" : String(x).length > n ? `${String(x).slice(0, n)}…` : String(x));
+export const ago = (iso?: string | null) => {
+  if (!iso) return "—";
+  const s = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
+  return s < 60 ? `${s}s ago` : s < 3600 ? `${Math.round(s / 60)}m ago` : s < 86400 ? `${Math.round(s / 3600)}h ago` : `${Math.round(s / 86400)}d ago`;
+};
+
 /** A page section backed by an endpoint that may not exist yet. */
-export function Pending<T>({ path, what, children }: { path: string; what: string; children: (data: T) => ReactNode }) {
+export function Pending<T>({ path, what, children, every }: { path: string; what: string; children: (data: T) => ReactNode; every?: number | false }) {
   const { t } = useSession();
-  const q = useQuery({ queryKey: [path], queryFn: () => getJson<T>(path), retry: false });
+  const q = useQuery({ queryKey: [path], queryFn: () => getJson<T>(path), retry: false, ...(every !== undefined ? { refetchInterval: every } : {}) });
   if (q.isLoading) return <p className="muted">{t("Loading")} {what}…</p>;
   if (q.error) return <ApiState error={q.error} what={what} />;
   return <>{q.data && children(q.data.data)}</>;

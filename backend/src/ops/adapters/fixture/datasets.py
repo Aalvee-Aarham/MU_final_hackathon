@@ -20,7 +20,7 @@ from .otlp import logs_from_otlp, spans_from_otlp
 
 _PART1 = re.compile(r"^(corrected/)?([A-H])$")
 _ADV = re.compile(r"^advanced/([I-Q])$")
-_VAR = re.compile(r"^variant/([a-z0-9-]+)$")
+_VAR = re.compile(r"^(?:variant|advanced/variants)/([a-z0-9-]+)$")  # both spellings: Stream 2 CLI, Stream 1 API
 FIXTURE_SOURCES = {"git": "queried", "gitops": "queried", "k8s_audit": "queried", "feature_flag": "queried"}
 
 
