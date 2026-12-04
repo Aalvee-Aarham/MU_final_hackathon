@@ -1,0 +1,27 @@
+{
+ "drill": "Tempo trace search after aging (issue #6 task 2; R7/R9)",
+ "label": "measured",
+ "dataset": "advanced/I",
+ "replay_id": "advanced-I-1796393066",
+ "loaded_at_utc": "2026-12-04T14:04:26Z",
+ "root_cause": "Tempo 2.6 defaults: query_frontend.search.query_ingesters_until=30m and query_backend_after=15m with blocks cut every 30 min, so replayed traces whose span times were older than 30 min and not yet flushed vanished from ranged TraceQL search (measured 2 of 5 stored replay traces missing; contract test 2 failed).",
+ "fix": [
+  "infra/tempo/tempo.yaml: query_ingesters_until 7h, query_backend_after 5m, ingester max_block_duration 5m",
+  "infra/otel/load-dataset.sh: wait for Tempo/Loki ready before replay; poll until the replay's error traces are searchable and stable (was a fixed 15 s sleep: T+0 contract 2 failed)"
+ ],
+ "fix_commit": "9bb8f46",
+ "readings_after_fix": [
+  "14:04:42 T+0m 2 failed, 4 passed in 0.26s",
+  "14:09:42 T+5m 6 passed in 0.31s",
+  "14:14:43 T+10m 6 passed in 0.39s",
+  "14:19:44 T+15m 6 passed in 0.39s",
+  "14:24:45 T+20m 6 passed in 0.45s",
+  "14:29:46 T+25m 6 passed in 0.41s",
+  "14:34:46 T+30m 6 passed in 0.32s",
+  "14:39:47 T+35m 6 passed in 0.34s"
+ ],
+ "result": "tests/contract 6/6 at T+5 .. T+35 min (T+30 and T+35 are past the 30 min boundary that failed before the fix)",
+ "t0_reading": "T+0 (16 s after the old fixed-sleep loader): 2 failed, before the readiness poll existed; the poll now finds 4 error traces for this replay before returning",
+ "before_fix_log": "before-fix.log (stopped after 2 readings once the root cause was confirmed)",
+ "command": "bash artifacts/evidence/tempo-aging/probe.sh <replay_epoch> <out_log>"
+}

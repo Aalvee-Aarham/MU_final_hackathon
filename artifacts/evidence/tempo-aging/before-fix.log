@@ -1,0 +1,2 @@
+13:54:55 T+0m contract=[1 passed, 5 skipped in 0.15s] traces_4h_window=9 traces_default_window=9 tempo_ingester_blocks_flushed_total 0 tempo_ingester_traces_created_total{tenant="single-tenant"} 9 
+13:59:56 T+5m contract=[2 failed, 4 passed in 0.35s] traces_4h_window=29 traces_default_window=30 tempo_ingester_blocks_flushed_total 0 tempo_ingester_traces_created_total{tenant="single-tenant"} 30 
