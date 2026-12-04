@@ -10,9 +10,12 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from .lifecycle import Status
+from ops.domain.lifecycle import Status
 
-_STATUSES = frozenset(s.value for s in Status)
+# Only a real lifecycle Status may move the fold's status: non-lifecycle events also carry a "to" payload key with a
+# different meaning (provider_fallback: the fallback model name), and one of those must never poison the fold
+# (2026-12-04: an advanced/I run crashed with Status('openai/gpt-oss-120b')).
+STATUS_VALUES = frozenset(s.value for s in Status)
 
 HUMAN_DECISION_TYPES = frozenset(
     {
@@ -252,8 +255,9 @@ def apply(state: dict[str, Any], event: Mapping[str, Any]) -> dict[str, Any]:
             s["recurrences"].append(p["new_incident_id"])
     elif t in ("stage_started", "stage_completed", "stage_stopped"):
         s["stage"], s["stage_status"] = p.get("stage"), t.removeprefix("stage_")
-    if p.get("to") in _STATUSES:  # only a lifecycle state moves the incident (older events may carry other "to"s)
-        s["status"] = p["to"]
+    to = p.get("to")
+    if to is not None and to in STATUS_VALUES:  # a non-Status "to" (e.g. a fallback model name) is not a transition
+        s["status"] = to
     if t in HUMAN_DECISION_TYPES:
         s["human_decisions"].append({"type": t, "actor": actor, "at": at, "rationale": p.get("rationale")})
     s["version"] = event.get("version", s["version"] + 1)
