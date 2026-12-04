@@ -1,4 +1,5 @@
 """Service directory and call graph (statement §2; plan.md §8.5). Exact identities only. Stdlib only."""
+
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
@@ -24,27 +25,45 @@ class Directory:
 
     @classmethod
     def from_config(cls, cfg: Mapping[str, Any]) -> Directory:
-        services = {s["id"]: Service(s["id"], s.get("owner"), bool(s.get("edge_path")), s.get("replicas"))
-                    for s in cfg.get("services", [])}
+        services = {
+            s["id"]: Service(s["id"], s.get("owner"), bool(s.get("edge_path")), s.get("replicas"))
+            for s in cfg.get("services", [])
+        }
         edges = frozenset((a, b) for a, b in cfg.get("edges", []))
         gitops = cfg.get("gitops") or {}
-        return cls(services, edges, dict(cfg.get("ownership") or {}), dict(gitops.get("kinds") or {}),
-                   tuple(gitops.get("mesh_repos") or ()))
+        return cls(
+            services,
+            edges,
+            dict(cfg.get("ownership") or {}),
+            dict(gitops.get("kinds") or {}),
+            tuple(gitops.get("mesh_repos") or ()),
+        )
 
     @classmethod
     def from_partone(cls, context: Mapping[str, Any], base: Directory | None = None) -> Directory:
         """Part I files carry their own directory and a nested edge path: [a, b, [c, d, e]]."""
-        services = {s["id"]: Service(s["id"], s.get("owner"), bool(s.get("edge_path")),
-                                     (base.services[s["id"]].replicas if base and s["id"] in base.services else None))
-                    for s in context.get("services", [])}
+        services = {
+            s["id"]: Service(
+                s["id"],
+                s.get("owner"),
+                bool(s.get("edge_path")),
+                (base.services[s["id"]].replicas if base and s["id"] in base.services else None),
+            )
+            for s in context.get("services", [])
+        }
         edges: set[tuple[str, str]] = set()
         prev: list[str] = []
         for hop in context.get("edge_path", []):
             cur = list(hop) if isinstance(hop, list) else [hop]
             edges.update((a, b) for a in prev for b in cur)
             prev = cur
-        return cls(services, frozenset(edges), base.ownership if base else {}, base.kinds if base else {},
-                   base.mesh_repos if base else ())
+        return cls(
+            services,
+            frozenset(edges),
+            base.ownership if base else {},
+            base.kinds if base else {},
+            base.mesh_repos if base else (),
+        )
 
     def exists(self, sid: str | None) -> bool:
         return sid is not None and sid in self.services

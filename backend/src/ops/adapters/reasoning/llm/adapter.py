@@ -4,6 +4,7 @@ Works with Groq, OpenAI, OpenRouter or a local Ollama (`/v1` endpoint). Tool cho
 tool-calling, so one validator path serves every provider. The API key stays in this process: it is never logged,
 returned in metadata or sent anywhere but the configured endpoint.
 """
+
 from __future__ import annotations
 
 import contextlib
@@ -61,16 +62,24 @@ class LlmSettings:
             raise ReasoningUnavailable(f"LLM not configured: set {', '.join(missing)} (see .env.example)")
         base = e[f"{prefix}BASE_URL"]
         pool = e.get(f"{prefix}API_KEYS", "") or (
-            e.get("GEMINI_API_KEYS", "") if "generativelanguage" in base else
-            e.get("GROQ_API_KEYS", "") if "groq.com" in base else "")
+            e.get("GEMINI_API_KEYS", "")
+            if "generativelanguage" in base
+            else e.get("GROQ_API_KEYS", "")
+            if "groq.com" in base
+            else ""
+        )
         keys = tuple(k.strip() for k in pool.split(",") if k.strip())
-        return cls(base_url=e[f"{prefix}BASE_URL"].rstrip("/"), model=e[f"{prefix}MODEL"],
-                   api_key=e.get(f"{prefix}API_KEY", "") or (keys[0] if keys else ""), api_keys=keys,
-                   timeout_s=float(e.get(f"{prefix}TIMEOUT_SECONDS", e.get("LLM_TIMEOUT_SECONDS", "30"))),
-                   response_format=e.get(f"{prefix}RESPONSE_FORMAT", "json_schema"),
-                   max_tokens=int(e.get(f"{prefix}MAX_TOKENS", e.get("LLM_MAX_TOKENS", "1200"))),
-                   reasoning_effort=e.get(f"{prefix}REASONING_EFFORT") or None,
-                   schema_in_prompt=e.get(f"{prefix}SCHEMA_IN_PROMPT", e.get("LLM_SCHEMA_IN_PROMPT", "1")) != "0")
+        return cls(
+            base_url=e[f"{prefix}BASE_URL"].rstrip("/"),
+            model=e[f"{prefix}MODEL"],
+            api_key=e.get(f"{prefix}API_KEY", "") or (keys[0] if keys else ""),
+            api_keys=keys,
+            timeout_s=float(e.get(f"{prefix}TIMEOUT_SECONDS", e.get("LLM_TIMEOUT_SECONDS", "30"))),
+            response_format=e.get(f"{prefix}RESPONSE_FORMAT", "json_schema"),
+            max_tokens=int(e.get(f"{prefix}MAX_TOKENS", e.get("LLM_MAX_TOKENS", "1200"))),
+            reasoning_effort=e.get(f"{prefix}REASONING_EFFORT") or None,
+            schema_in_prompt=e.get(f"{prefix}SCHEMA_IN_PROMPT", e.get("LLM_SCHEMA_IN_PROMPT", "1")) != "0",
+        )
 
 
 def _escape_untrusted(text: str) -> str:
@@ -83,7 +92,10 @@ def render_user_message(context: dict[str, Any]) -> str:
     if "candidates" in ctx:
         ctx["candidates"] = [
             {**c, "analyzer": {k: v for k, v in (c.get("analyzer") or {}).items() if k not in _HIDDEN_ANALYZER_KEYS}}
-            if isinstance(c, dict) else c for c in ctx["candidates"]]
+            if isinstance(c, dict)
+            else c
+            for c in ctx["candidates"]
+        ]
     parts = ["CONTEXT (trusted, produced by the platform):", json.dumps(ctx, separators=(",", ":"), default=str)]
     blocks = context.get("untrusted") or []
     if blocks:
@@ -97,15 +109,24 @@ def render_user_message(context: dict[str, Any]) -> str:
 class LlmReasoning:
     name = "llm"
 
-    def __init__(self, settings: LlmSettings, *, transport: httpx.BaseTransport | None = None,
-                 breaker: CircuitBreaker | None = None, retries: int = 1) -> None:
+    def __init__(
+        self,
+        settings: LlmSettings,
+        *,
+        transport: httpx.BaseTransport | None = None,
+        breaker: CircuitBreaker | None = None,
+        retries: int = 1,
+    ) -> None:
         self.settings = settings
         self._transport = transport
         self._client = httpx.Client(timeout=settings.timeout_s, transport=transport)
         self._cancelled = threading.Event()
-        self.resilient = Resilient("llm", breaker or CircuitBreaker("llm", failure_threshold=3, reset_after_s=60),
-                                   Bulkhead("llm", max_concurrent=2, acquire_timeout_s=settings.timeout_s),
-                                   RetryBudget(retries))
+        self.resilient = Resilient(
+            "llm",
+            breaker or CircuitBreaker("llm", failure_threshold=3, reset_after_s=60),
+            Bulkhead("llm", max_concurrent=2, acquire_timeout_s=settings.timeout_s),
+            RetryBudget(retries),
+        )
         self._system = (PROMPT_DIR / f"{PROMPT_VERSION}.md").read_text(encoding="utf-8")
         self.last_meta: dict[str, Any] = {}
         self.last_attempt: dict[str, Any] = {}  # this provider's last step: outcome, HTTP calls, latency, detail
@@ -122,8 +143,10 @@ class LlmReasoning:
     def _response_format(self, role: str) -> dict[str, Any]:
         if self.settings.response_format == "json_object":
             return {"type": "json_object"}
-        return {"type": "json_schema",
-                "json_schema": {"name": f"{role}_step", "strict": True, "schema": provider_schema(role)}}
+        return {
+            "type": "json_schema",
+            "json_schema": {"name": f"{role}_step", "strict": True, "schema": provider_schema(role)},
+        }
 
     def request_body(self, context: dict[str, Any]) -> dict[str, Any]:
         role = str(context.get("role", "attributor"))
@@ -131,13 +154,20 @@ class LlmReasoning:
         if self.settings.schema_in_prompt:
             # the exact role schema in the prompt: a model that is only *validated* against the schema (not
             # constrained while decoding) otherwise guesses the shape
-            system += ("\n\nOutput JSON schema for this role. Every key is required; use null, \"\" or [] when "
-                       "empty. Start the answer with {\"step\":\n"
-                       + json.dumps(provider_schema(role), separators=(",", ":")))
-        body = {"model": self.settings.model, "temperature": self.settings.temperature,
-                "max_tokens": self.settings.max_tokens, "response_format": self._response_format(role),
-                "messages": [{"role": "system", "content": system},
-                             {"role": "user", "content": render_user_message(context)}]}
+            system += (
+                '\n\nOutput JSON schema for this role. Every key is required; use null, "" or [] when '
+                'empty. Start the answer with {"step":\n' + json.dumps(provider_schema(role), separators=(",", ":"))
+            )
+        body = {
+            "model": self.settings.model,
+            "temperature": self.settings.temperature,
+            "max_tokens": self.settings.max_tokens,
+            "response_format": self._response_format(role),
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": render_user_message(context)},
+            ],
+        }
         if self.settings.reasoning_effort:
             body["reasoning_effort"] = self.settings.reasoning_effort
         return body
@@ -151,8 +181,9 @@ class LlmReasoning:
                 raise PermanentError("cancelled by the kill switch")  # never retried, never re-sent
             self._calls += 1
             try:
-                r = self._client.post(f"{self.settings.base_url}/chat/completions", json=body,
-                                      headers=self._headers(key))
+                r = self._client.post(
+                    f"{self.settings.base_url}/chat/completions", json=body, headers=self._headers(key)
+                )
             except httpx.TimeoutException as exc:
                 raise TimeoutError(f"timeout after {self.settings.timeout_s}s") from exc
             if r.status_code in (401, 403, 404, 429, 503) and i + 1 < len(keys):
@@ -170,9 +201,14 @@ class LlmReasoning:
         raise ConnectionError("every key in the pool was refused")
 
     def _attempt(self, outcome: str, started: float, detail: str = "") -> None:
-        self.last_attempt = {"model": self.settings.model, "provider_host": urlparse(self.settings.base_url).netloc,
-                             "outcome": outcome, "calls": self._calls,
-                             "latency_ms": round((time.perf_counter() - started) * 1000), "detail": detail[:300]}
+        self.last_attempt = {
+            "model": self.settings.model,
+            "provider_host": urlparse(self.settings.base_url).netloc,
+            "outcome": outcome,
+            "calls": self._calls,
+            "latency_ms": round((time.perf_counter() - started) * 1000),
+            "detail": detail[:300],
+        }
 
     def step(self, context: dict[str, Any]) -> str:
         body = self.request_body(context)
@@ -183,9 +219,15 @@ class LlmReasoning:
             return self._step(body, started)
         except ReasoningUnavailable as exc:
             cause = exc.__cause__
-            outcome = ("json_validate_failed" if isinstance(cause, BadGeneration) else
-                       "timeout" if isinstance(cause, TimeoutError) else
-                       "circuit_open" if isinstance(cause, CircuitOpen) else "unavailable")
+            outcome = (
+                "json_validate_failed"
+                if isinstance(cause, BadGeneration)
+                else "timeout"
+                if isinstance(cause, TimeoutError)
+                else "circuit_open"
+                if isinstance(cause, CircuitOpen)
+                else "unavailable"
+            )
             self._attempt(outcome, started, str(cause or exc))
             raise
 
@@ -205,13 +247,19 @@ class LlmReasoning:
             raise ReasoningUnavailable(f"llm unavailable: {type(exc).__name__}: {str(exc)[:200]}") from exc
         usage = data.get("usage") or {}
         tin, tout = usage.get("prompt_tokens"), usage.get("completion_tokens")
-        self.last_meta = {"adapter": "llm", "ai": True, "model": self.settings.model,
-                          "provider_host": urlparse(self.settings.base_url).netloc, "prompt_version": PROMPT_VERSION,
-                          "response_format": self.settings.response_format,
-                          "key_slot": f"{getattr(self, '_key_slot', 0) + 1}/{len(self.settings.keys)}",
-                          "latency_ms": round((time.perf_counter() - started) * 1000),
-                          "tokens_in": tin, "tokens_out": tout,
-                          "tokens": (tin or 0) + (tout or 0) if (tin is not None or tout is not None) else None}
+        self.last_meta = {
+            "adapter": "llm",
+            "ai": True,
+            "model": self.settings.model,
+            "provider_host": urlparse(self.settings.base_url).netloc,
+            "prompt_version": PROMPT_VERSION,
+            "response_format": self.settings.response_format,
+            "key_slot": f"{getattr(self, '_key_slot', 0) + 1}/{len(self.settings.keys)}",
+            "latency_ms": round((time.perf_counter() - started) * 1000),
+            "tokens_in": tin,
+            "tokens_out": tout,
+            "tokens": (tin or 0) + (tout or 0) if (tin is not None or tout is not None) else None,
+        }
         text = content if isinstance(content, str) else json.dumps(content)
         self._attempt("answered", started)
         return _THINK.sub("", text).strip()  # reasoning models (qwen3) may prepend a <think> block
@@ -232,12 +280,19 @@ class LlmReasoning:
                         shut += 1
         old, self._client = self._client, httpx.Client(timeout=self.settings.timeout_s, transport=self._transport)
         threading.Thread(target=old.close, name="llm-client-close", daemon=True).start()
-        return (f"{self.settings.model}: {shut} socket(s) shut down" if shut else
-                f"{self.settings.model}: no open socket found, call abandoned")
+        return (
+            f"{self.settings.model}: {shut} socket(s) shut down"
+            if shut
+            else f"{self.settings.model}: no open socket found, call abandoned"
+        )
 
     def status(self) -> dict[str, Any]:
-        return {**self.resilient.status(), "model": self.settings.model,
-                "provider_host": urlparse(self.settings.base_url).netloc, "keys": len(self.settings.keys)}
+        return {
+            **self.resilient.status(),
+            "model": self.settings.model,
+            "provider_host": urlparse(self.settings.base_url).netloc,
+            "keys": len(self.settings.keys),
+        }
 
 
 _THINK = re.compile(r"<think>.*?</think>", re.DOTALL | re.IGNORECASE)
@@ -266,12 +321,14 @@ class ChainReasoning:
         self._cancelled = threading.Event()
         self._counts: dict[str, dict[str, int]] = {
             p.settings.model: {"steps": 0, "answered": 0, "json_validate_failed": 0, "unavailable": 0}
-            for p in providers}
+            for p in providers
+        }
 
     def _count(self, attempt: dict[str, Any]) -> None:
         with self._lock:
-            c = self._counts.setdefault(attempt["model"], {"steps": 0, "answered": 0, "json_validate_failed": 0,
-                                                           "unavailable": 0})
+            c = self._counts.setdefault(
+                attempt["model"], {"steps": 0, "answered": 0, "json_validate_failed": 0, "unavailable": 0}
+            )
             c["steps"] += 1
             key = attempt["outcome"] if attempt["outcome"] in ("answered", "json_validate_failed") else "unavailable"
             c[key] += 1
@@ -298,8 +355,11 @@ class ChainReasoning:
                 continue
             attempts.append(dict(p.last_attempt))
             self._count(p.last_attempt)
-            self.last_meta = {**p.last_meta, "provider_attempts": attempts, **({"fallback_errors": errors}
-                                                                                if errors else {})}
+            self.last_meta = {
+                **p.last_meta,
+                "provider_attempts": attempts,
+                **({"fallback_errors": errors} if errors else {}),
+            }
             return out
         self.last_meta = {"adapter": "llm", "ai": False, "provider_attempts": attempts, "fallback_errors": errors}
         raise ReasoningUnavailable("; ".join(errors)[:600])
@@ -307,8 +367,10 @@ class ChainReasoning:
     def stats(self) -> dict[str, dict[str, Any]]:
         """Cumulative per-provider outcome counts since start, with hit rate = answered / steps (None before any)."""
         with self._lock:
-            return {m: {**c, "hit_rate": round(c["answered"] / c["steps"], 4) if c["steps"] else None}
-                    for m, c in self._counts.items()}
+            return {
+                m: {**c, "hit_rate": round(c["answered"] / c["steps"], 4) if c["steps"] else None}
+                for m, c in self._counts.items()
+            }
 
     def status(self) -> dict[str, Any]:
         first = self.providers[0].status()

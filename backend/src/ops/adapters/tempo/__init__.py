@@ -3,6 +3,7 @@
 Tempo returns protobuf-JSON: IDs may be base64 and enums may be names (`SPAN_KIND_CLIENT`); the ACL accepts both and
 emits the same span shape as the fixture path.
 """
+
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -22,13 +23,29 @@ class TempoQuery:
     def search(self, query: str, start: datetime, end: datetime, limit: int) -> Sequence[dict[str, Any]]:
         if (end - start).total_seconds() > self.max_range_s:
             raise ValueError(f"trace query range exceeds {self.max_range_s / 3600:.0f} h")
-        data = self.backend.get_json("/api/search", {"q": query, "start": int(start.timestamp()),
-                                                     "end": int(end.timestamp()) + 1,
-                                                     "limit": min(int(limit), self.max_traces), "spss": 100},
-                                     what=f"traceql {query}")
-        return [{"trace_id": t.get("traceID"), "root_service": t.get("rootServiceName"),
-                 "root_name": t.get("rootTraceName"), "start_ns": t.get("startTimeUnixNano"),
-                 "duration_ms": t.get("durationMs"), "query": query, "raw": t} for t in data.get("traces") or []]
+        data = self.backend.get_json(
+            "/api/search",
+            {
+                "q": query,
+                "start": int(start.timestamp()),
+                "end": int(end.timestamp()) + 1,
+                "limit": min(int(limit), self.max_traces),
+                "spss": 100,
+            },
+            what=f"traceql {query}",
+        )
+        return [
+            {
+                "trace_id": t.get("traceID"),
+                "root_service": t.get("rootServiceName"),
+                "root_name": t.get("rootTraceName"),
+                "start_ns": t.get("startTimeUnixNano"),
+                "duration_ms": t.get("durationMs"),
+                "query": query,
+                "raw": t,
+            }
+            for t in data.get("traces") or []
+        ]
 
     def get(self, trace_id: str) -> Sequence[dict[str, Any]]:
         data = self.backend.get_json(f"/api/traces/{trace_id}", None, what=f"trace {trace_id}")

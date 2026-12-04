@@ -1,4 +1,5 @@
 """Outbound adapter isolation (plan.md §5.2 _resilience): breaker, bulkhead, retry budget."""
+
 from __future__ import annotations
 
 import threading

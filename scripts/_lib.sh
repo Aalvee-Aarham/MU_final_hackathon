@@ -15,12 +15,17 @@ py() { if python3 -c '' >/dev/null 2>&1; then python3 "$@"; else uv run --no-pro
 pid_set() { py -c 'import json,sys; p,k,v=sys.argv[1:]; d=json.load(open(p)); d.pop(k,None); d.update({k:int(v)} if v else {}); json.dump(d,open(p,"w"),indent=1)' "$PIDS" "$1" "${2:-}"; }
 pid_get() { py -c 'import json,sys; print(json.load(open(sys.argv[1])).get(sys.argv[2],""))' "$PIDS" "$1"; }
 alive() { [ -n "${1:-}" ] && kill -0 "$1" 2>/dev/null; }
+any_alive() { local p; for p in "$@"; do alive "$p" && return 0; done; return 1; }
+
+# tree <pid>: the pid and all its descendants, children first. A recorded PID can be a wrapper (`uv run` -> python
+# uvicorn): signalling only the wrapper orphans the real server, which keeps listening (2026-12-04 Linux kill-api drill).
+tree() { local c; for c in $(pgrep -P "$1" 2>/dev/null); do tree "$c"; done; echo "$1"; }
 
 # hardkill <pid>: kill the process tree. On Windows a bash PID wraps a native process tree (uv -> python), so the
-# native tree is killed with taskkill; elsewhere SIGKILL.
+# native tree is killed with taskkill; elsewhere SIGKILL to every process of the tree.
 hardkill() {
   if [ -r "/proc/$1/winpid" ] && command -v taskkill >/dev/null; then taskkill //F //T //PID "$(cat "/proc/$1/winpid")" >/dev/null 2>&1 || true
-  else kill -9 "$1" 2>/dev/null || true; fi
+  else kill -9 $(tree "$1") 2>/dev/null || true; fi
 }
 
 # start <name> <cmd...>: background the process from the repo root, log to runtime/logs/<name>.log.
@@ -35,8 +40,11 @@ start() {
 stop() {
   local name=$1 pid; pid=$(pid_get "$name")
   if alive "$pid"; then
-    if [ -r "/proc/$pid/winpid" ]; then hardkill "$pid"; else kill "$pid"; fi
-    for _ in $(seq 20); do alive "$pid" || break; sleep 0.25; done; alive "$pid" && hardkill "$pid"; echo "stopped $name"
+    if [ -r "/proc/$pid/winpid" ]; then hardkill "$pid"; echo "stopped $name"; pid_set "$name" ""; return; fi
+    local procs; procs=$(tree "$pid")  # captured before the wrapper exits and its children are re-parented
+    kill $procs 2>/dev/null || true
+    for _ in $(seq 20); do any_alive $procs || break; sleep 0.25; done
+    any_alive $procs && kill -9 $procs 2>/dev/null; echo "stopped $name"
   fi
   pid_set "$name" ""
 }

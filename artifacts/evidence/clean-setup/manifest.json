@@ -1,0 +1,45 @@
+{
+ "drill": "clean setup from a fresh clone (issue #6 task 4)",
+ "label": "measured",
+ "host": "Linux x86_64 (Ubuntu 26.04), no Docker, no root",
+ "commit": "339550d (branch issue-6-stream3-finish)",
+ "date_utc": "2026-12-04",
+ "steps": [
+  "git clone --branch issue-6-stream3-finish <repo> fresh && cd fresh",
+  "cp .env.example .env   # placeholders only: no LLM key, so attribution uses the labelled rules adapter",
+  "binaries into tools/bin per infra/BINARIES.md (checksum-verified archives; copied from the verified set)",
+  "(cd backend && uv sync) && npm --prefix frontend install",
+  "export PATH=$PWD/tools/bin:$PATH",
+  "PGPORT=55433 bash scripts/pg-local.sh start   # new cluster from zero: both databases migrated",
+  "cd backend && uv run ruff check . && DATABASE_URL=postgresql://ops:ops@127.0.0.1:55433/ops_test uv run pytest -q",
+  "cd frontend && npx tsc --noEmit && npm run build",
+  "LOAD_DATASET=I bash scripts/demo-up.sh",
+  "cd backend && uv run pytest tests/contract -q   # immediately after the load",
+  "bash scripts/demo-down.sh"
+ ],
+ "results": {
+  "uv_sync": "exit 0",
+  "npm_install": "exit 0",
+  "pg_local_from_zero": "exit 0; migrations 001-003 applied to chabagan and ops_test",
+  "ruff_check": "clean",
+  "pytest": "429 passed, 7 skipped (5 contract: stack not loaded; 2 chaos: CHAOS_STACK unset)",
+  "tsc": "exit 0",
+  "vite_build": "exit 0",
+  "demo_up": "exit 0 in 83 s; loader: 'loaded advanced/I (replay advanced-I-1796395605, 4 error traces searchable)'",
+  "contract_right_after_load": "6 passed",
+  "lb": "api-1 and api-2 both serve /readyz",
+  "ui": "200; /src/main.tsx 200; /datasets proxied to the LB 200",
+  "platform_status": "store ready, degraded []",
+  "demo_down": "no process left (APIs, worker, UI, telemetry, Traefik, PostgreSQL)"
+ },
+ "found_and_fixed": [
+  "pg-local.sh migrated only chabagan, so ops_test integration tests skipped (6b54207)",
+  "PostgreSQL socket dir not writable by a user cluster on Linux (9bb8f46)",
+  "stop/hardkill orphaned the uvicorn child on Linux, so demo-down left APIs running (e7c99e2)"
+ ],
+ "not_covered": [
+  "Windows Git Bash fresh clone: pending a teammate (no Windows host here)",
+  "UI rendering in a browser: Chrome is not installed on this host; checked via HTTP only",
+  "real LLM provider: .env placeholders in the clone; the main checkout's real-key path is covered by cli llm-smoke"
+ ]
+}

@@ -1,6 +1,7 @@
 """Outbound adapter isolation (plan.md §5.2, docs/02): timeout (set by each client), 3-state circuit breaker, semaphore
 bulkhead and a per-incident retry budget. No retries on permanent errors or on ambiguous non-idempotent effects;
 callers mark those by raising PermanentError (or by passing retryable=False)."""
+
 from __future__ import annotations
 
 import threading
@@ -24,8 +25,13 @@ class PermanentError(Exception):
 
 
 class CircuitBreaker:
-    def __init__(self, name: str, failure_threshold: int = 3, reset_after_s: float = 30.0,
-                 clock: Callable[[], float] = time.monotonic) -> None:
+    def __init__(
+        self,
+        name: str,
+        failure_threshold: int = 3,
+        reset_after_s: float = 30.0,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
         self.name, self.threshold, self.reset_after, self.clock = name, failure_threshold, reset_after_s, clock
         self.state = "closed"
         self.failures = 0
@@ -90,8 +96,7 @@ class Resilient:
         self.name, self.breaker, self.bulkhead, self.retry_budget = name, breaker, bulkhead, retry_budget
         self.calls = self.errors = 0
 
-    def call(self, fn: Callable[[], T], retryable: bool = True,
-             no_retry: tuple[type[BaseException], ...] = ()) -> T:
+    def call(self, fn: Callable[[], T], retryable: bool = True, no_retry: tuple[type[BaseException], ...] = ()) -> T:
         """`no_retry` lists errors that are failures but not worth repeating (e.g. a timeout on a slow model)."""
         while True:
             self.breaker.before_call()
@@ -106,18 +111,30 @@ class Resilient:
             except Exception as exc:
                 self.errors += 1
                 self.breaker.record_failure(f"{type(exc).__name__}: {str(exc)[:200]}")
-                if retryable and not isinstance(exc, no_retry) and self.breaker.state != "open" \
-                        and self.retry_budget.take():
+                if (
+                    retryable
+                    and not isinstance(exc, no_retry)
+                    and self.breaker.state != "open"
+                    and self.retry_budget.take()
+                ):
                     continue
                 raise
             self.breaker.record_success()
             return result
 
     def status(self) -> dict[str, Any]:
-        return {"name": self.name, "breaker": self.breaker.state, "failures": self.breaker.failures,
-                "last_error": self.breaker.last_error, "calls": self.calls, "errors": self.errors,
-                "bulkhead_max": self.bulkhead.max_concurrent, "bulkhead_rejected": self.bulkhead.rejected,
-                "retry_budget_remaining": self.retry_budget.remaining, "retry_budget_total": self.retry_budget.total}
+        return {
+            "name": self.name,
+            "breaker": self.breaker.state,
+            "failures": self.breaker.failures,
+            "last_error": self.breaker.last_error,
+            "calls": self.calls,
+            "errors": self.errors,
+            "bulkhead_max": self.bulkhead.max_concurrent,
+            "bulkhead_rejected": self.bulkhead.rejected,
+            "retry_budget_remaining": self.retry_budget.remaining,
+            "retry_budget_total": self.retry_budget.total,
+        }
 
 
 class QueryBudgetExceeded(Exception):
@@ -128,7 +145,9 @@ class QueryBudget:
     """Bounded amplification for live backends: at most `max_queries` per sliding `window_s`, counted per incident
     and shown with the evidence. Exhaustion is an explicit error, never a silent partial result."""
 
-    def __init__(self, max_queries: int = 40, window_s: float = 120.0, clock: Callable[[], float] | None = None) -> None:
+    def __init__(
+        self, max_queries: int = 40, window_s: float = 120.0, clock: Callable[[], float] | None = None
+    ) -> None:
         self.max_queries, self.window_s = max_queries, window_s
         self._clock = clock or time.monotonic
         self._calls: list[float] = []
@@ -138,13 +157,13 @@ class QueryBudget:
         now = self._clock()
         self._calls = [t for t in self._calls if now - t < self.window_s]
         if len(self._calls) >= self.max_queries:
-            raise QueryBudgetExceeded(f"query budget spent: {len(self._calls)}/{self.max_queries} in "
-                                      f"{self.window_s:.0f}s (next: {what})")
+            raise QueryBudgetExceeded(
+                f"query budget spent: {len(self._calls)}/{self.max_queries} in {self.window_s:.0f}s (next: {what})"
+            )
         self._calls.append(now)
         self.total += 1
 
     def status(self) -> dict[str, Any]:
         now = self._clock()
         used = len([t for t in self._calls if now - t < self.window_s])
-        return {"used_in_window": used, "max_queries": self.max_queries, "window_s": self.window_s,
-                "total": self.total}
+        return {"used_in_window": used, "max_queries": self.max_queries, "window_s": self.window_s, "total": self.total}

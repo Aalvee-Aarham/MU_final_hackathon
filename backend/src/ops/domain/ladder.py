@@ -10,6 +10,9 @@ from .facts import Candidate
 from .plan import Action, FieldChange, Plan, Skipped, Target
 from .policy import Policy
 
+# Quarantine takes one crashing replica out of its Service's endpoints (the pod keeps running for diagnosis).
+POD_SERVING = "endpoints.serving"
+
 
 def choose_rung(mechanism: str, policy: Policy, forced: str | None = None) -> tuple[str, tuple[Skipped, ...]]:
     mech = policy.mechanisms.get(mechanism) or policy.mechanisms["unknown"]
@@ -46,11 +49,17 @@ def build_action(incident_id: str, plan_version: int, rung_name: str, candidate:
         target, changes = Target(), ()
     elif rung_name in ("roll_back", "open_revert_pr"):
         target, changes = candidate.target, _cause_fields(candidate)
+    elif rung_name == "quarantine":
+        target = candidate.target
+        named_pod = target.kind == "Pod" and bool(target.name)
+        changes = (FieldChange(POD_SERVING, expected_current="true", desired="false"),) if named_pod else ()
     else:
         target, changes = candidate.target, ()
     reversible = rung.reversible
     if rung_name in ("roll_back", "open_revert_pr") and (not changes or any(c.desired is None for c in changes)):
         reversible = None  # no known previous value: reversibility is unknown, so automatic execution is blocked
+    if rung_name == "quarantine" and not changes:
+        reversible = None  # no named pod: never quarantine a whole service; automatic execution is blocked
     return Action(
         action_id=f"{incident_id}:p{plan_version}:{rung_name}",
         rung=rung_name,

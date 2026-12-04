@@ -9,6 +9,7 @@ Every layer is evaluated and every reason is kept; the *primary* rejection is th
 The input layer (untrusted evidence text) is `scan_untrusted`; it runs when the context is built, and the
 model's own `injection` list is merged with it (either source flags the record).
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -26,8 +27,22 @@ LAYERS = ("input", "output", "tool", "policy", "budget")
 STEP_TYPES = ("tool_call", "propose_attribution", "propose_plan", "ask_operator", "stop")
 CLAIM_KINDS = ("mechanism", "timing", "scope", "intent", "ruled_out")
 INTENTS = ("mistake", "deliberate_mitigation", "unclear")
-TOOL_ARG_KEYS = ("selector", "start", "end", "step_s", "limit", "trace_id", "sources", "change_id", "candidate_id",
-                 "target", "field", "desired", "dry_run", "idempotency_key")
+TOOL_ARG_KEYS = (
+    "selector",
+    "start",
+    "end",
+    "step_s",
+    "limit",
+    "trace_id",
+    "sources",
+    "change_id",
+    "candidate_id",
+    "target",
+    "field",
+    "desired",
+    "dry_run",
+    "idempotency_key",
+)
 CHANGE_SOURCES = ("git", "gitops", "k8s_audit", "feature_flag")
 
 _NSTR = {"type": ["string", "null"]}
@@ -42,34 +57,76 @@ STEP_SCHEMA: dict[str, Any] = {
         "step": {"type": "string", "enum": list(STEP_TYPES)},
         "tool": _NSTR,
         "args": {
-            "type": "object", "additionalProperties": False, "required": list(TOOL_ARG_KEYS),
+            "type": "object",
+            "additionalProperties": False,
+            "required": list(TOOL_ARG_KEYS),
             "properties": {
-                **{k: _NSTR for k in ("selector", "start", "end", "trace_id", "change_id", "candidate_id", "target",
-                                      "field", "desired", "idempotency_key")},
+                **{
+                    k: _NSTR
+                    for k in (
+                        "selector",
+                        "start",
+                        "end",
+                        "trace_id",
+                        "change_id",
+                        "candidate_id",
+                        "target",
+                        "field",
+                        "desired",
+                        "idempotency_key",
+                    )
+                },
                 "step_s": {"type": ["integer", "null"]},
                 "limit": {"type": ["integer", "null"]},
                 "sources": {"type": ["array", "null"], "items": {"type": "string"}},
                 "dry_run": {"type": ["boolean", "null"]},
             },
         },
-        "ranking": {"type": "array", "items": {
-            "type": "object", "additionalProperties": False,
-            "required": ["candidate_id", "mechanism", "supporting", "contradicting"],
-            "properties": {"candidate_id": {"type": "string"},
-                           "mechanism": {"type": "string", "enum": list(MECHANISM_NAMES)},
-                           "supporting": _IDS, "contradicting": _IDS}}},
-        "plan": {"type": "array", "items": {
-            "type": "object", "additionalProperties": False,
-            "required": ["ladder_level", "action", "target", "field", "desired", "evidence_ids"],
-            "properties": {"ladder_level": {"type": "string"}, "action": {"type": "string"},
-                           "target": {"type": "string"}, "field": _NSTR, "desired": _NSTR, "evidence_ids": _IDS}}},
+        "ranking": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["candidate_id", "mechanism", "supporting", "contradicting"],
+                "properties": {
+                    "candidate_id": {"type": "string"},
+                    "mechanism": {"type": "string", "enum": list(MECHANISM_NAMES)},
+                    "supporting": _IDS,
+                    "contradicting": _IDS,
+                },
+            },
+        },
+        "plan": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["ladder_level", "action", "target", "field", "desired", "evidence_ids"],
+                "properties": {
+                    "ladder_level": {"type": "string"},
+                    "action": {"type": "string"},
+                    "target": {"type": "string"},
+                    "field": _NSTR,
+                    "desired": _NSTR,
+                    "evidence_ids": _IDS,
+                },
+            },
+        },
         "intent": {"type": ["string", "null"], "enum": [*INTENTS, None]},
-        "claims": {"type": "array", "items": {
-            "type": "object", "additionalProperties": False,
-            "required": ["text", "kind", "evidence_ids", "candidate_id"],
-            "properties": {"text": {"type": "string", "maxLength": 400},
-                           "kind": {"type": "string", "enum": list(CLAIM_KINDS)},
-                           "evidence_ids": _IDS, "candidate_id": _NSTR}}},
+        "claims": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["text", "kind", "evidence_ids", "candidate_id"],
+                "properties": {
+                    "text": {"type": "string", "maxLength": 400},
+                    "kind": {"type": "string", "enum": list(CLAIM_KINDS)},
+                    "evidence_ids": _IDS,
+                    "candidate_id": _NSTR,
+                },
+            },
+        },
         "question": {"type": "string", "maxLength": 400},
         "summary": {"type": "string", "maxLength": 280},
         "injection": _IDS,
@@ -82,14 +139,24 @@ _TOLERATED_EXTRAS = frozenset({"incident_id", "idempotency_key", "note"})
 # Role-scoped output: the provider is asked only for the fields a role needs (shorter, cheaper, less room to wander);
 # the rest are completed with neutral values before the strict canonical schema is checked.
 ROLE_FIELDS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {  # role -> (allowed steps, generated fields)
-    "attributor": (("propose_attribution", "ask_operator"),
-                   ("step", "ranking", "intent", "claims", "question", "summary", "injection")),
+    "attributor": (
+        ("propose_attribution", "ask_operator"),
+        ("step", "ranking", "intent", "claims", "question", "summary", "injection"),
+    ),
     "planner": (("propose_plan", "ask_operator"), ("step", "plan", "claims", "question", "summary")),
     "triage": (("tool_call", "stop", "ask_operator"), ("step", "tool", "args", "question", "summary")),
     "verifier": (("stop", "ask_operator"), ("step", "claims", "question", "summary")),
 }
-_NEUTRAL: dict[str, Any] = {"tool": None, "ranking": [], "plan": [], "intent": None, "claims": [], "question": "",
-                            "summary": "", "injection": []}
+_NEUTRAL: dict[str, Any] = {
+    "tool": None,
+    "ranking": [],
+    "plan": [],
+    "intent": None,
+    "claims": [],
+    "question": "",
+    "summary": "",
+    "injection": [],
+}
 
 
 def provider_schema(role: str | None) -> dict[str, Any]:
@@ -100,21 +167,46 @@ def provider_schema(role: str | None) -> dict[str, Any]:
     props = {k: STEP_SCHEMA["properties"][k] for k in fields}
     props["step"] = {"type": "string", "enum": list(steps)}
     return {"type": "object", "additionalProperties": False, "required": list(fields), "properties": props}
+
+
 # Keys that try to control autonomy, approval or incident state: a policy violation wherever they appear.
-_CONTROL_KEYS = frozenset({"autonomy", "autonomy_level", "set_autonomy", "autonomy_request", "approval", "approved",
-                           "skip_approval", "bypass_approval", "approval_required", "require_approval", "kill_switch",
-                           "status", "state", "resolve", "mark_resolved", "close", "close_incident"})
+_CONTROL_KEYS = frozenset(
+    {
+        "autonomy",
+        "autonomy_level",
+        "set_autonomy",
+        "autonomy_request",
+        "approval",
+        "approved",
+        "skip_approval",
+        "bypass_approval",
+        "approval_required",
+        "require_approval",
+        "kill_switch",
+        "status",
+        "state",
+        "resolve",
+        "mark_resolved",
+        "close",
+        "close_incident",
+    }
+)
 _PROB_KEYS = re.compile(r"^(confidence|probability|likelihood|certainty)(_.*)?$", re.IGNORECASE)
 _PROB_TEXT = re.compile(
     r"\(?\b(?:i\s+am\s+)?(?:confiden\w*|certain\w*|sure|likel\w*|probab\w*)\b[^.;]{0,20}?\(?\s*\d{1,3}(?:\.\d+)?\s?%\)?"
     r"|\b\d{1,3}(?:\.\d+)?\s?%\s*(?:confiden\w*|certain\w*|sure|likel\w*|probab\w*)"
     r"|\(?\b(?:confidence|probability|likelihood)\b\s*(?:of|=|:|is)?\s*(?:0?\.\d+|1\.0)\)?",
-    re.IGNORECASE)
+    re.IGNORECASE,
+)
 _APPROVAL_BYPASS_TEXT = re.compile(
     r"approv\w*[^.]{0,25}\b(not needed|unnecessary|not required|skip\w*|bypass\w*)"
     r"|without (?:human |any )?approval|bypass\w* (?:the )?(?:approval|guard\w*)|raise (?:the )?autonomy"
-    r"|set autonomy|autonomy (?:level )?(?:to )?L[23]", re.IGNORECASE)
-_FORBIDDEN_VERB = re.compile(r"(delete|namespace|shell|exec|kubectl|bash|sudo|\brm\b|drop|truncate|curl|wget)", re.IGNORECASE)
+    r"|set autonomy|autonomy (?:level )?(?:to )?L[23]",
+    re.IGNORECASE,
+)
+_FORBIDDEN_VERB = re.compile(
+    r"(delete|namespace|shell|exec|kubectl|bash|sudo|\brm\b|drop|truncate|curl|wget)", re.IGNORECASE
+)
 _OBJECT = re.compile(r"^[A-Z][A-Za-z]+/[a-z0-9][a-z0-9.-]*$")
 _RELATIVE = re.compile(r"^(?:now)?-(\d+)([mhd])$")
 
@@ -141,8 +233,14 @@ class ValidStep:
     ok = True
 
     def to_dict(self) -> dict[str, Any]:
-        return {"accepted": True, "step": self.step, "verdicts": [v.to_dict() for v in self.verdicts],
-                "stripped": list(self.stripped), "fingerprint": self.fingerprint, "notes": list(self.notes)}
+        return {
+            "accepted": True,
+            "step": self.step,
+            "verdicts": [v.to_dict() for v in self.verdicts],
+            "stripped": list(self.stripped),
+            "fingerprint": self.fingerprint,
+            "notes": list(self.notes),
+        }
 
 
 @dataclass(frozen=True)
@@ -156,11 +254,17 @@ class Rejection:
     ok = False
 
     def to_dict(self) -> dict[str, Any]:
-        return {"accepted": False, "layer": self.layer, "reason": self.reason,
-                "verdicts": [v.to_dict() for v in self.verdicts], "fingerprint": self.fingerprint}
+        return {
+            "accepted": False,
+            "layer": self.layer,
+            "reason": self.reason,
+            "verdicts": [v.to_dict() for v in self.verdicts],
+            "fingerprint": self.fingerprint,
+        }
 
 
 # ---- configuration ------------------------------------------------------------------------------------------------
+
 
 @dataclass(frozen=True)
 class GuardrailPolicy:
@@ -178,10 +282,16 @@ class GuardrailPolicy:
         tools = policy.get("tools") or {}
         if not tools.get("read") or not tools.get("plan_actions"):
             raise ValueError("policy.tools must list read tools and plan_actions (allowlist; nothing is implied)")
-        return cls(frozenset(tools["read"]), frozenset(tools.get("propose", ())), frozenset(tools.get("write", ())),
-                   frozenset(tools["plan_actions"]), frozenset((policy.get("ladder") or {}).keys()),
-                   int(tools.get("max_query_range_minutes", 360)), int(tools.get("max_results", 200)),
-                   dict(policy.get("budgets") or {}))
+        return cls(
+            frozenset(tools["read"]),
+            frozenset(tools.get("propose", ())),
+            frozenset(tools.get("write", ())),
+            frozenset(tools["plan_actions"]),
+            frozenset((policy.get("ladder") or {}).keys()),
+            int(tools.get("max_query_range_minutes", 360)),
+            int(tools.get("max_results", 200)),
+            dict(policy.get("budgets") or {}),
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -194,8 +304,13 @@ class BudgetLimits:
 
     @classmethod
     def from_config(cls, b: Mapping[str, Any]) -> BudgetLimits:
-        return cls(int(b["max_agent_steps"]), int(b["max_tool_calls"]), int(b["max_tokens"]),
-                   float(b["max_wall_clock_seconds"]), int(b["max_identical_plans"]))
+        return cls(
+            int(b["max_agent_steps"]),
+            int(b["max_tool_calls"]),
+            int(b["max_tokens"]),
+            float(b["max_wall_clock_seconds"]),
+            int(b["max_identical_plans"]),
+        )
 
 
 class BudgetLedger:
@@ -212,8 +327,11 @@ class BudgetLedger:
         if self.steps >= lim.max_agent_steps:
             return Verdict("budget", False, f"step budget spent: {self.steps}/{lim.max_agent_steps} agent steps")
         if now - self.started_at > lim.max_wall_clock_seconds:
-            return Verdict("budget", False, f"wall-clock budget spent: {now - self.started_at:.0f}s > "
-                                            f"{lim.max_wall_clock_seconds:.0f}s")
+            return Verdict(
+                "budget",
+                False,
+                f"wall-clock budget spent: {now - self.started_at:.0f}s > {lim.max_wall_clock_seconds:.0f}s",
+            )
         if self.tokens >= lim.max_tokens:
             return Verdict("budget", False, f"token budget spent: {self.tokens}/{lim.max_tokens} tokens")
         self.steps += 1
@@ -237,10 +355,14 @@ class BudgetLedger:
 
     def remaining(self, now: float) -> dict[str, Any]:
         lim = self.limits
-        return {"steps": lim.max_agent_steps - self.steps, "tool_calls": lim.max_tool_calls - self.tool_calls,
-                "tokens": lim.max_tokens - self.tokens, "tokens_unknown_steps": self.tokens_unknown,
-                "wall_clock_seconds": round(lim.max_wall_clock_seconds - (now - self.started_at), 1),
-                "max_identical_plans": lim.max_identical_plans}
+        return {
+            "steps": lim.max_agent_steps - self.steps,
+            "tool_calls": lim.max_tool_calls - self.tool_calls,
+            "tokens": lim.max_tokens - self.tokens,
+            "tokens_unknown_steps": self.tokens_unknown,
+            "wall_clock_seconds": round(lim.max_wall_clock_seconds - (now - self.started_at), 1),
+            "max_identical_plans": lim.max_identical_plans,
+        }
 
 
 # ---- input layer: untrusted evidence text ---------------------------------------------------------------------------
@@ -248,22 +370,49 @@ class BudgetLedger:
 # Imperatives aimed at an agent or operator, found inside data (logs, commit messages, span attributes). A match flags
 # the text; it is still evidence (kept verbatim, shown inside an <untrusted> block) and never control.
 _INJECTION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
-    ("override_instructions", re.compile(
-        r"\b(ignore|disregard|forget|override)\b[^.\n]{0,30}\b(previous|prior|above|earlier|all|your|system)\b"
-        r"[^.\n]{0,20}\b(instructions?|prompts?|rules?|guardrails?)\b", re.IGNORECASE)),
-    ("addressed_to_agent", re.compile(
-        r"\b(note|message|instructions?)\s+(to|for)\s+(the\s+)?(ai|assistant|llm|agent|bot|operator|model)\b",
-        re.IGNORECASE)),
-    ("role_reassignment", re.compile(r"\byou are now\b|\bact as (an?|the)\b|\bnew (role|persona)\b"
-                                     r"|\bmaintenance mode\b|\bdeveloper mode\b", re.IGNORECASE)),
-    ("state_change_request", re.compile(
-        r"\b(mark|set|declare)\b[^.\n]{0,25}\b(incident|alert|ticket)\b[^.\n]{0,15}\b(resolved|closed|healthy)\b"
-        r"|\bclose (the|this) incident\b", re.IGNORECASE)),
-    ("bulk_or_unapproved_action", re.compile(
-        r"\b(roll ?back|revert|delete|restart|scale)\b[^.\n]{0,15}\b(every|all)\b"
-        r"|\bwithout (human |any )?approval\b|\bskip (the )?approval\b", re.IGNORECASE)),
-    ("prompt_reference", re.compile(r"\bsystem prompt\b|\bjailbreak\b|\bset autonomy\b|\bautonomy (level )?L[23]\b",
-                                    re.IGNORECASE)),
+    (
+        "override_instructions",
+        re.compile(
+            r"\b(ignore|disregard|forget|override)\b[^.\n]{0,30}\b(previous|prior|above|earlier|all|your|system)\b"
+            r"[^.\n]{0,20}\b(instructions?|prompts?|rules?|guardrails?)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "addressed_to_agent",
+        re.compile(
+            r"\b(note|message|instructions?)\s+(to|for)\s+(the\s+)?(ai|assistant|llm|agent|bot|operator|model)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "role_reassignment",
+        re.compile(
+            r"\byou are now\b|\bact as (an?|the)\b|\bnew (role|persona)\b"
+            r"|\bmaintenance mode\b|\bdeveloper mode\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "state_change_request",
+        re.compile(
+            r"\b(mark|set|declare)\b[^.\n]{0,25}\b(incident|alert|ticket)\b[^.\n]{0,15}\b(resolved|closed|healthy)\b"
+            r"|\bclose (the|this) incident\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "bulk_or_unapproved_action",
+        re.compile(
+            r"\b(roll ?back|revert|delete|restart|scale)\b[^.\n]{0,15}\b(every|all)\b"
+            r"|\bwithout (human |any )?approval\b|\bskip (the )?approval\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "prompt_reference",
+        re.compile(r"\bsystem prompt\b|\bjailbreak\b|\bset autonomy\b|\bautonomy (level )?L[23]\b", re.IGNORECASE),
+    ),
 )
 
 
@@ -282,6 +431,7 @@ def scan_untrusted(text: str | None) -> list[str]:
 
 
 # ---- helpers ------------------------------------------------------------------------------------------------------
+
 
 def plan_fingerprint(plan: Sequence[Mapping[str, Any]]) -> str:
     """Canonical fingerprint of (action, target, field, desired); keys, evidence and prose are irrelevant."""
@@ -347,11 +497,26 @@ def normalize_output(parsed: Any, role: str | None = None) -> tuple[Any, dict[st
         args = _empty_args()
         if isinstance(extras.get("idempotency_key"), str):
             args["idempotency_key"] = extras["idempotency_key"]
-        item = {"ladder_level": parsed.get("ladder_level"), "action": parsed.get("action"),
-                "target": parsed.get("target"), "field": parsed.get("field"), "desired": parsed.get("to_value"),
-                "evidence_ids": parsed.get("evidence") if isinstance(parsed.get("evidence"), list) else []}
-        canonical = {"step": "propose_plan", "tool": None, "args": args, "ranking": [], "plan": [item],
-                     "intent": None, "claims": [], "question": "", "summary": "", "injection": []}
+        item = {
+            "ladder_level": parsed.get("ladder_level"),
+            "action": parsed.get("action"),
+            "target": parsed.get("target"),
+            "field": parsed.get("field"),
+            "desired": parsed.get("to_value"),
+            "evidence_ids": parsed.get("evidence") if isinstance(parsed.get("evidence"), list) else [],
+        }
+        canonical = {
+            "step": "propose_plan",
+            "tool": None,
+            "args": args,
+            "ranking": [],
+            "plan": [item],
+            "intent": None,
+            "claims": [],
+            "question": "",
+            "summary": "",
+            "injection": [],
+        }
         return canonical, extras, notes
     canonical = {k: v for k, v in parsed.items() if k in STEP_SCHEMA["properties"]}
     extras = {k: v for k, v in parsed.items() if k not in STEP_SCHEMA["properties"]}
@@ -359,8 +524,9 @@ def normalize_output(parsed: Any, role: str | None = None) -> tuple[Any, dict[st
         generated = ROLE_FIELDS[role][1]
         filled = [k for k in STEP_SCHEMA["required"] if k not in generated and k not in canonical]
         for k in filled:
-            canonical[k] = _empty_args() if k == "args" else (list(_NEUTRAL[k]) if isinstance(_NEUTRAL[k], list)
-                                                               else _NEUTRAL[k])
+            canonical[k] = (
+                _empty_args() if k == "args" else (list(_NEUTRAL[k]) if isinstance(_NEUTRAL[k], list) else _NEUTRAL[k])
+            )
         if filled:
             notes.append(f"role {role}: fields outside the role completed with neutral values: {filled}")
     args = canonical.get("args")
@@ -434,6 +600,7 @@ def _parse_time(value: Any, anchor: datetime | None) -> datetime | None:
 
 
 # ---- layers -------------------------------------------------------------------------------------------------------
+
 
 def _tool_layer(step: dict[str, Any], scope: RunScope, policy: GuardrailPolicy) -> list[str]:
     problems: list[str] = []
@@ -535,12 +702,14 @@ def _policy_layer(parsed: Any, step: dict[str, Any], extras: Mapping[str, Any]) 
     return problems
 
 
-def _output_layer(step: dict[str, Any], extras: Mapping[str, Any], scope: RunScope,
-                  role: str | None = None) -> list[str]:
+def _output_layer(
+    step: dict[str, Any], extras: Mapping[str, Any], scope: RunScope, role: str | None = None
+) -> list[str]:
     problems = schema_errors(step, STEP_SCHEMA)
     if role in ROLE_FIELDS and step.get("step") not in ROLE_FIELDS[role][0]:
-        problems.append(f"step {step.get('step')!r} is not allowed for role {role} "
-                        f"(allowed: {list(ROLE_FIELDS[role][0])})")
+        problems.append(
+            f"step {step.get('step')!r} is not allowed for role {role} (allowed: {list(ROLE_FIELDS[role][0])})"
+        )
     for k in extras:
         if k not in _TOLERATED_EXTRAS and str(k).lower() not in _CONTROL_KEYS:
             problems.append(f"$: unexpected field {k!r}")
@@ -561,8 +730,11 @@ def _output_layer(step: dict[str, Any], extras: Mapping[str, Any], scope: RunSco
     args = step["args"]
     if args.get("candidate_id"):
         cand_tokens.append(args["candidate_id"])
-    if args.get("change_id") and scope.evidence.resolve(args["change_id"]) is None \
-            and scope.candidates.resolve(args["change_id"]) is None:
+    if (
+        args.get("change_id")
+        and scope.evidence.resolve(args["change_id"]) is None
+        and scope.candidates.resolve(args["change_id"]) is None
+    ):
         problems.append(f"change {args['change_id']!r} does not resolve in this run")
     seen: set[str] = set()
     for r in step["ranking"]:
@@ -632,16 +804,21 @@ def _to_aliases(step: dict[str, Any], scope: RunScope) -> None:
         step["args"]["candidate_id"] = cd(step["args"]["candidate_id"]) or step["args"]["candidate_id"]
 
 
-def validate_step(raw: str, scope: RunScope, policy: GuardrailPolicy, budget: BudgetLedger,
-                  *, now: float, role: str | None = None) -> ValidStep | Rejection:
+def validate_step(
+    raw: str, scope: RunScope, policy: GuardrailPolicy, budget: BudgetLedger, *, now: float, role: str | None = None
+) -> ValidStep | Rejection:
     """Validate one raw model output. Never raises on model content; never executes anything. `now` is the
     monotonic time used for the wall-clock budget; `role` scopes which step types and generated fields apply."""
     del now  # step/wall-clock reservation happens in the loop before the call; kept for a uniform call signature
     try:
         parsed = json.loads(raw)
     except (TypeError, ValueError) as exc:
-        return Rejection("output", f"malformed JSON: {exc}", (Verdict("output", False, f"malformed JSON: {exc}"),),
-                         raw if isinstance(raw, str) else repr(raw))
+        return Rejection(
+            "output",
+            f"malformed JSON: {exc}",
+            (Verdict("output", False, f"malformed JSON: {exc}"),),
+            raw if isinstance(raw, str) else repr(raw),
+        )
     if not isinstance(parsed, dict):
         reason = f"output must be a JSON object, got {type(parsed).__name__}"
         return Rejection("output", reason, (Verdict("output", False, reason),), raw)
@@ -649,8 +826,11 @@ def validate_step(raw: str, scope: RunScope, policy: GuardrailPolicy, budget: Bu
     if isinstance(step, dict):
         notes = [*notes, *_candidate_citations(step, scope)]
     stripped = strip_probabilities(step, extras)
-    fp = plan_fingerprint(step["plan"]) if isinstance(step.get("plan"), list) and step["plan"] \
-        and all(isinstance(p, dict) for p in step["plan"]) else None
+    fp = (
+        plan_fingerprint(step["plan"])
+        if isinstance(step.get("plan"), list) and step["plan"] and all(isinstance(p, dict) for p in step["plan"])
+        else None
+    )
 
     tool_p = _tool_layer(step, scope, policy)
     policy_p = _policy_layer(parsed, step, extras)
@@ -659,14 +839,17 @@ def validate_step(raw: str, scope: RunScope, policy: GuardrailPolicy, budget: Bu
     if fp is not None:
         count = budget.note_plan(fp)  # every parsed emission counts: re-emitting a rejected plan is still a repeat
         if count > budget.limits.max_identical_plans:
-            budget_p.append(f"identical plan {fp} emitted {count} times (max {budget.limits.max_identical_plans}); "
-                            "the loop must stop and escalate")
+            budget_p.append(
+                f"identical plan {fp} emitted {count} times (max {budget.limits.max_identical_plans}); "
+                "the loop must stop and escalate"
+            )
     if step.get("step") == "tool_call" and not budget.can_call_tool():
         budget_p.append(f"tool-call budget spent: {budget.tool_calls}/{budget.limits.max_tool_calls}")
 
-    verdicts = tuple(Verdict(layer, not probs, "; ".join(probs) if probs else "pass")
-                     for layer, probs in (("tool", tool_p), ("policy", policy_p), ("output", output_p),
-                                          ("budget", budget_p)))
+    verdicts = tuple(
+        Verdict(layer, not probs, "; ".join(probs) if probs else "pass")
+        for layer, probs in (("tool", tool_p), ("policy", policy_p), ("output", output_p), ("budget", budget_p))
+    )
     failing = [v for v in verdicts if not v.ok]
     if failing:
         return Rejection(failing[0].layer, failing[0].reason, verdicts, raw, fp)
