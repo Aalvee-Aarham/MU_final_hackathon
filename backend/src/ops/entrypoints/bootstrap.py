@@ -8,14 +8,23 @@ from __future__ import annotations
 import hashlib
 import os
 from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
-from ops.adapters import policy_config
+from ops.adapters import config_yaml, policy_config
 from ops.adapters.clock import WallClock
 from ops.adapters.fixture import compact
+from ops.adapters.paths import REPO_ROOT
+from ops.adapters.remediation.plant import SimulatedPlant
+from ops.application.alerts import AlertService
 from ops.application.bus import EventBus
 from ops.application.commands import CommandService
+from ops.application.execution import Executor, WorkerConfig
+from ops.application.platform import PlatformStatus
 from ops.application.queries import Queries
 from ops.application.runs import LoadedDataset, RunService
+from ops.application.saga import Saga
+from ops.application.stages import StageRunner
 from ops.domain.errors import DomainError
 from ops.domain.policy import Policy
 from ops.domain.ports import Clock, TransactionalStore
@@ -29,6 +38,10 @@ class Services:
     runs: RunService
     bus: EventBus
     policy: Policy
+    clock: Clock
+    plant: SimulatedPlant
+    alerts: AlertService
+    platform: PlatformStatus
 
 
 def load_fixture_dataset(name: str) -> LoadedDataset:
@@ -42,10 +55,17 @@ def load_fixture_dataset(name: str) -> LoadedDataset:
     return LoadedDataset(reading, hashlib.sha256(path.read_bytes()).hexdigest(), ds.window_start.isoformat(), rows)
 
 
-def build(store: TransactionalStore, clock: Clock | None = None, policy: Policy | None = None) -> Services:
+def build(
+    store: TransactionalStore,
+    clock: Clock | None = None,
+    policy: Policy | None = None,
+    telemetry: Any = None,
+    evaluator: str = "api",
+) -> Services:
     clock = clock or WallClock()
     policy = policy or policy_config.load()
     bus = EventBus()
+    plant = SimulatedPlant(store)
     return Services(
         store,
         CommandService(store, clock, policy, publish=bus.publish),
@@ -53,7 +73,37 @@ def build(store: TransactionalStore, clock: Clock | None = None, policy: Policy 
         RunService(store, clock, load_fixture_dataset),
         bus,
         policy,
+        clock,
+        plant,
+        AlertService(store, clock, evaluator),
+        PlatformStatus(store, clock, plant, telemetry),
     )
+
+
+def objective_for(service: str | None) -> float:
+    """SLO objective from config/slo.yaml for verification and burn alerts."""
+    services = config_yaml.load("slo").get("services") or {}
+    row = services.get(service or "") or next(iter(services.values()), {})
+    return float(row.get("objective", 0.999))
+
+
+def runtime_dir() -> Path:
+    return Path(os.environ.get("CHABAGAN_RUNTIME", REPO_ROOT / "runtime"))
+
+
+def build_worker(
+    services: Services, owner: str, telemetry: Any = None, git_root: Path | None = None, **config: Any
+) -> Executor:
+    """The worker's executor: plant (out_of_band channel), Git saga (git channel), alerts, stage runner shell."""
+    from ops.adapters.remediation.gitpr import GitRepo
+
+    cfg = WorkerConfig(owner=owner, objective=objective_for, **config)
+    alerts = AlertService(services.store, services.clock, owner)
+    executor = Executor(services.store, services.commands, services.clock, services.plant, alerts,
+                        telemetry=telemetry, config=cfg, stages=StageRunner(services.store, services.clock))
+    executor.saga = Saga(executor, GitRepo(git_root or runtime_dir() / "gitops"),
+                         review_timeout_minutes=services.policy.approval_timeout_minutes)
+    return executor
 
 
 _services: Services | None = None

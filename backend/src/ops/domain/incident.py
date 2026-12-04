@@ -23,6 +23,7 @@ HUMAN_DECISION_TYPES = frozenset(
         "incident_resolved",
         "incident_reopened",
         "incident_resumed",
+        "pr_reviewed",
     }
 )
 
@@ -55,6 +56,7 @@ def empty(incident_id: str) -> dict[str, Any]:
         "verification": None,
         "verifications": [],
         "replans": 0,
+        "sagas": {},
         "closure": None,
         "closures": [],
         "escalation": None,
@@ -167,6 +169,17 @@ def apply(state: dict[str, Any], event: Mapping[str, Any]) -> dict[str, Any]:
         ex = s["executions"].get(p["action_id"])
         if ex is not None:
             ex.update(status=p["outcome"], receipt=p.get("receipt"), executed_at=at)
+    elif t in ("saga_step", "saga_compensated"):
+        saga = s["sagas"].setdefault(p["action_id"], {"steps": [], "status": "running", "pr": None})
+        saga["steps"].append({"step": p["step"], "status": p.get("status"), "receipt": p.get("receipt"),
+                              "by": actor, "at": at, "compensation": t == "saga_compensated"})
+        if p.get("pr"):
+            saga["pr"] = {**(saga["pr"] or {}), **p["pr"]}
+        if p.get("saga_status"):
+            saga["status"] = p["saga_status"]
+    elif t == "pr_reviewed":
+        saga = s["sagas"].setdefault(p["action_id"], {"steps": [], "status": "running", "pr": None})
+        saga["review"] = {"decision": p["decision"], "diff_digest": p["diff_digest"], "by": actor, "at": at}
     elif t == "recovery_verified":
         s["verification"] = p["verification"]
         s["verifications"].append(p["verification"])

@@ -23,7 +23,8 @@ from ops.entrypoints import bootstrap
 URL = os.environ.get("DATABASE_URL")
 pytestmark = pytest.mark.skipif(not URL, reason="DATABASE_URL not set: PostgreSQL integration coverage is BLOCKED")
 POLICY = policy_config.load()
-TABLES = "events, outbox, idempotency, runs, request_rows, incident_view, corrections, control, action_quota"
+TABLES = ("events, outbox, idempotency, runs, request_rows, incident_view, corrections, control, action_quota, "
+          "alerts, notifications, heartbeats")
 
 
 @pytest.fixture
@@ -127,3 +128,51 @@ def test_corrected_a_slice_and_rebuild(svc, store, fixtures_present):
 def test_run_rows_are_stored(svc, fixtures_present):
     out = svc.runs.start({"source": "fixture", "dataset": "corrected/A"}, Actor("sre.rahim", "sre"))
     assert svc.queries.run(out["run_id"])["request_rows"] == out["request_rows"]
+
+
+def test_fifty_concurrent_appends_get_versions_one_to_fifty(store):
+    """Fifty writers race on one stream; each retries on ConcurrencyConflict from the version it just read."""
+    barrier = threading.Barrier(50)
+
+    def writer(n):
+        barrier.wait()
+        while True:
+            try:
+                with store.transaction() as tx:
+                    tx.append("s:race", tx.version("s:race"), [ev(100 + n)])
+                return
+            except ConcurrencyConflict:
+                continue
+
+    threads = [threading.Thread(target=writer, args=(n,)) for n in range(50)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert [e["version"] for e in store.events("s:race")] == list(range(1, 51))  # no gaps, no duplicates
+
+
+def test_outbox_claim_is_exclusive_and_expired_leases_are_reclaimed(store):
+    now = datetime(2026, 12, 4, 4, 0, tzinfo=UTC)
+    with store.transaction() as tx:
+        tx.append("s:3", 0, [ev(5)], [{"event_id": ev(5)["event_id"], "kind": "k", "payload": {}}])
+    with store.transaction() as tx:
+        first = tx.claim_outbox("w1", now, 30)
+    with store.transaction() as tx:
+        assert tx.claim_outbox("w2", now, 30) is None  # leased to w1
+    later = datetime(2026, 12, 4, 4, 1, tzinfo=UTC)
+    with store.transaction() as tx:
+        again = tx.claim_outbox("w2", later, 30)
+    assert again["id"] == first["id"] and again["attempts"] == 2
+    with store.transaction() as tx:
+        assert tx.finish_outbox(first["id"], "w1", "done", {"ok": True}) is False  # w1 lost its lease
+        assert tx.finish_outbox(first["id"], "w2", "done", {"ok": True}) is True
+
+
+def test_one_firing_alert_per_name_and_idempotent_notify(store):
+    now = datetime(2026, 12, 4, 4, 0, tzinfo=UTC)
+    with store.transaction() as tx:
+        assert tx.fire_alert("worker_stall", now, {}) is not None
+        assert tx.fire_alert("worker_stall", now, {}) is None
+        assert tx.notify("k", "inbox", {"a": 1}, now) is True
+        assert tx.notify("k", "inbox", {"a": 2}, now) is False

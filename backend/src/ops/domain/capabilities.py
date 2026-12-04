@@ -23,6 +23,8 @@ CAPABILITIES: Mapping[str, frozenset[str]] = {
     "execute": frozenset({"sre", "platform", "agent"}),  # agent: L3 allowlist only (checked by the command)
     "record_execution": frozenset({"system"}),
     "record_verification": frozenset({"system"}),
+    "record_saga_step": frozenset({"system"}),
+    "review_pr": frozenset({"platform"}),  # the exact diff digest of a mesh desired-state change (D15)
     "return_to_planning": frozenset({"sre", "platform"}),
     "escalate": frozenset({"sre", "platform", "system"}),
     "resume": frozenset({"sre", "platform"}),

@@ -188,6 +188,99 @@ class PgTransaction:
             for r in rows:
                 copy.write_row(r)
 
+    # ---- worker side (stream 3B) ----------------------------------------------------------------------------------
+
+    def claim_outbox(self, owner: str, now: datetime, lease_seconds: int) -> dict[str, Any] | None:
+        row = self.conn.execute(
+            "UPDATE outbox SET status = 'leased', lease_owner = %s, lease_until = %s + make_interval(secs => %s), "
+            "attempts = attempts + 1 WHERE id = (SELECT id FROM outbox WHERE (status = 'pending' AND available_at "
+            "<= %s) OR (status = 'leased' AND lease_until < %s) ORDER BY id FOR UPDATE SKIP LOCKED LIMIT 1) "
+            "RETURNING id, event_id::text AS event_id, kind, payload, attempts, lease_owner, lease_until",
+            (owner, now, lease_seconds, now, now),
+        ).fetchone()
+        return dict(row) if row else None
+
+    def renew_lease(self, row_id: int, owner: str, until: datetime) -> bool:
+        row = self.conn.execute(
+            "UPDATE outbox SET lease_until = %s WHERE id = %s AND status = 'leased' AND lease_owner = %s RETURNING id",
+            (until, row_id, owner),
+        ).fetchone()
+        return row is not None
+
+    def finish_outbox(
+        self,
+        row_id: int,
+        owner: str,
+        status: str,
+        receipt: Mapping[str, Any] | None,
+        available_at: datetime | None = None,
+    ) -> bool:
+        if status not in ("done", "pending", "dead"):
+            raise ValueError(f"unknown outbox status {status!r}")
+        row = self.conn.execute(
+            "UPDATE outbox SET status = %s, receipt = %s, lease_owner = NULL, lease_until = NULL, "
+            "available_at = coalesce(%s, available_at) WHERE id = %s AND status = 'leased' AND lease_owner = %s "
+            "RETURNING id",
+            (status, Jsonb(receipt) if receipt is not None else None, available_at, row_id, owner),
+        ).fetchone()
+        return row is not None
+
+    def outbox_stats(self, now: datetime) -> dict[str, Any]:
+        row = self.conn.execute(
+            "SELECT count(*) FILTER (WHERE status = 'pending') AS pending, "
+            "count(*) FILTER (WHERE status = 'leased') AS leased, count(*) FILTER (WHERE status = 'dead') AS dead, "
+            "extract(epoch FROM %s - min(available_at) FILTER (WHERE status = 'pending' AND available_at <= %s)) "
+            "AS oldest_pending_age_s FROM outbox",
+            (now, now),
+        ).fetchone()
+        age = row["oldest_pending_age_s"]
+        return {**dict(row), "oldest_pending_age_s": float(age) if age is not None else None}
+
+    def beat(self, component: str, instance: str, at: datetime) -> None:
+        self.conn.execute(
+            "INSERT INTO heartbeats (component, instance, beat_at) VALUES (%s, %s, %s) ON CONFLICT (component) "
+            "DO UPDATE SET instance = EXCLUDED.instance, beat_at = EXCLUDED.beat_at",
+            (component, instance, at),
+        )
+
+    def heartbeats(self) -> list[dict[str, Any]]:
+        rows = self.conn.execute("SELECT component, instance, beat_at FROM heartbeats ORDER BY component").fetchall()
+        return [{**r, "beat_at": r["beat_at"].isoformat() if r["beat_at"] else None} for r in rows]
+
+    def fire_alert(self, name: str, at: datetime, evidence: Mapping[str, Any]) -> int | None:
+        row = self.conn.execute(
+            "INSERT INTO alerts (name, state, fired_at, evidence) VALUES (%s, 'firing', %s, %s) "
+            "ON CONFLICT (name) WHERE state = 'firing' DO NOTHING RETURNING id",
+            (name, at, Jsonb(evidence)),
+        ).fetchone()
+        return row["id"] if row else None
+
+    def clear_alert(self, name: str, at: datetime, evidence: Mapping[str, Any]) -> int | None:
+        row = self.conn.execute(
+            "UPDATE alerts SET state = 'cleared', cleared_at = %s, evidence = evidence || %s "
+            "WHERE name = %s AND state = 'firing' RETURNING id",
+            (at, Jsonb({"cleared": evidence}), name),
+        ).fetchone()
+        return row["id"] if row else None
+
+    def alerts(self, limit: int) -> list[dict[str, Any]]:
+        rows = self.conn.execute(
+            "SELECT id, name, state, fired_at, cleared_at, evidence FROM alerts ORDER BY id DESC LIMIT %s", (limit,)
+        ).fetchall()
+        return [
+            {**r, "fired_at": r["fired_at"].isoformat() if r["fired_at"] else None,
+             "cleared_at": r["cleared_at"].isoformat() if r["cleared_at"] else None}
+            for r in rows
+        ]
+
+    def notify(self, key: str, channel: str, payload: Mapping[str, Any], at: datetime) -> bool:
+        row = self.conn.execute(
+            "INSERT INTO notifications (key, channel, payload, created_at) VALUES (%s, %s, %s, %s) "
+            "ON CONFLICT (key) DO NOTHING RETURNING key",
+            (key, channel, Jsonb(payload), at),
+        ).fetchone()
+        return row is not None
+
 
 class PostgresStore:
     def __init__(self, url: str, connect_timeout: int = 2) -> None:
@@ -264,6 +357,19 @@ class PostgresStore:
         row = rows[0]
         row["started_at"] = row["started_at"].isoformat() if row["started_at"] else None
         return row
+
+    def run_stats(self, run_id: str) -> dict[str, Any] | None:
+        rows = self._query(
+            "SELECT count(*) AS total, count(*) FILTER (WHERE outcome <> 'success') AS errors, "
+            "max(attempt) AS max_attempt, extract(epoch FROM max(ts) - min(ts)) + 1 AS seconds "
+            "FROM request_rows WHERE run_id = %s",
+            (run_id,),
+        )
+        row = rows[0] if rows else None
+        if not row or not row["total"]:
+            return None
+        return {"total": row["total"], "errors": row["errors"], "max_attempt": row["max_attempt"],
+                "seconds": float(row["seconds"])}
 
     def ready(self) -> dict[str, Any]:
         try:

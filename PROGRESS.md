@@ -5,7 +5,7 @@ All statuses are NOT STARTED. This pack contains plans only. Integrator updates 
 - **Official reference commit:** `c8f9c46805394ed1278f87fee2586e53a6a3b2ad` (tree `7d54015…`). Organizer `check_fixtures.py` and `check_cases.py` printed OK on 2026-12-04 (Python 3.14.6). This validates their fixtures, not our app.
 - **Rulebook confirmed (AI-assisted development allowed?):** TBD.
 - **Start / checkpoint / freeze / form deadline (BST + UTC):** TBD. The form closes 24 h after the official start.
-- **Host path (A Docker / B native):** TBD.
+- **Host path (A Docker / B native):** B native on the Linux build host (Stream 3B, `scripts/*.sh` twins of the §14.5 `.ps1`; see `infra/BINARIES.md`). Team-wide choice still TBD.
 - **Environment (dev laptop):** i5-1145G7, 15.8 GB, Iris Xe, Win 11 Pro, Python 3.14.6 via uv/py, Node 26.3, PostgreSQL 17.7 (stopped); no WSL, no Docker, no Ollama.
 - **LLM provider/model:** TBD.
 - **Plan of record:** `plan.md`; stream plans in `docs/plans/`. Audit: `docs/AUDIT.md`.
@@ -17,18 +17,18 @@ All statuses are NOT STARTED. This pack contains plans only. Integrator updates 
 | R3 | A | NOT STARTED | — | — | — |
 | R4 | C | IMPLEMENTED (not tested against PostgreSQL) | branch `stream-3-durable-ops` | backend/tests/unit/test_commands.py, test_guards.py, tests/api/test_incidents_api.py, tests/replay/test_rebuild.py | Live executor/worker is Stream 3B |
 | R5 | C | IMPLEMENTED (not tested against PostgreSQL) | branch `stream-3-durable-ops` | tests/unit/test_commands.py, tests/replay/test_rebuild.py; tests/integration/test_postgres_store.py SKIPPED | No PostgreSQL in dev env; worker/LB/failover are Stream 3B |
-| R6 | C/D | NOT STARTED | — | — | — |
+| R6 | C/D | IMPLEMENTED (backend; UI is D) | branch `stream-3-durable-ops` | backend/tests/integration/test_worker.py (verify → human close) | Closure UI is Stream 1 |
 | R7 | B | NOT STARTED | — | — | — |
 | R8 | A | NOT STARTED | — | — | — |
 | R9 | B | NOT STARTED | — | — | — |
 | R10 | B | NOT STARTED | — | — | — |
-| R11 | C | NOT STARTED | — | — | — |
-| R12 | C/A | NOT STARTED | — | — | — |
-| R13 | C/B | NOT STARTED | — | — | — |
+| R11 | C | IMPLEMENTED (local git repo; CI and controller sync simulated) | branch `stream-3-durable-ops` | backend/tests/integration/test_saga.py, tests/api/test_platform_api.py | No hosted git forge; simulated controller (ADR 004) |
+| R12 | C/A | IMPLEMENTED (simulated plant, D16 labelled) | branch `stream-3-durable-ops` | backend/tests/unit/test_verification.py, tests/integration/test_worker.py, test_plant.py | Live telemetry windows need the stack |
+| R13 | C/B | IMPLEMENTED (spans in memory; export not exercised) | branch `stream-3-durable-ops` | backend/tests/integration/test_alerts.py, tests/api/test_platform_api.py | Collector not installed: tests/chaos/test_stack.py::test_collector_outage BLOCKED |
 | R14 | B | NOT STARTED | — | — | — |
 | R15 | B | NOT STARTED | — | — | — |
 | R16 | B/C | NOT STARTED | — | — | — |
-| R17 | C | NOT STARTED | — | — | — |
+| R17 | C | IMPLEMENTED (in-process drills pass; LB drill BLOCKED) | branch `stream-3-durable-ops` | backend/tests/chaos/test_drills.py, artifacts/evidence/chaos-*/manifest.json | No PostgreSQL/Traefik on host: test_kill_api2 BLOCKED |
 
 | Scenario | Status | Evidence / limitation |
 |---|---|---|
@@ -101,3 +101,44 @@ Add timestamp, owner, task, branch/commit, test command and status, evidence fil
   - No worker consumes the outbox yet (Stream 3B).
   - Unowned files `slo.py`, `lifecycle.py`, `compact.py`, `config_yaml.py` and `paths.py` have formatter-only changes in the working tree. They are not committed.
 - **Next dependency:** Stream 3B (worker/outbox relay, executor with dry-run and a receipt, LB failover, chaos tests) on these ports.
+
+### 2026-12-04 UTC — Stream 3B: execution, recovery and platform (owner C, branch `stream-3-durable-ops`)
+- **Task:** `docs/Arko/stream-3B-execution-recovery-platform.md`, the second half of issue #3. It covers:
+  - the outbox worker with lease, inspect-before-apply and guard recheck;
+  - the simulated plant (D16);
+  - R12 verification and replan routing;
+  - the R11 Git PR saga;
+  - R13 alerts and telemetry;
+  - `/platform/status`;
+  - chaos drills, the native-stack scripts, ADR 004 and the C4 docs.
+- **Contract changes (announced here before merge):**
+  - `domain/ports.py`:
+    - New `Transaction` methods: `claim_outbox`, `renew_lease`, `finish_outbox`, `outbox_stats`, `beat`, `heartbeats`, `fire_alert`, `clear_alert`, `alerts`, `notify`.
+    - New `TransactionalStore.run_stats`.
+    - New protocols `Plant`, `GitOps` and `Telemetry`.
+  - Migration `backend/migrations/003_stream3b_worker.sql` (coordinator review requested). It adds the `notifications` table and the partial unique index `alerts_one_firing`.
+  - New event `pr_reviewed`. New capabilities `record_saga_step` (system) and `review_pr` (platform).
+  - New outbox kinds `verify_action` and `saga_step`. `record_verification` accepts `route` / `route_reason`; `route=escalate` escalates.
+  - Guard `sync_window`: during a deny window the git channel now passes and the sync is held. Out-of-band changes are still HOLD.
+  - New routes `POST /incidents/{id}/actions/{action_id}/pr-review` (platform only) and `GET /platform/status`.
+  - New dependencies `opentelemetry-sdk` and `opentelemetry-exporter-otlp-proto-http`.
+- **Commands (run in `backend/`), all exit 0:**
+  - `uv run ruff check .` → no issues.
+  - `uv run pytest -q` → 235 passed, 12 skipped. All 12 skips are BLOCKED items, listed below.
+- **Evidence:**
+  - `artifacts/evidence/chaos-{worker_before_dispatch,worker_after_dispatch,kill_switch_mid_run,db_down,same_key_on_two_apis_one_effect}/manifest.json`, each labelled `simulated`.
+  - Design: `docs/adr/004-gitops-safe-remediation.md`, `docs/c4/context.md`, `docs/c4/container.md`.
+- **BLOCKED — PostgreSQL (8 tests).** These include 50 concurrent appends, outbox claim/reclaim, and one firing alert per name. To recover:
+  `DATABASE_URL=postgresql://ops:ops@localhost:5432/ops_test uv run pytest tests/integration/test_postgres_store.py -q`
+- **BLOCKED — stack drills (`tests/chaos/test_stack.py`).**
+  - `test_kill_api2` and `test_collector_outage` need Traefik, the Collector and PostgreSQL. None is installed on this host (`infra/BINARIES.md`). To recover: `scripts/stack-up.sh`, then `CHAOS_STACK=1 uv run pytest tests/chaos -q`. The LB removal time is not measured yet.
+  - `test_llm_down` and `test_agent_runaway` also need Stream 2.
+- **Known gaps:**
+  - The plant, CI and controller sync are simulated models; real git is used.
+  - `infra/compose.override.yml` (Path A) was not written, because no Docker daemon is available to test it.
+  - The unowned formatter-only changes (`slo.py`, `lifecycle.py`, `compact.py`, `config_yaml.py`, `paths.py`) are still not committed.
+- **Next dependency:**
+  - Stream 1 UI for `/platform/status`, the SIMULATED badge and the PR review.
+  - Stream 2 for the reasoning loop and the LLM chaos drills.
+  - The coordinator, to approve migration 003.
+

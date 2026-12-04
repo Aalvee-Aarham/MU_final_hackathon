@@ -6,7 +6,12 @@ PostgreSQL event store. Nothing here keeps process-local state, so api-1 and api
 
 from __future__ import annotations
 
+import logging
 import os
+import threading
+import time
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from dataclasses import asdict
 
 from fastapi import FastAPI, Query, Request
@@ -15,17 +20,50 @@ from fastapi.responses import JSONResponse
 
 from ops.adapters import config_yaml
 from ops.adapters.fixture import compact
+from ops.adapters.otel import Telemetry
 from ops.domain import slo
 from ops.domain.errors import HTTP_STATUS, DomainError
 from ops.entrypoints import bootstrap, routes
 
 INSTANCE_ID = os.environ.get("INSTANCE_ID", "api-local")
-app = FastAPI(title="CHA-BAGAN OPS AI", version="0.1.0")
+TELEMETRY = Telemetry("cha-bagan-ops-api", INSTANCE_ID)
+WATCHDOG_S = float(os.environ.get("WATCHDOG_INTERVAL_S", "10"))
+log = logging.getLogger("ops.api")
+
+
+def _watchdog(stop: threading.Event) -> None:
+    """Dead-man (D19): every API instance checks the worker heartbeat and queue age, so `worker_stall` fires when the
+    worker itself is dead. Two instances racing insert one alert row (unique firing index)."""
+    while not stop.wait(WATCHDOG_S):
+        try:
+            bootstrap.get().alerts.watchdog()
+        except DomainError as exc:  # store down: readiness already reports it; nothing to decide
+            log.warning("watchdog skipped: %s", exc.message)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    stop = threading.Event()
+    if os.environ.get("DATABASE_URL") and WATCHDOG_S > 0:
+        threading.Thread(target=_watchdog, args=(stop,), name="watchdog", daemon=True).start()
+    yield
+    stop.set()
+    TELEMETRY.shutdown()
+
+
+app = FastAPI(title="CHA-BAGAN OPS AI", version="0.1.0", lifespan=lifespan)
 
 
 @app.middleware("http")
 async def instance_header(request: Request, call_next):
-    response = await call_next(request)
+    started = time.perf_counter()
+    route = request.url.path
+    with TELEMETRY.span(f"{request.method} {route}", {"http.request.method": request.method, "url.path": route,
+                                                     "request.id": request.headers.get("X-Request-Id")}) as span:
+        response = await call_next(request)
+        span.set_attribute("http.response.status_code", response.status_code)
+    TELEMETRY.record_request(route if response.status_code != 404 else "unmatched", response.status_code,
+                             time.perf_counter() - started)
     response.headers["X-Instance-Id"] = INSTANCE_ID
     if request.headers.get("X-Request-Id"):  # the LB forwards it; echo it for end-to-end correlation
         response.headers["X-Request-Id"] = request.headers["X-Request-Id"]

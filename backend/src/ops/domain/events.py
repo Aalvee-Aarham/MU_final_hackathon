@@ -52,5 +52,7 @@ EXTENDED = (
     "incident_resumed",  # a human resumes an ESCALATED incident (the escalation reason is kept)
     "control_flag_changed",  # a runtime fault flag in `control` (plan.md §23A X2)
     "run_started",  # POST /runs accepted; request rows stored for recompute
+    # stream 3B additions
+    "pr_reviewed",  # a platform human approved or rejected the exact diff digest of a remediation PR (R11)
 )
 ALL = frozenset(OFFICIAL + EXTENDED)

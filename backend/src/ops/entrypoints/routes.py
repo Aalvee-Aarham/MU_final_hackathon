@@ -95,6 +95,13 @@ class ActionBody(_Body):
     idempotency_key: str | None = None
 
 
+class PrReviewBody(_Body):
+    diff_digest: str = Field(min_length=8)
+    decision: Literal["approve", "reject"] = "approve"
+    rationale: str = Field(min_length=1)
+    idempotency_key: str | None = None
+
+
 class VerificationBody(_Body):
     decision: Literal["return_to_planning"]
     reason: str = Field(min_length=1)
@@ -239,6 +246,27 @@ def execute(
         },
         actor,
     )
+
+
+@router.post("/incidents/{incident_id}/actions/{action_id}/pr-review")
+def review_pr(incident_id: str, action_id: str, body: PrReviewBody, actor: DemoActor) -> JSONResponse:
+    """Human review of the exact diff digest of a remediation PR (R11). Only the platform role holds it."""
+    return _dispatch({"type": "review_pr", "incident_id": incident_id, "action_id": action_id, **body.model_dump()},
+                     actor)
+
+
+@router.get("/platform/status")
+def platform_status() -> dict:
+    """Readable without an identity and when the store is down (R13, R17): it reports, it never decides."""
+    from ops.entrypoints import api
+
+    try:
+        services = bootstrap.get()
+    except DomainError as exc:
+        return {"instance": api.INSTANCE_ID, "store": {"ready": False, "reason": exc.message}, "read_only": True,
+                "telemetry": api.TELEMETRY.status(), "own_slo": api.TELEMETRY.own_slo(),
+                "degraded": ["shared store unavailable: actions fail closed, UI is read-only"]}
+    return services.platform.status(api.INSTANCE_ID, api.TELEMETRY)
 
 
 @router.post("/incidents/{incident_id}/verification")

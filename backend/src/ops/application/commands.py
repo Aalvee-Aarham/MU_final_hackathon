@@ -11,6 +11,7 @@ its idempotency key: the operator can retry the same key once the reason (e.g. a
 
 from __future__ import annotations
 
+import dataclasses
 import uuid
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -168,6 +169,8 @@ class CommandService:
         "set_autonomy": "_set_autonomy",
         "takeover": "_takeover",
         "expire_approval": "_expire_approval",
+        "record_saga_step": "_record_saga_step",
+        "review_pr": "_review_pr",
     }
 
     def dispatch(self, command: Mapping[str, Any], actor: Actor) -> Result:
@@ -651,6 +654,11 @@ class CommandService:
                 assert current is not None
                 plan = current.edited(plan_id, edits, actor.id)
             else:
+                last = state["verifications"][-1] if state["verifications"] else None
+                if rung is None and last and last.get("route") == "replan_load_shed" and state["verification"] is None:
+                    # The cause is already removed and the overload persists: plan as a retry storm (load shed),
+                    # never a second revert of the same cause (plan.md §8.8, scenario M).
+                    candidate = dataclasses.replace(candidate, mechanism="retry_storm")
                 plan = ladder.propose(state["incident_id"], plan_id, version, candidate, self.policy, actor.id, rung)
         except KeyError as exc:
             raise DomainError("NOT_FOUND", f"plan edit names an unknown action or field: {exc}") from exc
@@ -1030,20 +1038,27 @@ class CommandService:
         receipt = _opt(cmd, "receipt", dict)
         if outcome == "applied":
             ((frm, to),) = self._transition(state, Status.VERIFYING)
-            out.events.append(
-                self._event(
-                    state,
-                    "action_executed",
-                    actor,
-                    {
-                        "action_id": action_id,
-                        "outcome": outcome,
-                        "receipt": receipt,
-                        "note": "effect applied; recovery is not claimed until verified",
-                    },
-                    frm=frm,
-                    to=to,
-                )
+            executed = self._event(
+                state,
+                "action_executed",
+                actor,
+                {
+                    "action_id": action_id,
+                    "outcome": outcome,
+                    "receipt": receipt,
+                    "note": "effect applied; recovery is not claimed until verified",
+                },
+                frm=frm,
+                to=to,
+            )
+            out.events.append(executed)
+            # Verification runs in the worker on post-action data only (R12); queue it with the receipt.
+            out.outbox.append(
+                {
+                    "event_id": executed["event_id"],
+                    "kind": "verify_action",
+                    "payload": {"incident_id": state["incident_id"], "action_id": action_id},
+                }
             )
         else:
             ((frm, to),) = self._transition(state, Status.ESCALATED)
@@ -1085,9 +1100,14 @@ class CommandService:
         cap.require(actor, "record_verification")
         if Status(state["status"]) is not Status.VERIFYING:
             raise DomainError("INVALID_TRANSITION", f"cannot verify while {state['status']}")
+        route = _opt(cmd, "route")
+        if route is not None and route not in ("replan", "replan_load_shed", "escalate"):
+            raise _bad("route must be replan, replan_load_shed or escalate")
         record = {
             "verification_id": f"VER-{self._new_id()[:8]}",
             **facts_in,
+            "route": route,
+            "route_reason": _opt(cmd, "route_reason"),
             "evidence": cmd.get("evidence") or [],
             "provenance": cmd.get("provenance") or "unknown",
             "budget": cmd.get("budget"),
@@ -1099,7 +1119,10 @@ class CommandService:
             out.events.append(self._event(state, "recovery_verified", actor, {"verification": record}))
             out.body["status"] = state["status"]
         elif any(v is False for v in values):
-            if state["replans"] < self.policy.max_replans:
+            if route == "escalate":
+                ((frm, to),) = self._transition(state, Status.ESCALATED)
+                reason = f"recovery not verified: {record['route_reason'] or 'escalation required'}"
+            elif state["replans"] < self.policy.max_replans:
                 ((frm, to),) = self._transition(state, Status.PLANNING)
                 reason = "recovery not verified; back to planning within the retry budget"
             else:
@@ -1123,6 +1146,97 @@ class CommandService:
                 )
             )
             out.body["status"] = state["status"]
+        return out
+
+    # ---- worker side (stream 3B): re-check, saga steps and PR review -----------------------------------------------
+
+    def state(self, incident_id: str) -> dict[str, Any]:
+        events = self.store.events(stream_of(incident_id))
+        if not events:
+            raise DomainError("NOT_FOUND", f"incident {incident_id!r} not found")
+        return fold(incident_id, events)
+
+    def recheck(self, incident_id: str, action_id: str) -> dict[str, Any]:
+        """Re-run the full guard chain immediately before the effect (worker, plan.md §5.2). Read-only.
+        The execution being performed is excluded from the idempotency guard's executed set; any other run of the
+        same action digest still refuses."""
+        state = self.state(incident_id)
+        ex = state["executions"].get(action_id)
+        plan = self._plan(state)
+        if ex is None:
+            return {"ok": False, "code": "NOT_FOUND", "reason": f"no accepted execution for {action_id}"}
+        if plan is None or plan.plan_id != ex["plan_id"] or plan.action(action_id) is None:
+            return {"ok": False, "code": "PLAN_SUPERSEDED",
+                    "reason": f"plan {ex['plan_id']} is no longer current", "status": state["status"]}
+        with self.store.transaction() as tx:
+            ctx = self._guard_context(tx, state, plan, action_id)
+        ctx = dataclasses.replace(
+            ctx, executed_digests={d: k for d, k in ctx.executed_digests.items() if k != ex["idempotency_key"]}
+        )
+        results = guards.evaluate(ctx)
+        combined = guards.combine(results)
+        blocking = [r.to_dict() for r in results if r.outcome != guards.PASS]
+        code = {guards.REFUSED: "POLICY_REFUSED", guards.HELD: "HOLD_ACTIVE",
+                guards.AWAITING_APPROVAL: "APPROVAL_MISSING"}.get(combined)
+        action = plan.action(action_id)
+        assert action is not None
+        return {"ok": combined == guards.ALLOWED, "combined": combined, "code": code, "blocking": blocking,
+                "reason": "; ".join(r["reason"] for r in blocking) or "all guards pass",
+                "action": plan.to_dict()["actions"][plan.actions.index(action)], "plan_digest": plan.digest,
+                "status": state["status"], "execution": ex}
+
+    def _record_saga_step(
+        self, tx: Transaction, state: dict[str, Any], cmd: Mapping[str, Any], actor: Actor, gate: _Gate
+    ) -> _Outcome:
+        action_id = _need(cmd, "action_id")
+        step = _need(cmd, "step")
+        status = _need(cmd, "status")
+        if status not in ("ok", "failed", "held", "skipped"):
+            raise _bad("status must be ok, failed, held or skipped")
+        if action_id not in state["executions"]:
+            raise DomainError("NOT_FOUND", f"no accepted execution for action {action_id!r}")
+        gate()  # step 3: idempotency, after identifier resolution
+        cap.require(actor, "record_saga_step")
+        if Status(state["status"]) is Status.RESOLVED:
+            raise DomainError("INVALID_TRANSITION", "the incident is resolved; the saga is closed")
+        kind = "saga_compensated" if cmd.get("compensation") else "saga_step"
+        payload = {"action_id": action_id, "step": step, "status": status, "receipt": _opt(cmd, "receipt", dict),
+                   "pr": _opt(cmd, "pr", dict), "saga_status": _opt(cmd, "saga_status"),
+                   "labels": {"pr_record": "simulated", "ci": "simulated", "controller": "simulated"}}
+        out = _Outcome(body={"step": step, "status": status})
+        out.events.append(self._event(state, kind, actor, payload))
+        return out
+
+    def _review_pr(
+        self, tx: Transaction, state: dict[str, Any], cmd: Mapping[str, Any], actor: Actor, gate: _Gate
+    ) -> _Outcome:
+        action_id = _need(cmd, "action_id")
+        digest = _need(cmd, "diff_digest")
+        decision = _opt(cmd, "decision") or "approve"
+        if decision not in ("approve", "reject"):
+            raise _bad("decision must be approve or reject")
+        saga = state["sagas"].get(action_id)
+        if saga is None or not saga.get("pr"):
+            raise DomainError("NOT_FOUND", f"no open remediation PR for action {action_id!r}")
+        gate()  # step 3: idempotency, after identifier resolution
+        cap.require(actor, "review_pr")
+        if saga.get("review"):
+            raise DomainError("INVALID_TRANSITION", f"the PR for {action_id} was already {saga['review']['decision']}d",
+                              "A PR review is recorded once.")
+        if saga["status"] != "awaiting_review":
+            raise DomainError("INVALID_TRANSITION", f"the PR saga is {saga['status']}, not awaiting review")
+        if digest != saga["pr"].get("diff_digest"):
+            raise DomainError("PLAN_SUPERSEDED", "the PR diff changed since it was shown for review",
+                              f"Review diff digest {str(saga['pr'].get('diff_digest'))[:12]}.")
+        rationale = _need(cmd, "rationale")
+        reviewed = self._event(state, "pr_reviewed", actor, {"action_id": action_id, "decision": decision,
+                                                             "diff_digest": digest, "rationale": rationale,
+                                                             "pr_id": saga["pr"].get("pr_id")})
+        out = _Outcome(body={"action_id": action_id, "decision": decision})
+        out.events.append(reviewed)
+        out.outbox.append({"event_id": reviewed["event_id"], "kind": "saga_step",
+                           "payload": {"incident_id": state["incident_id"], "action_id": action_id,
+                                       "op": "resume" if decision == "approve" else "abort"}})
         return out
 
     def _return_to_planning(

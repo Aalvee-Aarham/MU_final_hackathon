@@ -233,6 +233,17 @@ def sync_window(ctx: GuardContext) -> GuardResult:
                 f"sync window for {ctrl.name} cannot be evaluated ({exc}); holding conservatively",
                 detail={"controller": ctrl.name},
             )
+        if deny and ctx.action.channel == "git":
+            # A desired-state PR may be reviewed and merged during the window; the controller holds the sync
+            # itself, and the saga records that hold and re-checks at window end (stream 3B §8).
+            return GuardResult(
+                "sync_window",
+                PASS,
+                f"deny sync window for {ctrl.name} is active until {deny[1].isoformat()}; the PR may proceed and "
+                "the controller sync is held until the window ends (not an active controller conflict)",
+                detail={"controller": ctrl.name, "start": deny[0].isoformat(), "end": deny[1].isoformat(),
+                        "sync_held_until": deny[1].isoformat()},
+            )
         if deny:
             return GuardResult(
                 "sync_window",

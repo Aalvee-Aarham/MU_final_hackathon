@@ -40,6 +40,35 @@ class Remediation(Protocol):
     def compensate(self, receipt: Record) -> Record: ...
 
 
+class Plant(Protocol):
+    """Post-action data source (stream 3B, D16). The simulated plant implements it; a live adapter would read the
+    Collector-backed stores instead. Everything it returns carries its provenance."""
+
+    def advance(self, incident_id: str, minutes: int) -> Record: ...  # {windows, live, desired, synced, events}
+    def snapshot(self, incident_id: str) -> Record | None: ...  # current state, or None if never prepared
+    def set_desired(self, incident_id: str, desired: Record, revision: str) -> None: ...  # a merged Git change
+
+
+class GitOps(Protocol):
+    """Desired-state repository for the Git-native remediation saga (R11, D15). Every call is idempotent."""
+
+    def patch(self, target: Record, changes: Sequence[Record]) -> Record: ...  # field-level dry-run patch
+    def push_branch(self, branch: str, target: Record, content: str, message: str) -> Record: ...
+    def branch_sha(self, branch: str) -> str | None: ...
+    def ci(self, branch: str, target: Record, intended: Sequence[str]) -> Record: ...
+    def merge(self, branch: str, message: str) -> Record: ...  # never force; returns the merge SHA
+    def delete_branch(self, branch: str) -> bool: ...
+    def head_values(self, target: Record, fields: Sequence[str]) -> Record: ...
+    def seed(self, history: Sequence[Record]) -> None: ...  # build the repository from stored history, once
+
+
+class Telemetry(Protocol):
+    """Self-observability (R13): spans and metrics for every stage, tool, action and saga step."""
+
+    def span(self, name: str, attributes: Record) -> AbstractContextManager[Any]: ...
+    def count(self, name: str, value: int, attributes: Record) -> None: ...
+
+
 class Reasoning(Protocol):
     def step(self, context: Record) -> str: ...  # raw model text; the application validates it (plan.md §10.3)
 
@@ -76,6 +105,22 @@ class Transaction(Protocol):
 
     def store_run(self, run: Record, rows: Sequence[Sequence[Any]]) -> None: ...  # runs row + request_rows (COPY)
 
+    # ---- worker side (stream 3B) ----------------------------------------------------------------------------------
+    def claim_outbox(self, owner: str, now: datetime, lease_seconds: int) -> Record | None: ...
+    # Oldest row that is pending and available, or leased with an expired lease (a dead worker's row). The claim
+    # commits on its own so that the external effect runs outside any database transaction.
+    def renew_lease(self, row_id: int, owner: str, until: datetime) -> bool: ...  # False = the lease was lost
+    def finish_outbox(
+        self, row_id: int, owner: str, status: str, receipt: Record | None, available_at: datetime | None = None
+    ) -> bool: ...  # status done | pending (reschedule at available_at) | dead; False = the lease was lost
+    def outbox_stats(self, now: datetime) -> Record: ...  # pending, leased, dead, oldest_pending_age_s (None = empty)
+    def beat(self, component: str, instance: str, at: datetime) -> None: ...
+    def heartbeats(self) -> Sequence[Record]: ...  # [{component, instance, beat_at}]
+    def fire_alert(self, name: str, at: datetime, evidence: Record) -> int | None: ...  # None = already firing
+    def clear_alert(self, name: str, at: datetime, evidence: Record) -> int | None: ...  # None = was not firing
+    def alerts(self, limit: int) -> Sequence[Record]: ...  # newest first
+    def notify(self, key: str, channel: str, payload: Record, at: datetime) -> bool: ...  # False = duplicate key
+
 
 class TransactionalStore(Protocol):
     def transaction(self) -> AbstractContextManager[Transaction]: ...  # commit on exit, roll back on exception
@@ -85,6 +130,7 @@ class TransactionalStore(Protocol):
     def all_events(self) -> Sequence[Record]: ...  # ordered by global_seq, for projection rebuilds
     def projection_rows(self) -> Sequence[Record]: ...
     def run(self, run_id: str) -> Record | None: ...
+    def run_stats(self, run_id: str) -> Record | None: ...  # {total, errors, max_attempt, seconds} of request rows
     def ready(self) -> Record: ...  # {"ready": bool, "reason": str, "migrations": [...]}
 
 

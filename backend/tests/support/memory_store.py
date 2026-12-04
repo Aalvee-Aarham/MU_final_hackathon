@@ -8,15 +8,15 @@ import copy
 import threading
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from ops.domain.errors import ConcurrencyConflict
 
 
 class _Tx:
-    def __init__(self, data: dict[str, Any]) -> None:
-        self.d = data
+    def __init__(self, data: dict[str, Any], now: Any) -> None:
+        self.d, self.now = data, now
 
     def load(self, stream_id: str) -> list[dict[str, Any]]:
         return [copy.deepcopy(e) for e in self.d["events"] if e["stream_id"] == stream_id]
@@ -54,7 +54,18 @@ class _Tx:
         for o in outbox:
             if o["event_id"] not in known:
                 raise ValueError("outbox row references an unknown event")  # FK, like the real schema
-            self.d["outbox"].append({**copy.deepcopy(dict(o)), "status": "pending", "id": len(self.d["outbox"]) + 1})
+            self.d["outbox"].append(
+                {
+                    **copy.deepcopy(dict(o)),
+                    "status": "pending",
+                    "id": len(self.d["outbox"]) + 1,
+                    "attempts": 0,
+                    "lease_owner": None,
+                    "lease_until": None,
+                    "available_at": self.now(),  # the SQL default is now()
+                    "receipt": None,
+                }
+            )
         return v
 
     def claim_key(self, scope: str, key: str, digest: str) -> dict[str, Any] | None:
@@ -103,10 +114,97 @@ class _Tx:
         if run["run_id"] in self.d["runs"]:
             raise ConcurrencyConflict(f"run:{run['run_id']}", 0, 1)
         self.d["runs"][run["run_id"]] = {**copy.deepcopy(dict(run)), "request_rows": len(rows)}
+        if rows:
+            ts = [r[2] for r in rows]
+            self.d["run_stats"][run["run_id"]] = {
+                "total": len(rows),
+                "errors": sum(1 for r in rows if r[5] != "success"),
+                "max_attempt": max(r[6] for r in rows),
+                "seconds": (max(ts) - min(ts)).total_seconds() + 1,
+            }
+
+    # ---- worker side ----------------------------------------------------------------------------------------------
+
+    def claim_outbox(self, owner: str, now: datetime, lease_seconds: int) -> dict[str, Any] | None:
+        for row in self.d["outbox"]:
+            ready = row["status"] == "pending" and row["available_at"] <= now
+            expired = row["status"] == "leased" and row["lease_until"] < now
+            if ready or expired:
+                row.update(status="leased", lease_owner=owner, lease_until=now + timedelta(seconds=lease_seconds),
+                           attempts=row["attempts"] + 1)
+                return copy.deepcopy(row)
+        return None
+
+    def _leased(self, row_id: int, owner: str) -> dict[str, Any] | None:
+        row = next((r for r in self.d["outbox"] if r["id"] == row_id), None)
+        return row if row and row["status"] == "leased" and row["lease_owner"] == owner else None
+
+    def renew_lease(self, row_id: int, owner: str, until: datetime) -> bool:
+        row = self._leased(row_id, owner)
+        if row:
+            row["lease_until"] = until
+        return row is not None
+
+    def finish_outbox(
+        self, row_id: int, owner: str, status: str, receipt: Mapping[str, Any] | None,
+        available_at: datetime | None = None,
+    ) -> bool:
+        if status not in ("done", "pending", "dead"):
+            raise ValueError(f"unknown outbox status {status!r}")
+        row = self._leased(row_id, owner)
+        if row:
+            row.update(status=status, receipt=copy.deepcopy(receipt), lease_owner=None, lease_until=None)
+            if available_at is not None:
+                row["available_at"] = available_at
+        return row is not None
+
+    def outbox_stats(self, now: datetime) -> dict[str, Any]:
+        rows = self.d["outbox"]
+        ready = [r for r in rows if r["status"] == "pending" and r["available_at"] <= now]
+        oldest = min((r["available_at"] for r in ready), default=None)
+        return {
+            "pending": sum(r["status"] == "pending" for r in rows),
+            "leased": sum(r["status"] == "leased" for r in rows),
+            "dead": sum(r["status"] == "dead" for r in rows),
+            "oldest_pending_age_s": (now - oldest).total_seconds() if oldest else None,
+        }
+
+    def beat(self, component: str, instance: str, at: datetime) -> None:
+        self.d["heartbeats"][component] = {"component": component, "instance": instance, "beat_at": at.isoformat()}
+
+    def heartbeats(self) -> list[dict[str, Any]]:
+        return [copy.deepcopy(v) for _, v in sorted(self.d["heartbeats"].items())]
+
+    def fire_alert(self, name: str, at: datetime, evidence: Mapping[str, Any]) -> int | None:
+        if any(a["name"] == name and a["state"] == "firing" for a in self.d["alerts"]):
+            return None
+        row = {"id": len(self.d["alerts"]) + 1, "name": name, "state": "firing", "fired_at": at.isoformat(),
+               "cleared_at": None, "evidence": copy.deepcopy(dict(evidence))}
+        self.d["alerts"].append(row)
+        return row["id"]
+
+    def clear_alert(self, name: str, at: datetime, evidence: Mapping[str, Any]) -> int | None:
+        row = next((a for a in self.d["alerts"] if a["name"] == name and a["state"] == "firing"), None)
+        if row is None:
+            return None
+        row.update(state="cleared", cleared_at=at.isoformat())
+        row["evidence"]["cleared"] = copy.deepcopy(dict(evidence))
+        return row["id"]
+
+    def alerts(self, limit: int) -> list[dict[str, Any]]:
+        return copy.deepcopy(sorted(self.d["alerts"], key=lambda a: -a["id"])[:limit])
+
+    def notify(self, key: str, channel: str, payload: Mapping[str, Any], at: datetime) -> bool:
+        if key in self.d["notifications"]:
+            return False
+        self.d["notifications"][key] = {"channel": channel, "payload": copy.deepcopy(dict(payload)),
+                                        "created_at": at.isoformat()}
+        return True
 
 
 class MemoryStore:
-    def __init__(self) -> None:
+    def __init__(self, clock: Any = None) -> None:
+        self.clock = clock  # stands in for the database's now(); defaults to the wall clock
         self._lock = threading.RLock()
         self.data: dict[str, Any] = {
             "events": [],
@@ -117,6 +215,10 @@ class MemoryStore:
             "corrections": [],
             "quota": {},
             "runs": {},
+            "run_stats": {},
+            "heartbeats": {},
+            "alerts": [],
+            "notifications": {},
             "seq": 0,
         }
         self.is_ready = True
@@ -126,7 +228,7 @@ class MemoryStore:
         with self._lock:
             snapshot = copy.deepcopy(self.data)
             try:
-                yield _Tx(self.data)
+                yield _Tx(self.data, self._now)
             except BaseException:
                 self.data.clear()
                 self.data.update(snapshot)
@@ -163,6 +265,14 @@ class MemoryStore:
     def run(self, run_id: str) -> dict[str, Any] | None:
         with self._lock:
             row = self.data["runs"].get(run_id)
+            return copy.deepcopy(row) if row else None
+
+    def _now(self) -> datetime:
+        return self.clock.now() if self.clock else datetime.now(UTC)
+
+    def run_stats(self, run_id: str) -> dict[str, Any] | None:
+        with self._lock:
+            row = self.data["run_stats"].get(run_id)
             return copy.deepcopy(row) if row else None
 
     def ready(self) -> dict[str, Any]:
