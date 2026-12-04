@@ -1,0 +1,5 @@
+# Task 1 focused checks (2026-12-04T18:20:41Z)
+$ CHABAGAN_NO_DOTENV=1 uv run pytest tests/unit/test_reasoning_adapters.py tests/unit/test_guardrails.py tests/unit/test_calibration.py tests/architecture -q -p no:cacheprovider
+.......................................................                  [100%]
+55 passed in 2.48s
+exit=0
