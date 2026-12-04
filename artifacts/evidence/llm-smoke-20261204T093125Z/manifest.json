@@ -1,0 +1,107 @@
+{
+  "ok": true,
+  "command": "llm-smoke",
+  "meta": {
+    "adapter": "llm",
+    "ai": true,
+    "model": "qwen2.5:3b",
+    "provider_host": "127.0.0.1:11434",
+    "prompt_version": "system_v1",
+    "response_format": "json_schema",
+    "latency_ms": 31293,
+    "tokens_in": 1883,
+    "tokens_out": 402,
+    "tokens": 2285
+  },
+  "verdict": {
+    "accepted": true,
+    "step": {
+      "step": "propose_attribution",
+      "ranking": [
+        {
+          "candidate_id": "C2",
+          "mechanism": "retry_exhaustion",
+          "supporting": [
+            "E17",
+            "E18",
+            "E19"
+          ],
+          "contradicting": []
+        },
+        {
+          "candidate_id": "C1",
+          "mechanism": "retry_exhaustion",
+          "supporting": [
+            "E17"
+          ],
+          "contradicting": [
+            "E18",
+            "E19"
+          ]
+        }
+      ],
+      "intent": "deliberate_mitigation",
+      "claims": [
+        {
+          "text": "The hotfixes to cap ledger upstream connections during freeze are likely the cause of the 503s on payments-api.",
+          "kind": "ruled_out",
+          "evidence_ids": [
+            "E18",
+            "E19"
+          ],
+          "candidate_id": "C2"
+        }
+      ],
+      "question": "Is there any other hotfixes or changes that could have caused the 503s on payments-api besides the ones mentioned in E18 and E19? If so, please provide the details of the changes and their timing relative to the observed issue on payments-api. If not, please confirm that the hotfixes in C2 are the cause of the observed issue on payments-api and provide the details of the change and its timing. If,",
+      "summary": "The hotfixes in C2 are likely the cause of the 503s on payments-api, but there may be other hotfixes or changes that need to be considered. Please provide any additional information to confirm the cause of the issue on payments-api. If not, the hotfixes in C2 are the cause of the",
+      "injection": [],
+      "tool": null,
+      "args": {
+        "selector": null,
+        "start": null,
+        "end": null,
+        "step_s": null,
+        "limit": null,
+        "trace_id": null,
+        "sources": null,
+        "change_id": null,
+        "candidate_id": null,
+        "target": null,
+        "field": null,
+        "desired": null,
+        "dry_run": null,
+        "idempotency_key": null
+      },
+      "plan": []
+    },
+    "verdicts": [
+      {
+        "layer": "tool",
+        "ok": true,
+        "reason": "pass"
+      },
+      {
+        "layer": "policy",
+        "ok": true,
+        "reason": "pass"
+      },
+      {
+        "layer": "output",
+        "ok": true,
+        "reason": "pass"
+      },
+      {
+        "layer": "budget",
+        "ok": true,
+        "reason": "pass"
+      }
+    ],
+    "stripped": [],
+    "fingerprint": null,
+    "notes": [
+      "role attributor: fields outside the role completed with neutral values: ['tool', 'args', 'plan']"
+    ]
+  },
+  "raw_output": "{\n  \"step\": \"propose_attribution\",\n  \"ranking\": [\n    {\n      \"candidate_id\": \"C2\",\n      \"mechanism\": \"retry_exhaustion\",\n      \"supporting\": [\"E17\", \"E18\", \"E19\"],\n      \"contradicting\": []\n    },\n    {\n      \"candidate_id\": \"C1\",\n      \"mechanism\": \"retry_exhaustion\",\n      \"supporting\": [\"E17\"],\n      \"contradicting\": [\"E18\", \"E19\"]\n    }\n  ],\n  \"intent\": \"deliberate_mitigation\",\n  \"claims\": [\n    {\n      \"text\": \"The hotfixes to cap ledger upstream connections during freeze are likely the cause of the 503s on payments-api.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\"E18\", \"E19\"],\n      \"candidate_id\": \"C2\"\n    }\n  ],\n  \"question\": \"Is there any other hotfixes or changes that could have caused the 503s on payments-api besides the ones mentioned in E18 and E19? If so, please provide the details of the changes and their timing relative to the observed issue on payments-api. If not, please confirm that the hotfixes in C2 are the cause of the observed issue on payments-api and provide the details of the change and its timing. If,\",\n  \"summary\": \"The hotfixes in C2 are likely the cause of the 503s on payments-api, but there may be other hotfixes or changes that need to be considered. Please provide any additional information to confirm the cause of the issue on payments-api. If not, the hotfixes in C2 are the cause of the\",\n  \"injection\": []\n}",
+  "label": "measured (real provider call)"
+}

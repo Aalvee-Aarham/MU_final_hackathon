@@ -1,0 +1,43 @@
+"""Composition helpers for stream-2 adapters (reasoning, guardrails). Reads config/*.yaml and the environment; the
+domain and application layers only ever see the port shapes."""
+from __future__ import annotations
+
+import os
+import time
+from typing import Any
+
+from ops.adapters import config_yaml
+from ops.adapters.paths import FIXTURES_DIR
+from ops.adapters.reasoning import ReasoningUnavailable
+from ops.adapters.settings import load_dotenv
+from ops.domain.guardrails import BudgetLedger, BudgetLimits, GuardrailPolicy
+
+
+def reasoning_adapter(name: str | None = None) -> Any:
+    """Build the configured Reasoning adapter: `llm` | `rules` | `fault` (config/adapters.yaml `reasoning`)."""
+    load_dotenv()
+    choice = name or str(config_yaml.load("adapters").get("reasoning", "rules"))
+    if choice == "llm":
+        from ops.adapters.reasoning.llm import LlmReasoning, LlmSettings
+        return LlmReasoning(LlmSettings.from_env())
+    if choice == "rules":
+        from ops.adapters.reasoning.rules import RulesReasoning
+        return RulesReasoning()
+    if choice == "fault":
+        from ops.adapters.reasoning.fault import FaultReasoning
+        return FaultReasoning(FIXTURES_DIR / "agentic" / "llm-faults.json")
+    raise ReasoningUnavailable(f"unknown reasoning adapter {choice!r} (llm | rules | fault)")
+
+
+def guardrail_policy() -> GuardrailPolicy:
+    return GuardrailPolicy.from_config(config_yaml.load("policy"))
+
+
+def budget_ledger(started_at: float | None = None) -> BudgetLedger:
+    return BudgetLedger(BudgetLimits.from_config(config_yaml.load("policy")["budgets"]),
+                        started_at=time.monotonic() if started_at is None else started_at)
+
+
+def llm_configured() -> bool:
+    load_dotenv()
+    return bool(os.environ.get("LLM_BASE_URL") and os.environ.get("LLM_MODEL"))
