@@ -7,7 +7,7 @@ exists is reused, a merge that already happened is reported, and nothing is ever
 
 Edits are field-level: the YAML is parsed, only the intended fields are set (each only if HEAD still holds the
 expected value), and every other leaf is compared before and after. A plain `git revert` is never used: it would
-erase later changes to the same object (gitops-revert-conflict, CHG-2207).
+erase later, unrelated changes to the same object.
 """
 
 from __future__ import annotations
@@ -72,15 +72,31 @@ class GitRepo:
 
     # ---- plumbing ---------------------------------------------------------------------------------------------
 
-    def _git(self, *args: str, cwd: Path | None = None, env: Mapping[str, str] | None = None,
-             check: bool = True) -> str:
+    def _git(
+        self, *args: str, cwd: Path | None = None, env: Mapping[str, str] | None = None, check: bool = True
+    ) -> str:
         base = {k: v for k, v in os.environ.items() if k in _ENV_KEEP}
-        base.update({"GIT_CONFIG_NOSYSTEM": "1", "GIT_TERMINAL_PROMPT": "0",
-                     "GIT_AUTHOR_NAME": "cha-bagan-ops", "GIT_AUTHOR_EMAIL": "cha-bagan-ops@localhost",
-                     "GIT_COMMITTER_NAME": "cha-bagan-ops", "GIT_COMMITTER_EMAIL": "cha-bagan-ops@localhost"})
+        base.update(
+            {
+                "GIT_CONFIG_NOSYSTEM": "1",
+                "GIT_TERMINAL_PROMPT": "0",
+                "GIT_AUTHOR_NAME": "cha-bagan-ops",
+                "GIT_AUTHOR_EMAIL": "cha-bagan-ops@localhost",
+                "GIT_COMMITTER_NAME": "cha-bagan-ops",
+                "GIT_COMMITTER_EMAIL": "cha-bagan-ops@localhost",
+            }
+        )
         base.update(env or {})
-        cmd = ["git", "-c", "commit.gpgsign=false", "-c", "init.defaultBranch=main", "-c", "core.hooksPath=/dev/null",
-               *args]
+        cmd = [
+            "git",
+            "-c",
+            "commit.gpgsign=false",
+            "-c",
+            "init.defaultBranch=main",
+            "-c",
+            "core.hooksPath=/dev/null",
+            *args,
+        ]
         proc = subprocess.run(cmd, cwd=cwd or self.work, env=base, capture_output=True, text=True, check=False)
         if check and proc.returncode != 0:
             raise DomainError("DEGRADED_DEPENDENCY", f"git {args[0]} failed", proc.stderr.strip()[-400:])
@@ -93,8 +109,9 @@ class GitRepo:
         self._git("fetch", "--prune", "origin")
 
     def _main_file(self, path: str) -> str | None:
-        out = subprocess.run(["git", "show", f"origin/main:{path}"], cwd=self.work, capture_output=True, text=True,
-                             check=False)
+        out = subprocess.run(
+            ["git", "show", f"origin/main:{path}"], cwd=self.work, capture_output=True, text=True, check=False
+        )
         return out.stdout if out.returncode == 0 else None
 
     # ---- seeding from stored change history -------------------------------------------------------------------
@@ -112,8 +129,15 @@ class GitRepo:
         self._git("clone", str(self.bare), str(self.work), cwd=self.root)
         docs: dict[str, dict[str, Any]] = {}
         for r in revs:
-            doc = docs.setdefault(r["path"], {"apiVersion": "networking.istio.io/v1", "kind": r.get("kind"),
-                                              "metadata": {"name": r.get("name")}, SPEC: {"host": r.get("name")}})
+            doc = docs.setdefault(
+                r["path"],
+                {
+                    "apiVersion": "networking.istio.io/v1",
+                    "kind": r.get("kind"),
+                    "metadata": {"name": r.get("name")},
+                    SPEC: {"host": r.get("name")},
+                },
+            )
             if _get(doc, r["field"]) is None and r.get("previous") is not None:
                 _set(doc, r["field"], r["previous"])
         self._write_all(docs)
@@ -172,15 +196,32 @@ class GitRepo:
                 _set(doc, c["path"], c["desired"])
                 changed[c["path"]] = {"from": head, "to": c["desired"]}
             else:
-                preserved[c["path"]] = {"head": head, "expected": c["expected_current"], "desired": c["desired"],
-                                        "last_commit": self._last_commit(target["path"])}
+                preserved[c["path"]] = {
+                    "head": head,
+                    "expected": c["expected_current"],
+                    "desired": c["desired"],
+                    "last_commit": self._last_commit(target["path"]),
+                }
         new_text = _dump(doc)
-        diff = "".join(difflib.unified_diff(old_text.splitlines(True), new_text.splitlines(True),
-                                            f"a/{target['path']}", f"b/{target['path']}"))
-        untouched = sorted(k for k, v in leaves(doc).items() if before.get(k) == v and k[len(SPEC) + 1:] not in changed)
-        return {"path": target["path"], "base_sha": self._git("rev-parse", "origin/main"), "content": new_text,
-                "diff": diff, "diff_digest": hashlib.sha256(f"{target['path']}\n{diff}".encode()).hexdigest(),
-                "changed": changed, "preserved": preserved, "already": already, "untouched": untouched}
+        diff = "".join(
+            difflib.unified_diff(
+                old_text.splitlines(True), new_text.splitlines(True), f"a/{target['path']}", f"b/{target['path']}"
+            )
+        )
+        untouched = sorted(
+            k for k, v in leaves(doc).items() if before.get(k) == v and k[len(SPEC) + 1 :] not in changed
+        )
+        return {
+            "path": target["path"],
+            "base_sha": self._git("rev-parse", "origin/main"),
+            "content": new_text,
+            "diff": diff,
+            "diff_digest": hashlib.sha256(f"{target['path']}\n{diff}".encode()).hexdigest(),
+            "changed": changed,
+            "preserved": preserved,
+            "already": already,
+            "untouched": untouched,
+        }
 
     def _last_commit(self, path: str) -> dict[str, str]:
         line = self._git("log", "-1", "--format=%h%x09%ae%x09%s", "origin/main", "--", path)
@@ -210,8 +251,13 @@ class GitRepo:
         self._sync()
         files = [f for f in self._git("diff", "--name-only", f"origin/main...origin/{branch}").splitlines() if f]
         checks = [{"name": "path_allowlist", "passed": files == [target["path"]], "detail": files}]
-        branch_text = subprocess.run(["git", "show", f"origin/{branch}:{target['path']}"], cwd=self.work,
-                                     capture_output=True, text=True, check=False).stdout
+        branch_text = subprocess.run(
+            ["git", "show", f"origin/{branch}:{target['path']}"],
+            cwd=self.work,
+            capture_output=True,
+            text=True,
+            check=False,
+        ).stdout
         main_text = self._main_file(target["path"]) or ""
         try:
             b_doc, m_doc = yaml.safe_load(branch_text) or {}, yaml.safe_load(main_text) or {}
@@ -220,11 +266,17 @@ class GitRepo:
             checks.append({"name": "yaml_parses", "passed": False, "detail": str(exc)[:200]})
             return {"passed": False, "checks": checks, "provenance": "simulated"}
         b, m = leaves(b_doc), leaves(m_doc)
-        diff_fields = sorted(k[len(SPEC) + 1:] if k.startswith(SPEC + ".") else k
-                             for k in set(b) | set(m) if b.get(k) != m.get(k))
+        diff_fields = sorted(
+            k[len(SPEC) + 1 :] if k.startswith(SPEC + ".") else k for k in set(b) | set(m) if b.get(k) != m.get(k)
+        )
         unexpected = [f for f in diff_fields if f not in intended]
-        checks.append({"name": "only_intended_fields", "passed": not unexpected,
-                       "detail": {"changed": diff_fields, "unexpected": unexpected}})
+        checks.append(
+            {
+                "name": "only_intended_fields",
+                "passed": not unexpected,
+                "detail": {"changed": diff_fields, "unexpected": unexpected},
+            }
+        )
         return {"passed": all(c["passed"] for c in checks), "checks": checks, "provenance": "simulated"}
 
     def merge(self, branch: str, message: str) -> dict[str, Any]:
@@ -232,8 +284,12 @@ class GitRepo:
         tip = self.branch_sha(branch)
         if tip is None:
             raise DomainError("NOT_FOUND", f"branch {branch} does not exist")
-        merged = subprocess.run(["git", "merge-base", "--is-ancestor", tip, "origin/main"], cwd=self.work,
-                                check=False).returncode == 0
+        merged = (
+            subprocess.run(
+                ["git", "merge-base", "--is-ancestor", tip, "origin/main"], cwd=self.work, check=False
+            ).returncode
+            == 0
+        )
         if merged:
             return {"merge_sha": self._git("rev-parse", "origin/main"), "already": True}
         self._git("checkout", "-q", "--detach", "origin/main")

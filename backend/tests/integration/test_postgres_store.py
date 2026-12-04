@@ -23,8 +23,10 @@ from ops.entrypoints import bootstrap
 URL = os.environ.get("DATABASE_URL")
 pytestmark = pytest.mark.skipif(not URL, reason="DATABASE_URL not set: PostgreSQL integration coverage is BLOCKED")
 POLICY = policy_config.load()
-TABLES = ("events, outbox, idempotency, runs, request_rows, incident_view, corrections, control, action_quota, "
-          "alerts, notifications, heartbeats")
+TABLES = (
+    "events, outbox, idempotency, runs, request_rows, incident_view, corrections, control, action_quota, "
+    "alerts, notifications, heartbeats"
+)
 
 
 @pytest.fixture

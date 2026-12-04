@@ -45,8 +45,13 @@ def sanitise(value: Any) -> Any:
 
 class JsonFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
-        body = {"ts": self.formatTime(record), "level": record.levelname, "logger": record.name,
-                "msg": record.getMessage(), **sanitise(getattr(record, "fields", {}))}
+        body = {
+            "ts": self.formatTime(record),
+            "level": record.levelname,
+            "logger": record.name,
+            "msg": record.getMessage(),
+            **sanitise(getattr(record, "fields", {})),
+        }
         if record.exc_info:
             body["exc"] = self.formatException(record.exc_info)[-1500:]
         return json.dumps(body, default=str)
@@ -68,8 +73,9 @@ class Telemetry:
     def __init__(self, service: str, instance: str, endpoint: str | None = None) -> None:
         self.service, self.instance = service, instance
         self.endpoint = endpoint if endpoint is not None else os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT")
-        resource = Resource.create({"service.name": service, "service.instance.id": instance,
-                                    "deployment.environment": "cha-bagan-ops-local"})
+        resource = Resource.create(
+            {"service.name": service, "service.instance.id": instance, "deployment.environment": "cha-bagan-ops-local"}
+        )
         self.memory = InMemorySpanExporter()
         self.tracer_provider = TracerProvider(resource=resource)
         self.tracer_provider.add_span_processor(SimpleSpanProcessor(self.memory))
@@ -80,8 +86,9 @@ class Telemetry:
 
             base = self.endpoint.rstrip("/")
             self.tracer_provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(f"{base}/v1/traces")))
-            readers.append(PeriodicExportingMetricReader(OTLPMetricExporter(f"{base}/v1/metrics"),
-                                                         export_interval_millis=15000))
+            readers.append(
+                PeriodicExportingMetricReader(OTLPMetricExporter(f"{base}/v1/metrics"), export_interval_millis=15000)
+            )
         self.meter_provider = MeterProvider(resource=resource, metric_readers=readers)
         self.tracer = self.tracer_provider.get_tracer("ops")
         self.meter = self.meter_provider.get_meter("ops")
@@ -126,10 +133,15 @@ class Telemetry:
         with self._lock:
             total = len(self._requests)
             bad = sum(1 for _, b in self._requests if b)
-        return {"objective": OWN_SLO_OBJECTIVE, "window_s": OWN_SLO_WINDOW_S, "instance": self.instance,
-                "requests": total, "errors_5xx": bad,
-                "sli": None if total == 0 else round(1 - bad / total, 6),  # no traffic is unknown, not 100%
-                "measured": True}
+        return {
+            "objective": OWN_SLO_OBJECTIVE,
+            "window_s": OWN_SLO_WINDOW_S,
+            "instance": self.instance,
+            "requests": total,
+            "errors_5xx": bad,
+            "sli": None if total == 0 else round(1 - bad / total, 6),  # no traffic is unknown, not 100%
+            "measured": True,
+        }
 
     def collector_up(self) -> bool | None:
         """Collector health_check extension, probed at most every 5 s with a short timeout (never blocks a request
@@ -155,9 +167,14 @@ class Telemetry:
             label = "telemetry export not configured: spans kept in memory only"
         elif up is False:
             label = "Collector unreachable: telemetry is buffered/dropped, actions and history are unaffected"
-        return {"exporter": "otlp/http" if self.endpoint else "none", "endpoint": self.endpoint,
-                "collector_up": up, "degraded": label is not None, "label": label,
-                "spans_in_memory": len(self.memory.get_finished_spans())}
+        return {
+            "exporter": "otlp/http" if self.endpoint else "none",
+            "endpoint": self.endpoint,
+            "collector_up": up,
+            "degraded": label is not None,
+            "label": label,
+            "spans_in_memory": len(self.memory.get_finished_spans()),
+        }
 
     def shutdown(self) -> None:
         self.tracer_provider.shutdown()

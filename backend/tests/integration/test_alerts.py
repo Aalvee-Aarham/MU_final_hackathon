@@ -37,8 +37,10 @@ def test_dead_man_fires_when_the_worker_never_beat_and_clears_after_two_healthy_
     assert store.data["alerts"][0]["state"] == "cleared"
     types = [e["type"] for e in store.events("platform:alerts")]
     assert types == ["alert_fired", "alert_cleared"]
-    assert sorted(store.data["notifications"]) == ["alert:worker_stall:1:alert_cleared",
-                                                   "alert:worker_stall:1:alert_fired"]
+    assert sorted(store.data["notifications"]) == [
+        "alert:worker_stall:1:alert_cleared",
+        "alert:worker_stall:1:alert_fired",
+    ]
 
 
 def test_stale_heartbeat_and_old_queue_fire(parts):
@@ -50,9 +52,21 @@ def test_stale_heartbeat_and_old_queue_fire(parts):
     api1.watchdog(), api1.watchdog()
     assert store.data["alerts"][-1]["state"] == "cleared"
     with store.transaction() as tx:  # a queued row nobody claims
-        tx.append("s:1", 0, [{"event_id": "e1", "type": "x", "actor": "t", "role": "system",
-                              "occurred_at": clock.now().isoformat(), "payload": {}}],
-                  [{"event_id": "e1", "kind": "execute_action", "payload": {}}])
+        tx.append(
+            "s:1",
+            0,
+            [
+                {
+                    "event_id": "e1",
+                    "type": "x",
+                    "actor": "t",
+                    "role": "system",
+                    "occurred_at": clock.now().isoformat(),
+                    "payload": {},
+                }
+            ],
+            [{"event_id": "e1", "kind": "execute_action", "payload": {}}],
+        )
     clock.advance(seconds=61)
     beat(store, clock)
     out = api1.watchdog()

@@ -251,8 +251,9 @@ def execute(
 @router.post("/incidents/{incident_id}/actions/{action_id}/pr-review")
 def review_pr(incident_id: str, action_id: str, body: PrReviewBody, actor: DemoActor) -> JSONResponse:
     """Human review of the exact diff digest of a remediation PR (R11). Only the platform role holds it."""
-    return _dispatch({"type": "review_pr", "incident_id": incident_id, "action_id": action_id, **body.model_dump()},
-                     actor)
+    return _dispatch(
+        {"type": "review_pr", "incident_id": incident_id, "action_id": action_id, **body.model_dump()}, actor
+    )
 
 
 @router.get("/platform/status")
@@ -263,9 +264,14 @@ def platform_status() -> dict:
     try:
         services = bootstrap.get()
     except DomainError as exc:
-        return {"instance": api.INSTANCE_ID, "store": {"ready": False, "reason": exc.message}, "read_only": True,
-                "telemetry": api.TELEMETRY.status(), "own_slo": api.TELEMETRY.own_slo(),
-                "degraded": ["shared store unavailable: actions fail closed, UI is read-only"]}
+        return {
+            "instance": api.INSTANCE_ID,
+            "store": {"ready": False, "reason": exc.message},
+            "read_only": True,
+            "telemetry": api.TELEMETRY.status(),
+            "own_slo": api.TELEMETRY.own_slo(),
+            "degraded": ["shared store unavailable: actions fail closed, UI is read-only"],
+        }
     return services.platform.status(api.INSTANCE_ID, api.TELEMETRY)
 
 

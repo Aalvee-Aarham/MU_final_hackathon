@@ -130,8 +130,12 @@ class _Tx:
             ready = row["status"] == "pending" and row["available_at"] <= now
             expired = row["status"] == "leased" and row["lease_until"] < now
             if ready or expired:
-                row.update(status="leased", lease_owner=owner, lease_until=now + timedelta(seconds=lease_seconds),
-                           attempts=row["attempts"] + 1)
+                row.update(
+                    status="leased",
+                    lease_owner=owner,
+                    lease_until=now + timedelta(seconds=lease_seconds),
+                    attempts=row["attempts"] + 1,
+                )
                 return copy.deepcopy(row)
         return None
 
@@ -146,7 +150,11 @@ class _Tx:
         return row is not None
 
     def finish_outbox(
-        self, row_id: int, owner: str, status: str, receipt: Mapping[str, Any] | None,
+        self,
+        row_id: int,
+        owner: str,
+        status: str,
+        receipt: Mapping[str, Any] | None,
         available_at: datetime | None = None,
     ) -> bool:
         if status not in ("done", "pending", "dead"):
@@ -178,8 +186,14 @@ class _Tx:
     def fire_alert(self, name: str, at: datetime, evidence: Mapping[str, Any]) -> int | None:
         if any(a["name"] == name and a["state"] == "firing" for a in self.d["alerts"]):
             return None
-        row = {"id": len(self.d["alerts"]) + 1, "name": name, "state": "firing", "fired_at": at.isoformat(),
-               "cleared_at": None, "evidence": copy.deepcopy(dict(evidence))}
+        row = {
+            "id": len(self.d["alerts"]) + 1,
+            "name": name,
+            "state": "firing",
+            "fired_at": at.isoformat(),
+            "cleared_at": None,
+            "evidence": copy.deepcopy(dict(evidence)),
+        }
         self.d["alerts"].append(row)
         return row["id"]
 
@@ -197,8 +211,11 @@ class _Tx:
     def notify(self, key: str, channel: str, payload: Mapping[str, Any], at: datetime) -> bool:
         if key in self.d["notifications"]:
             return False
-        self.d["notifications"][key] = {"channel": channel, "payload": copy.deepcopy(dict(payload)),
-                                        "created_at": at.isoformat()}
+        self.d["notifications"][key] = {
+            "channel": channel,
+            "payload": copy.deepcopy(dict(payload)),
+            "created_at": at.isoformat(),
+        }
         return True
 
 

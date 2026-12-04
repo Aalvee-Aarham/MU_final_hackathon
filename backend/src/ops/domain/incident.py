@@ -171,8 +171,16 @@ def apply(state: dict[str, Any], event: Mapping[str, Any]) -> dict[str, Any]:
             ex.update(status=p["outcome"], receipt=p.get("receipt"), executed_at=at)
     elif t in ("saga_step", "saga_compensated"):
         saga = s["sagas"].setdefault(p["action_id"], {"steps": [], "status": "running", "pr": None})
-        saga["steps"].append({"step": p["step"], "status": p.get("status"), "receipt": p.get("receipt"),
-                              "by": actor, "at": at, "compensation": t == "saga_compensated"})
+        saga["steps"].append(
+            {
+                "step": p["step"],
+                "status": p.get("status"),
+                "receipt": p.get("receipt"),
+                "by": actor,
+                "at": at,
+                "compensation": t == "saga_compensated",
+            }
+        )
         if p.get("pr"):
             saga["pr"] = {**(saga["pr"] or {}), **p["pr"]}
         if p.get("saga_status"):

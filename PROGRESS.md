@@ -142,3 +142,21 @@ Add timestamp, owner, task, branch/commit, test command and status, evidence fil
   - Stream 2 for the reasoning loop and the LLM chaos drills.
   - The coordinator, to approve migration 003.
 
+
+### 2026-12-04 UTC — Stream 3 verification self-check (owner C, branch `stream-3-durable-ops`)
+- **Task:** ran `docs/Arko/stream-3-verification-checklist.md` as a builder self-check. Results are in `docs/Arko/stream-3-verification-report.md`. Independent review and sign-off are still required.
+- **Changes made:**
+  - `ruff format` on the 30 Stream 3 files.
+  - A scenario ID removed from a git-adapter docstring.
+  - 3 tests added for coverage gaps:
+    - 3.1: two workers over 20 rows.
+    - 4.6: a 200 from the effect is not recovery.
+    - 5.12: a worker killed between the branch and PR steps.
+- **Commands (in `backend/`):**
+  - `uv run ruff check .` → exit 0.
+  - `uv run pytest -q` → 238 passed, 12 skipped (BLOCKED: PostgreSQL ×8, stack ×4).
+- **Evidence:** `artifacts/evidence/stream3-verification/`.
+- **FAIL:**
+  - 0.1: unowned formatter-only edits keep the tree dirty.
+  - 0.2: `tests/architecture/test_domain_imports.py` and `tests/unit/test_slo.py` (base app) are not format-clean.
+- **BLOCKED:** PostgreSQL, the LB/Collector drills, the UI rows and the Stream 2 rows (see the report summary).

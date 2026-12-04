@@ -84,8 +84,11 @@ class SimulatedPlant:
             state = self._prepared(state, command.get("context"))
             changes = command["action"]["changes"]
             current = {c["path"]: state["live"].get(c["path"]) for c in changes}
-            stale = {c["path"]: {"expected": c["expected_current"], "live": current[c["path"]]}
-                     for c in changes if current[c["path"]] != c["expected_current"]}
+            stale = {
+                c["path"]: {"expected": c["expected_current"], "live": current[c["path"]]}
+                for c in changes
+                if current[c["path"]] != c["expected_current"]
+            }
             return {"current": current, "stale": stale, "matches": not stale, "provenance": "simulated"}, state
 
         return self._update(command["incident_id"], fn)
@@ -116,8 +119,13 @@ class SimulatedPlant:
     def compensate(self, receipt: Mapping[str, Any]) -> dict[str, Any]:
         undo = [{"path": p, "desired": v} for p, v in (receipt.get("before") or {}).items()]
         key = f"undo:{receipt['idempotency_key']}"
-        return self.apply({"incident_id": receipt["incident_id"],
-                           "action": {"rung": "roll_back", "action_id": receipt["action_id"], "changes": undo}}, key)
+        return self.apply(
+            {
+                "incident_id": receipt["incident_id"],
+                "action": {"rung": "roll_back", "action_id": receipt["action_id"], "changes": undo},
+            },
+            key,
+        )
 
     # ---- Plant port -----------------------------------------------------------------------------------------------
 
@@ -127,10 +135,15 @@ class SimulatedPlant:
                 raise ValueError("the plant for this incident has not been prepared")
             seen = len(state["controller_events"])
             windows = model.tick(state, minutes)
-            return {"windows": windows, "live": dict(state["live"]),
-                    "desired": dict(state["desired"]) if state["desired"] is not None else None,
-                    "synced": model.synced(state), "now": state["now"],
-                    "events": state["controller_events"][seen:], "provenance": "simulated"}, state
+            return {
+                "windows": windows,
+                "live": dict(state["live"]),
+                "desired": dict(state["desired"]) if state["desired"] is not None else None,
+                "synced": model.synced(state),
+                "now": state["now"],
+                "events": state["controller_events"][seen:],
+                "provenance": "simulated",
+            }, state
 
         return self._update(incident_id, fn)
 

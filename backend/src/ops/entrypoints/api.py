@@ -58,12 +58,15 @@ app = FastAPI(title="CHA-BAGAN OPS AI", version="0.1.0", lifespan=lifespan)
 async def instance_header(request: Request, call_next):
     started = time.perf_counter()
     route = request.url.path
-    with TELEMETRY.span(f"{request.method} {route}", {"http.request.method": request.method, "url.path": route,
-                                                     "request.id": request.headers.get("X-Request-Id")}) as span:
+    with TELEMETRY.span(
+        f"{request.method} {route}",
+        {"http.request.method": request.method, "url.path": route, "request.id": request.headers.get("X-Request-Id")},
+    ) as span:
         response = await call_next(request)
         span.set_attribute("http.response.status_code", response.status_code)
-    TELEMETRY.record_request(route if response.status_code != 404 else "unmatched", response.status_code,
-                             time.perf_counter() - started)
+    TELEMETRY.record_request(
+        route if response.status_code != 404 else "unmatched", response.status_code, time.perf_counter() - started
+    )
     response.headers["X-Instance-Id"] = INSTANCE_ID
     if request.headers.get("X-Request-Id"):  # the LB forwards it; echo it for end-to-end correlation
         response.headers["X-Request-Id"] = request.headers["X-Request-Id"]

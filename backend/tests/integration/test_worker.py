@@ -13,6 +13,7 @@ from support import fixture_facts as ff
 from support import worker_env as we
 
 from ops.adapters.remediation.plant import model
+from ops.domain.errors import DomainError
 
 
 @pytest.fixture
@@ -32,8 +33,12 @@ def test_corrected_a_executes_once_verifies_and_closes(env, fixtures_present):
     doc = env.doc(iid)
     assert doc["status"] == "VERIFYING"  # verified, waiting for the human closure
     ver = doc["verification"]
-    assert (ver["cause_removed"], ver["symptom_resolved"], ver["hold"], ver["provenance"]) == (True, True, True,
-                                                                                               "simulated")
+    assert (ver["cause_removed"], ver["symptom_resolved"], ver["hold"], ver["provenance"]) == (
+        True,
+        True,
+        True,
+        "simulated",
+    )
     assert ver["evidence"][0]["label"].startswith("SIMULATED")
     receipt = doc["executions"][next(iter(doc["executions"]))]["receipt"]
     assert receipt["before"] == {model.MAX_CONNECTIONS: "20", model.MAX_PENDING: "10"}
@@ -68,11 +73,25 @@ def m_post_revert_stats() -> dict:
     """Post-revert error statistics measured from scenario M's own counters (the cause was already reverted at
     01:50 and the overload persisted): the data, not a label, makes the plant metastable."""
     m = ff.advanced_doc("scenario-M.json")
-    ok = next(c["values"] for c in m["counters"] if c["name"] == "istio_requests_total" and c["labels"] == {
-        "reporter": "destination", "destination_service": "payments-api", "response_code": "200",
-        "response_flags": "-"})
-    bad = [c["values"] for c in m["counters"] if c["name"] == "istio_requests_total"
-           and c["labels"].get("reporter") == "source" and c["labels"].get("response_code") == "503"]
+    ok = next(
+        c["values"]
+        for c in m["counters"]
+        if c["name"] == "istio_requests_total"
+        and c["labels"]
+        == {
+            "reporter": "destination",
+            "destination_service": "payments-api",
+            "response_code": "200",
+            "response_flags": "-",
+        }
+    )
+    bad = [
+        c["values"]
+        for c in m["counters"]
+        if c["name"] == "istio_requests_total"
+        and c["labels"].get("reporter") == "source"
+        and c["labels"].get("response_code") == "503"
+    ]
     a, b = 4305, m["window"]["points"] - 1  # 01:50 revert -> end of window, 1-minute points
     d_ok, d_bad = ok[b] - ok[a], sum(s[b] - s[a] for s in bad)
     return {"total": d_ok + d_bad, "errors": d_bad, "max_attempt": 1, "seconds": (b - a) * 60}
@@ -82,8 +101,13 @@ def test_m_shaped_overload_replans_as_held_load_shed_then_escalates(env, fixture
     iid = env.open("corrected/A", "a41f9c2")
     state = env.svc.commands.state(iid)
     ctx = env.worker().plant_context(state)
-    env.svc.plant.prepare({**ctx, "stats": m_post_revert_stats(),
-                           "observed_config": {model.MAX_CONNECTIONS: "200", model.MAX_PENDING: "1024"}})
+    env.svc.plant.prepare(
+        {
+            **ctx,
+            "stats": m_post_revert_stats(),
+            "observed_config": {model.MAX_CONNECTIONS: "200", model.MAX_PENDING: "1024"},
+        }
+    )
     env.plan_and_execute(iid)
     env.worker().drain()
     doc = env.doc(iid)
@@ -132,8 +156,16 @@ def test_crash_after_effect_before_receipt_finalises_without_a_second_effect(env
             raise KilledWorker
         return real(cmd, actor)
 
-    w1.commands = type("C", (), {"dispatch": staticmethod(die_on_receipt), "state": env.svc.commands.state,
-                                 "recheck": env.svc.commands.recheck, "store": env.store})()
+    w1.commands = type(
+        "C",
+        (),
+        {
+            "dispatch": staticmethod(die_on_receipt),
+            "state": env.svc.commands.state,
+            "recheck": env.svc.commands.recheck,
+            "store": env.store,
+        },
+    )()
     with pytest.raises(KilledWorker):
         w1.run_once()
     assert env.svc.plant.inspect("K-1") is not None  # the effect happened
@@ -176,9 +208,18 @@ def test_stale_precondition_is_refused_not_overwritten(env, fixtures_present):
     env.plan_and_execute(iid)
     state = env.svc.commands.state(iid)
     ctx = env.worker().plant_context(state)
-    env.svc.plant.apply({"incident_id": iid, "context": ctx, "action": {
-        "rung": "roll_back", "action_id": "someone-else", "changes": [{"path": model.MAX_CONNECTIONS,
-                                                                       "desired": "64"}]}}, "human-hotfix")
+    env.svc.plant.apply(
+        {
+            "incident_id": iid,
+            "context": ctx,
+            "action": {
+                "rung": "roll_back",
+                "action_id": "someone-else",
+                "changes": [{"path": model.MAX_CONNECTIONS, "desired": "64"}],
+            },
+        },
+        "human-hotfix",
+    )
     env.worker().drain()
     ex = next(iter(env.doc(iid)["executions"].values()))
     assert ex["status"] == "refused" and model.MAX_CONNECTIONS in ex["receipt"]["stale_precondition"]
@@ -211,8 +252,15 @@ def test_no_calibration_data_stays_pending_and_never_resolves(env, fixtures_pres
     iid = env.d(ff.open_command(doc), we.SYS).body["incident_id"]  # no run: no stored rows to calibrate from
     c = ff.compact_cause("corrected/A", "a41f9c2")
     env.d({"type": "propose_attribution", "incident_id": iid, "decision": "propose", "candidates": [c]}, we.AGENT)
-    env.d({"type": "review_attribution", "incident_id": iid, "decision": "confirm", "candidate_id": "C1",
-           "rationale": "ok"})
+    env.d(
+        {
+            "type": "review_attribution",
+            "incident_id": iid,
+            "decision": "confirm",
+            "candidate_id": "C1",
+            "rationale": "ok",
+        }
+    )
     env.plan_and_execute(iid)
     env.worker().drain()
     env.clock.advance(seconds=31)
@@ -238,3 +286,60 @@ def test_outbox_rows_are_claimed_in_order_and_lease_is_exclusive(env, fixtures_p
         assert tx.finish_outbox(first["id"], "w2", "done", {}) is False  # not the lease owner
         assert tx.finish_outbox(first["id"], "w1", "done", {}) is True
         assert tx.claim_outbox("w3", env.clock.now() + timedelta(seconds=1), 30) is None
+
+
+def test_two_workers_process_twenty_rows_exactly_once(env):
+    """Checklist 3.1: two workers race over 20 queued rows; every row is handled by exactly one worker, once."""
+    import threading
+
+    with env.store.transaction() as tx:
+        for n in range(20):
+            eid = f"00000000-0000-0000-0000-{n:012d}"
+            tx.append(
+                f"run:{n}",
+                0,
+                [
+                    {
+                        "event_id": eid,
+                        "type": "run_started",
+                        "actor": "t",
+                        "role": "system",
+                        "occurred_at": env.clock.now().isoformat(),
+                        "payload": {},
+                    }
+                ],
+                [{"event_id": eid, "kind": "run_pipeline", "payload": {"run_id": str(n)}}],
+            )
+    workers = [env.worker("worker-1"), env.worker("worker-2")]
+    for w in workers:
+        w.stages = None  # the row body is irrelevant here; only claim/lease exclusivity is under test
+    barrier, handled = threading.Barrier(2), {0: [], 1: []}
+
+    def run(i):
+        barrier.wait()
+        handled[i] = [r["id"] for r in workers[i].drain()]
+
+    threads = [threading.Thread(target=run, args=(i,)) for i in (0, 1)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    ids = handled[0] + handled[1]
+    assert sorted(ids) == sorted({r["id"] for r in env.store.data["outbox"]}) and len(ids) == 20
+    assert all(r["status"] == "done" and r["attempts"] == 1 for r in env.store.data["outbox"])
+
+
+def test_a_200_from_the_effect_is_not_recovery(env, fixtures_present):
+    """Checklist 4.6: the adapter answers "ok" but the target is unchanged; verification must not pass."""
+    iid = env.open("corrected/A", "a41f9c2")
+    env.plan_and_execute(iid)
+    before = dict(env.worker().plant_context(env.svc.commands.state(iid))["current"])
+    env.svc.plant.apply = lambda command, key: {"http_status": 200, "ok": True, "idempotency_key": key}
+    env.worker().drain()
+    doc = env.doc(iid)
+    assert env.svc.plant.snapshot(iid)["live"][model.MAX_CONNECTIONS] == before[model.MAX_CONNECTIONS]
+    assert doc["verifications"] and doc["verifications"][0]["cause_removed"] is False
+    assert doc["status"] != "RESOLVED"
+    with pytest.raises(DomainError) as e:
+        env.d({"type": "close", "incident_id": iid, "rationale": "the API said 200"})
+    assert e.value.code in ("VERIFICATION_REQUIRED", "INVALID_TRANSITION")

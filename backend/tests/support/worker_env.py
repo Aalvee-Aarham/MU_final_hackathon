@@ -43,26 +43,51 @@ class Env:
     def types(self, iid: str) -> list[str]:
         return [e["type"] for e in self.store.events(f"incident:{iid}")]
 
-    def open(self, dataset: str, commit: str, *, context: dict | None = None, cause: dict | None = None,
-             changes: list | None = None, mechanism: str = "config_capacity_limit") -> str:
+    def open(
+        self,
+        dataset: str,
+        commit: str,
+        *,
+        context: dict | None = None,
+        cause: dict | None = None,
+        changes: list | None = None,
+        mechanism: str = "config_capacity_limit",
+    ) -> str:
         run = self.svc.runs.start({"source": "fixture", "dataset": dataset}, SRE)
         cmd = ff.open_command(ff.compact_doc(dataset), run_id=run["run_id"])
         if context is not None:
             cmd["context"] = context
         iid = self.d(cmd, SYS).body["incident_id"]
-        c = cause or (ff.candidate(changes, mechanism=mechanism) if changes else
-                      ff.compact_cause(dataset, commit, mechanism=mechanism))
+        c = cause or (
+            ff.candidate(changes, mechanism=mechanism)
+            if changes
+            else ff.compact_cause(dataset, commit, mechanism=mechanism)
+        )
         self.d({"type": "propose_attribution", "incident_id": iid, "decision": "propose", "candidates": [c]}, AGENT)
-        self.d({"type": "review_attribution", "incident_id": iid, "decision": "confirm",
-                "candidate_id": c["candidate_id"], "rationale": "evidence matches"})
+        self.d(
+            {
+                "type": "review_attribution",
+                "incident_id": iid,
+                "decision": "confirm",
+                "candidate_id": c["candidate_id"],
+                "rationale": "evidence matches",
+            }
+        )
         return iid
 
     def plan_and_execute(self, iid: str, key: str = "K-1", rung: str | None = None) -> dict[str, Any]:
         p = self.d({"type": "propose_plan", "incident_id": iid, **({"rung": rung} if rung else {})}).body
         if p["combined"] == "AWAITING_APPROVAL":
             self.d({"type": "approve", "incident_id": iid, "plan_digest": p["digest"], "rationale": "ok"}, PLAT)
-        r = self.d({"type": "execute", "incident_id": iid, "plan_id": p["plan_id"],
-                    "action_id": p["guard_results"][0]["action_id"], "idempotency_key": key})
+        r = self.d(
+            {
+                "type": "execute",
+                "incident_id": iid,
+                "plan_id": p["plan_id"],
+                "action_id": p["guard_results"][0]["action_id"],
+                "idempotency_key": key,
+            }
+        )
         assert r.status_code == 202, r.body
         return p
 

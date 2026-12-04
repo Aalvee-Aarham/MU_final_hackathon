@@ -99,10 +99,21 @@ def build_worker(
 
     cfg = WorkerConfig(owner=owner, objective=objective_for, **config)
     alerts = AlertService(services.store, services.clock, owner)
-    executor = Executor(services.store, services.commands, services.clock, services.plant, alerts,
-                        telemetry=telemetry, config=cfg, stages=StageRunner(services.store, services.clock))
-    executor.saga = Saga(executor, GitRepo(git_root or runtime_dir() / "gitops"),
-                         review_timeout_minutes=services.policy.approval_timeout_minutes)
+    executor = Executor(
+        services.store,
+        services.commands,
+        services.clock,
+        services.plant,
+        alerts,
+        telemetry=telemetry,
+        config=cfg,
+        stages=StageRunner(services.store, services.clock),
+    )
+    executor.saga = Saga(
+        executor,
+        GitRepo(git_root or runtime_dir() / "gitops"),
+        review_timeout_minutes=services.policy.approval_timeout_minutes,
+    )
     return executor
 
 

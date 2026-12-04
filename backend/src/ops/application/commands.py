@@ -1166,8 +1166,12 @@ class CommandService:
         if ex is None:
             return {"ok": False, "code": "NOT_FOUND", "reason": f"no accepted execution for {action_id}"}
         if plan is None or plan.plan_id != ex["plan_id"] or plan.action(action_id) is None:
-            return {"ok": False, "code": "PLAN_SUPERSEDED",
-                    "reason": f"plan {ex['plan_id']} is no longer current", "status": state["status"]}
+            return {
+                "ok": False,
+                "code": "PLAN_SUPERSEDED",
+                "reason": f"plan {ex['plan_id']} is no longer current",
+                "status": state["status"],
+            }
         with self.store.transaction() as tx:
             ctx = self._guard_context(tx, state, plan, action_id)
         ctx = dataclasses.replace(
@@ -1176,14 +1180,24 @@ class CommandService:
         results = guards.evaluate(ctx)
         combined = guards.combine(results)
         blocking = [r.to_dict() for r in results if r.outcome != guards.PASS]
-        code = {guards.REFUSED: "POLICY_REFUSED", guards.HELD: "HOLD_ACTIVE",
-                guards.AWAITING_APPROVAL: "APPROVAL_MISSING"}.get(combined)
+        code = {
+            guards.REFUSED: "POLICY_REFUSED",
+            guards.HELD: "HOLD_ACTIVE",
+            guards.AWAITING_APPROVAL: "APPROVAL_MISSING",
+        }.get(combined)
         action = plan.action(action_id)
         assert action is not None
-        return {"ok": combined == guards.ALLOWED, "combined": combined, "code": code, "blocking": blocking,
-                "reason": "; ".join(r["reason"] for r in blocking) or "all guards pass",
-                "action": plan.to_dict()["actions"][plan.actions.index(action)], "plan_digest": plan.digest,
-                "status": state["status"], "execution": ex}
+        return {
+            "ok": combined == guards.ALLOWED,
+            "combined": combined,
+            "code": code,
+            "blocking": blocking,
+            "reason": "; ".join(r["reason"] for r in blocking) or "all guards pass",
+            "action": plan.to_dict()["actions"][plan.actions.index(action)],
+            "plan_digest": plan.digest,
+            "status": state["status"],
+            "execution": ex,
+        }
 
     def _record_saga_step(
         self, tx: Transaction, state: dict[str, Any], cmd: Mapping[str, Any], actor: Actor, gate: _Gate
@@ -1200,9 +1214,15 @@ class CommandService:
         if Status(state["status"]) is Status.RESOLVED:
             raise DomainError("INVALID_TRANSITION", "the incident is resolved; the saga is closed")
         kind = "saga_compensated" if cmd.get("compensation") else "saga_step"
-        payload = {"action_id": action_id, "step": step, "status": status, "receipt": _opt(cmd, "receipt", dict),
-                   "pr": _opt(cmd, "pr", dict), "saga_status": _opt(cmd, "saga_status"),
-                   "labels": {"pr_record": "simulated", "ci": "simulated", "controller": "simulated"}}
+        payload = {
+            "action_id": action_id,
+            "step": step,
+            "status": status,
+            "receipt": _opt(cmd, "receipt", dict),
+            "pr": _opt(cmd, "pr", dict),
+            "saga_status": _opt(cmd, "saga_status"),
+            "labels": {"pr_record": "simulated", "ci": "simulated", "controller": "simulated"},
+        }
         out = _Outcome(body={"step": step, "status": status})
         out.events.append(self._event(state, kind, actor, payload))
         return out
@@ -1221,22 +1241,45 @@ class CommandService:
         gate()  # step 3: idempotency, after identifier resolution
         cap.require(actor, "review_pr")
         if saga.get("review"):
-            raise DomainError("INVALID_TRANSITION", f"the PR for {action_id} was already {saga['review']['decision']}d",
-                              "A PR review is recorded once.")
+            raise DomainError(
+                "INVALID_TRANSITION",
+                f"the PR for {action_id} was already {saga['review']['decision']}d",
+                "A PR review is recorded once.",
+            )
         if saga["status"] != "awaiting_review":
             raise DomainError("INVALID_TRANSITION", f"the PR saga is {saga['status']}, not awaiting review")
         if digest != saga["pr"].get("diff_digest"):
-            raise DomainError("PLAN_SUPERSEDED", "the PR diff changed since it was shown for review",
-                              f"Review diff digest {str(saga['pr'].get('diff_digest'))[:12]}.")
+            raise DomainError(
+                "PLAN_SUPERSEDED",
+                "the PR diff changed since it was shown for review",
+                f"Review diff digest {str(saga['pr'].get('diff_digest'))[:12]}.",
+            )
         rationale = _need(cmd, "rationale")
-        reviewed = self._event(state, "pr_reviewed", actor, {"action_id": action_id, "decision": decision,
-                                                             "diff_digest": digest, "rationale": rationale,
-                                                             "pr_id": saga["pr"].get("pr_id")})
+        reviewed = self._event(
+            state,
+            "pr_reviewed",
+            actor,
+            {
+                "action_id": action_id,
+                "decision": decision,
+                "diff_digest": digest,
+                "rationale": rationale,
+                "pr_id": saga["pr"].get("pr_id"),
+            },
+        )
         out = _Outcome(body={"action_id": action_id, "decision": decision})
         out.events.append(reviewed)
-        out.outbox.append({"event_id": reviewed["event_id"], "kind": "saga_step",
-                           "payload": {"incident_id": state["incident_id"], "action_id": action_id,
-                                       "op": "resume" if decision == "approve" else "abort"}})
+        out.outbox.append(
+            {
+                "event_id": reviewed["event_id"],
+                "kind": "saga_step",
+                "payload": {
+                    "incident_id": state["incident_id"],
+                    "action_id": action_id,
+                    "op": "resume" if decision == "approve" else "abort",
+                },
+            }
+        )
         return out
 
     def _return_to_planning(

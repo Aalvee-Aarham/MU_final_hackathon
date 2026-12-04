@@ -354,8 +354,12 @@ def test_variant_revert_conflict_flags_the_later_emergency_field(fixtures_presen
 def test_variant_sync_window_lets_the_git_pr_proceed_and_holds_only_the_sync(fixtures_present):
     doc = ff.advanced_doc("variants/gitops-sync-window.json")
     git = [ff.change_from_git_event(e) for e in doc["change_events"] if e.get("sha") == "a41f9c2"]
-    ctx = ctx_for(ff.candidate(git), now=datetime.fromisoformat(doc["window"]["end"]), context=doc["context"],
-                  rung="open_revert_pr")
+    ctx = ctx_for(
+        ff.candidate(git),
+        now=datetime.fromisoformat(doc["window"]["end"]),
+        context=doc["context"],
+        rung="open_revert_pr",
+    )
     r = by_guard(ctx)["sync_window"]
     assert r.outcome == "PASS" and r.detail["sync_held_until"] == "2026-12-03T04:00:00+06:00"
     assert "not an active controller conflict" in r.reason

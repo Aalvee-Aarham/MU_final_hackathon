@@ -36,11 +36,27 @@ class Saga:
 
     # ---- helpers ------------------------------------------------------------------------------------------------
 
-    def _step(self, iid: str, action_id: str, step: str, status: str, receipt: Mapping[str, Any] | None = None,
-              *, pr: Mapping[str, Any] | None = None, saga_status: str | None = None,
-              compensation: bool = False) -> None:
-        cmd: dict[str, Any] = {"type": "record_saga_step", "incident_id": iid, "action_id": action_id, "step": step,
-                               "status": status, "receipt": dict(receipt or {}), "compensation": compensation}
+    def _step(
+        self,
+        iid: str,
+        action_id: str,
+        step: str,
+        status: str,
+        receipt: Mapping[str, Any] | None = None,
+        *,
+        pr: Mapping[str, Any] | None = None,
+        saga_status: str | None = None,
+        compensation: bool = False,
+    ) -> None:
+        cmd: dict[str, Any] = {
+            "type": "record_saga_step",
+            "incident_id": iid,
+            "action_id": action_id,
+            "step": step,
+            "status": status,
+            "receipt": dict(receipt or {}),
+            "compensation": compensation,
+        }
         if pr is not None:
             cmd["pr"] = dict(pr)
         if saga_status is not None:
@@ -65,10 +81,21 @@ class Saga:
         for c in list(cand.get("changes") or []) + list(state.get("observed_changes") or []):
             t = c.get("target") or {}
             if c.get("field") and t.get("path"):
-                out.append({"path": t["path"], "kind": t.get("kind"), "name": t.get("name"), "field": c["field"],
-                            "previous": c.get("previous"), "current": c.get("current"), "commit": c.get("commit"),
-                            "principal": c.get("principal"), "committed_at": c.get("committed_at"),
-                            "message": c.get("message"), "change_record": c.get("change_record")})
+                out.append(
+                    {
+                        "path": t["path"],
+                        "kind": t.get("kind"),
+                        "name": t.get("name"),
+                        "field": c["field"],
+                        "previous": c.get("previous"),
+                        "current": c.get("current"),
+                        "commit": c.get("commit"),
+                        "principal": c.get("principal"),
+                        "committed_at": c.get("committed_at"),
+                        "message": c.get("message"),
+                        "change_record": c.get("change_record"),
+                    }
+                )
         return out
 
     def _fail(self, iid: str, action_id: str, branch: str | None, why: str, receipt: Mapping[str, Any]) -> Outcome:
@@ -76,18 +103,27 @@ class Saga:
         state = self.x.commands.state(iid)
         saga = state["sagas"].get(action_id) or {}
         if saga.get("pr"):
-            self._step(iid, action_id, "close_pr", "ok", {"pr_id": saga["pr"].get("pr_id"), "why": why},
-                       compensation=True, saga_status="compensated")
+            self._step(
+                iid,
+                action_id,
+                "close_pr",
+                "ok",
+                {"pr_id": saga["pr"].get("pr_id"), "why": why},
+                compensation=True,
+                saga_status="compensated",
+            )
         if branch and self.git.delete_branch(branch):
-            self._step(iid, action_id, "delete_branch", "ok", {"branch": branch}, compensation=True,
-                       saga_status="compensated")
+            self._step(
+                iid, action_id, "delete_branch", "ok", {"branch": branch}, compensation=True, saga_status="compensated"
+            )
         self.x._record(iid, action_id, "failed", {**receipt, "saga": "compensated"}, reason=why)
         return Outcome("done", {"saga": "compensated", "why": why})
 
     # ---- entry points --------------------------------------------------------------------------------------------
 
-    def start(self, payload: Mapping[str, Any], row: Mapping[str, Any], state: Mapping[str, Any],
-              check: Mapping[str, Any]) -> Outcome:
+    def start(
+        self, payload: Mapping[str, Any], row: Mapping[str, Any], state: Mapping[str, Any], check: Mapping[str, Any]
+    ) -> Outcome:
         """execute_action on the git channel: steps 1-3, then wait for the human review (this row is the timer)."""
         iid, action_id = payload["incident_id"], payload["action_id"]
         action = check["action"]
@@ -95,40 +131,76 @@ class Saga:
         if saga and saga.get("status") == "awaiting_review":
             opened = datetime.fromisoformat(self._done(saga, "pr_opened")["receipt"]["opened_at"])
             if saga.get("review") is None and self.x.clock.now() >= opened + self.review_timeout:
-                return self._fail(iid, action_id, saga["pr"].get("branch"), "PR review timed out; never auto-merged",
-                                  {"pr_id": saga["pr"].get("pr_id")})
+                return self._fail(
+                    iid,
+                    action_id,
+                    saga["pr"].get("branch"),
+                    "PR review timed out; never auto-merged",
+                    {"pr_id": saga["pr"].get("pr_id")},
+                )
             return Outcome("done", {"saga": "awaiting_review"})
         if self.x._kill_switch():
             self.x._record(iid, action_id, "refused", {"guard": "kill_switch"}, reason="kill switch is on")
             return Outcome("done", {"outcome": "refused", "why": "kill_switch"})
         if not check["ok"]:
-            self.x._record(iid, action_id, "refused", {"code": check.get("code"), "blocking": check.get("blocking")},
-                           reason=f"guard re-check before opening the PR: {check['reason']}")
+            self.x._record(
+                iid,
+                action_id,
+                "refused",
+                {"code": check.get("code"), "blocking": check.get("blocking")},
+                reason=f"guard re-check before opening the PR: {check['reason']}",
+            )
             return Outcome("done", {"outcome": "refused", "why": check.get("code")})
         self.git.seed(self._history(state))
         target = action["target"]
         branch = self.branch_name(iid, action)
         patch = self.git.patch(target, action["changes"])
         if not self._done(saga, "patch"):
-            self._step(iid, action_id, "patch", "ok" if patch["changed"] else "failed",
-                       {k: patch[k] for k in ("path", "base_sha", "diff", "diff_digest", "changed", "preserved",
-                                              "already", "untouched")}, saga_status="running")
+            self._step(
+                iid,
+                action_id,
+                "patch",
+                "ok" if patch["changed"] else "failed",
+                {
+                    k: patch[k]
+                    for k in ("path", "base_sha", "diff", "diff_digest", "changed", "preserved", "already", "untouched")
+                },
+                saga_status="running",
+            )
         if not patch["changed"]:
             why = "nothing to change: HEAD no longer holds the expected values (stale precondition)"
             return self._fail(iid, action_id, None, why, {"preserved": patch["preserved"]})
-        message = (f"cha-bagan-ops: restore {', '.join(patch['changed'])} on {target.get('name')}\n\n"
-                   f"Incident: {iid}\nAction: {action_id}\nAction-Digest: {action['digest']}\n"
-                   + "".join(f"Preserved: {p} (changed later by {v['last_commit'].get('sha')})\n"
-                             for p, v in patch["preserved"].items()))
+        message = (
+            f"cha-bagan-ops: restore {', '.join(patch['changed'])} on {target.get('name')}\n\n"
+            f"Incident: {iid}\nAction: {action_id}\nAction-Digest: {action['digest']}\n"
+            + "".join(
+                f"Preserved: {p} (changed later by {v['last_commit'].get('sha')})\n"
+                for p, v in patch["preserved"].items()
+            )
+        )
         pushed = self.git.push_branch(branch, target, patch["content"], message)
         if not self._done(saga, "branch"):
             self._step(iid, action_id, "branch", "ok", pushed)
-        pr = {"pr_id": f"PR-{action['digest'][:8]}", "branch": branch, "diff_digest": patch["diff_digest"],
-              "title": message.splitlines()[0], "diff": patch["diff"], "preserved": patch["preserved"],
-              "evidence_refs": action.get("evidence_refs"), "provenance": "simulated PR record (local bare repo)"}
+        pr = {
+            "pr_id": f"PR-{action['digest'][:8]}",
+            "branch": branch,
+            "diff_digest": patch["diff_digest"],
+            "title": message.splitlines()[0],
+            "diff": patch["diff"],
+            "preserved": patch["preserved"],
+            "evidence_refs": action.get("evidence_refs"),
+            "provenance": "simulated PR record (local bare repo)",
+        }
         opened_at = self.x.clock.now()
-        self._step(iid, action_id, "pr_opened", "ok", {"pr_id": pr["pr_id"], "opened_at": opened_at.isoformat()},
-                   pr=pr, saga_status="awaiting_review")
+        self._step(
+            iid,
+            action_id,
+            "pr_opened",
+            "ok",
+            {"pr_id": pr["pr_id"], "opened_at": opened_at.isoformat()},
+            pr=pr,
+            saga_status="awaiting_review",
+        )
         return Outcome("pending", {"saga": "awaiting_review", "pr_id": pr["pr_id"]}, opened_at + self.review_timeout)
 
     def step(self, payload: Mapping[str, Any], row: Mapping[str, Any]) -> Outcome:
@@ -146,8 +218,9 @@ class Saga:
             return Outcome("dead", {"error": "VALIDATION_ERROR", "message": f"unknown saga op {op!r}"})
         return self._after_review(iid, action_id, state, saga, branch)
 
-    def _after_review(self, iid: str, action_id: str, state: Mapping[str, Any], saga: Mapping[str, Any],
-                      branch: str) -> Outcome:
+    def _after_review(
+        self, iid: str, action_id: str, state: Mapping[str, Any], saga: Mapping[str, Any], branch: str
+    ) -> Outcome:
         check = self.x.commands.recheck(iid, action_id)
         action = check["action"]
         target = action["target"]
@@ -165,8 +238,9 @@ class Saga:
         # step 6: merge
         merged = self._done(saga, "merge")
         if merged is None:
-            m = self.git.merge(branch, f"Merge {branch} (reviewed {saga['review']['diff_digest'][:12]} by "
-                                       f"{saga['review']['by']})")
+            m = self.git.merge(
+                branch, f"Merge {branch} (reviewed {saga['review']['diff_digest'][:12]} by {saga['review']['by']})"
+            )
             self._step(iid, action_id, "merge", "ok", m, saga_status="merged")
             merged = {"receipt": m}
         merge_sha = merged["receipt"]["merge_sha"]
@@ -181,22 +255,44 @@ class Saga:
             adv = self.x.plant.advance(iid, 1)
             skipped = [e for e in adv["events"] if e.get("event") == "sync-skipped"]
             if skipped and not held_reported:
-                self._step(iid, action_id, "sync", "held", {"reason": skipped[0]["reason"],
-                                                            "until": skipped[0].get("until"),
-                                                            "label": "deny sync window: HOLD, no active conflict"})
+                self._step(
+                    iid,
+                    action_id,
+                    "sync",
+                    "held",
+                    {
+                        "reason": skipped[0]["reason"],
+                        "until": skipped[0].get("until"),
+                        "label": "deny sync window: HOLD, no active conflict",
+                    },
+                )
                 held_reported = True
             if adv["synced"]:
-                self._step(iid, action_id, "sync", "ok", {"revision": merge_sha, "synced_at": adv["now"],
-                                                          "provenance": "simulated"}, saga_status="synced")
+                self._step(
+                    iid,
+                    action_id,
+                    "sync",
+                    "ok",
+                    {"revision": merge_sha, "synced_at": adv["now"], "provenance": "simulated"},
+                    saga_status="synced",
+                )
                 preserved = (patch_step.get("receipt") or {}).get("preserved") or {}
-                receipt = {"channel": "git", "merge_sha": merge_sha, "branch": branch, "applied_at": adv["now"],
-                           "pr_id": saga["pr"]["pr_id"], "provenance": "simulated controller sync",
-                           "preserved_values": {p: v["head"] for p, v in preserved.items()}}
+                receipt = {
+                    "channel": "git",
+                    "merge_sha": merge_sha,
+                    "branch": branch,
+                    "applied_at": adv["now"],
+                    "pr_id": saga["pr"]["pr_id"],
+                    "provenance": "simulated controller sync",
+                    "preserved_values": {p: v["head"] for p, v in preserved.items()},
+                }
                 status = self.x._record(iid, action_id, "applied", receipt)
                 self.x.alerts.controller_aligned(iid, f"desired state merged ({merge_sha[:8]}) and synced")
                 return Outcome("done", {"saga": "synced", "merge_sha": merge_sha, "incident_status": status})
-        why = (f"merged {merge_sha[:8]} but no controller applied it within {SYNC_HORIZON_MINUTES} simulated minutes"
-               " (no owning controller, or sync kept deferred)")
+        why = (
+            f"merged {merge_sha[:8]} but no controller applied it within {SYNC_HORIZON_MINUTES} simulated minutes"
+            " (no owning controller, or sync kept deferred)"
+        )
         self._step(iid, action_id, "sync", "failed", {"revision": merge_sha, "why": why})
         self.x._record(iid, action_id, "uncertain", {"channel": "git", "merge_sha": merge_sha}, reason=why)
         return Outcome("done", {"saga": "sync_not_observed", "merge_sha": merge_sha})

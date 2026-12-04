@@ -11,8 +11,10 @@ from typing import Any
 
 
 def _labels(d: Mapping[str, Any]) -> str:
-    body = ",".join(f'{k}="{str(v).replace(chr(92), chr(92) * 2).replace(chr(34), chr(92) + chr(34))}"'
-                    for k, v in sorted(d.items()))
+    body = ",".join(
+        f'{k}="{str(v).replace(chr(92), chr(92) * 2).replace(chr(34), chr(92) + chr(34))}"'
+        for k, v in sorted(d.items())
+    )
     return "{" + body + "}"
 
 
@@ -21,11 +23,16 @@ def render(states: Iterable[Mapping[str, Any]]) -> str:
         "# HELP istio_requests_total Requests through the simulated mesh (provenance=simulated).",
         "# TYPE istio_requests_total counter",
     ]
-    gauges = ["# HELP chabagan_plant_reject_fraction Simulated pool reject fraction.",
-              "# TYPE chabagan_plant_reject_fraction gauge"]
+    gauges = [
+        "# HELP chabagan_plant_reject_fraction Simulated pool reject fraction.",
+        "# TYPE chabagan_plant_reject_fraction gauge",
+    ]
     for s in states:
-        base = {"incident_id": s["incident_id"], "destination_service": s["target"].get("name") or "unknown",
-                "provenance": "simulated"}
+        base = {
+            "incident_id": s["incident_id"],
+            "destination_service": s["target"].get("name") or "unknown",
+            "provenance": "simulated",
+        }
         ok = sum(w["good"] for w in s["windows"])
         bad = sum(w["total"] - w["good"] for w in s["windows"])
         flags = s["windows"][-1]["response_flags"] if s["windows"] else "-"

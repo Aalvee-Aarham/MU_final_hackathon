@@ -28,14 +28,26 @@ def saga_of(env, iid):
 
 def review(env, iid, decision="approve", actor=we.PLAT, digest=None):
     action_id, saga = saga_of(env, iid)
-    return env.d({"type": "review_pr", "incident_id": iid, "action_id": action_id, "decision": decision,
-                  "diff_digest": digest or saga["pr"]["diff_digest"], "rationale": "diff reviewed"}, actor)
+    return env.d(
+        {
+            "type": "review_pr",
+            "incident_id": iid,
+            "action_id": action_id,
+            "decision": decision,
+            "diff_digest": digest or saga["pr"]["diff_digest"],
+            "rationale": "diff reviewed",
+        },
+        actor,
+    )
 
 
 def variant(name):
     doc = ff.advanced_doc(f"variants/{name}.json")
-    git = [ff.change_from_git_event(e) for e in doc["change_events"]
-           if e["source"] == "git" and e["path"].endswith("ledger-service.yaml")]
+    git = [
+        ff.change_from_git_event(e)
+        for e in doc["change_events"]
+        if e["source"] == "git" and e["path"].endswith("ledger-service.yaml")
+    ]
     return doc, git
 
 
@@ -47,8 +59,10 @@ def test_corrected_g_out_of_band_refused_then_pr_path_merges_syncs_and_verifies(
     env.worker().drain()
     action_id, saga = saga_of(env, iid)
     assert saga["status"] == "awaiting_review" and saga["pr"]["branch"].startswith(f"chabagan/{iid}/")
-    assert "-  maxConnections: 20" in saga["pr"]["diff"].replace("      ", "") or "maxConnections: 20" in \
-        saga["pr"]["diff"]
+    assert (
+        "-  maxConnections: 20" in saga["pr"]["diff"].replace("      ", "")
+        or "maxConnections: 20" in saga["pr"]["diff"]
+    )
     assert env.doc(iid)["status"] == "EXECUTING"  # nothing merged, nothing claimed yet
     with pytest.raises(DomainError) as e:
         review(env, iid, actor=we.SRE)
@@ -63,8 +77,14 @@ def test_corrected_g_out_of_band_refused_then_pr_path_merges_syncs_and_verifies(
     env.worker().drain()
     doc = env.doc(iid)
     steps = [(s["step"], s["status"]) for s in doc["sagas"][action_id]["steps"]]
-    assert steps == [("patch", "ok"), ("branch", "ok"), ("pr_opened", "ok"), ("ci", "ok"), ("merge", "ok"),
-                     ("sync", "ok")]
+    assert steps == [
+        ("patch", "ok"),
+        ("branch", "ok"),
+        ("pr_opened", "ok"),
+        ("ci", "ok"),
+        ("merge", "ok"),
+        ("sync", "ok"),
+    ]
     assert doc["status"] == "VERIFYING" and doc["verification"]["cause_removed"] is True
     repo = GitRepo(env.git_root)
     log = repo.log()
@@ -112,15 +132,33 @@ def test_revert_conflict_preserves_the_later_emergency_change(env, fixtures_pres
 def test_ci_rejects_a_blanket_revert_that_would_erase_the_emergency_field(env, fixtures_present):
     _, git = variant("gitops-revert-conflict")
     repo = GitRepo(env.git_root)
-    repo.seed([{"path": g["target"]["path"], "kind": g["target"]["kind"], "name": g["target"]["name"],
-                "field": g["field"], "previous": g["previous"], "current": g["current"], "commit": g["commit"],
-                "principal": g["principal"], "committed_at": g["committed_at"], "message": g["message"],
-                "change_record": g.get("change_record")} for g in git])
+    repo.seed(
+        [
+            {
+                "path": g["target"]["path"],
+                "kind": g["target"]["kind"],
+                "name": g["target"]["name"],
+                "field": g["field"],
+                "previous": g["previous"],
+                "current": g["current"],
+                "commit": g["commit"],
+                "principal": g["principal"],
+                "committed_at": g["committed_at"],
+                "message": g["message"],
+                "change_record": g.get("change_record"),
+            }
+            for g in git
+        ]
+    )
     target = git[0]["target"]
     emergency = next(g for g in git if g["commit"] != "a41f9c2")
-    blanket = repo.patch(target, [
-        {"path": model.MAX_CONNECTIONS, "expected_current": "20", "desired": "200"},
-        {"path": PENDING, "expected_current": emergency["current"], "desired": emergency["previous"]}])
+    blanket = repo.patch(
+        target,
+        [
+            {"path": model.MAX_CONNECTIONS, "expected_current": "20", "desired": "200"},
+            {"path": PENDING, "expected_current": emergency["current"], "desired": emergency["previous"]},
+        ],
+    )
     repo.push_branch("blanket", target, blanket["content"], "plain revert")
     ci = repo.ci("blanket", target, [model.MAX_CONNECTIONS])
     assert ci["passed"] is False
@@ -133,8 +171,9 @@ def test_ci_rejects_a_blanket_revert_that_would_erase_the_emergency_field(env, f
 
 def test_sync_window_holds_the_sync_until_the_window_ends(env, fixtures_present):
     doc, git = variant("gitops-sync-window")
-    iid = env.open("corrected/G", "a41f9c2", context=doc["context"], changes=[g for g in git
-                                                                             if g["commit"] == "a41f9c2"])
+    iid = env.open(
+        "corrected/G", "a41f9c2", context=doc["context"], changes=[g for g in git if g["commit"] == "a41f9c2"]
+    )
     oob = env.d({"type": "propose_plan", "incident_id": iid}).body
     assert oob["combined"] == "HELD"  # out-of-band during a deny window: held, not a conflict
     env.plan_and_execute(iid, rung="open_revert_pr")
@@ -151,8 +190,9 @@ def test_sync_window_holds_the_sync_until_the_window_ends(env, fixtures_present)
 
 def test_flux_slow_out_of_band_fix_is_predicted_to_regress_and_the_pr_path_holds(env, fixtures_present):
     doc, git = variant("gitops-flux-slow")
-    iid = env.open("corrected/G", "a41f9c2", context=doc["context"], changes=[g for g in git
-                                                                             if g["commit"] == "a41f9c2"])
+    iid = env.open(
+        "corrected/G", "a41f9c2", context=doc["context"], changes=[g for g in git if g["commit"] == "a41f9c2"]
+    )
     env.plan_and_execute(iid)  # out-of-band roll_back (Flux has no self-heal, so it is not refused)
     env.worker().drain()
     doc_now = env.doc(iid)
@@ -176,9 +216,15 @@ def test_controller_revert_of_an_applied_fix_fires_and_clears_the_alert(env, fix
     iid = env.open("corrected/A", "a41f9c2")
     ctx = env.worker().plant_context(env.svc.commands.state(iid))
     # The live object is owned by a self-healing controller whose Git state still holds the cause.
-    env.svc.plant.prepare({**ctx, "desired": dict(ctx["current"]),
-                           "controllers": [{"name": "argocd", "path": "infra/mesh", "self_heal": True,
-                                            "self_heal_backoff_seconds": [2, 6, 18]}]})
+    env.svc.plant.prepare(
+        {
+            **ctx,
+            "desired": dict(ctx["current"]),
+            "controllers": [
+                {"name": "argocd", "path": "infra/mesh", "self_heal": True, "self_heal_backoff_seconds": [2, 6, 18]}
+            ],
+        }
+    )
     env.plan_and_execute(iid)
     env.worker().drain()
     alerts = [a for a in env.store.data["alerts"] if a["name"] == "controller_reverted_action"]
@@ -224,3 +270,33 @@ def test_kill_switch_before_merge_compensates(env, fixtures_present):
     head = GitRepo(env.git_root).log(1)
     env.worker().drain()
     assert env.doc(iid)["status"] == "ESCALATED" and GitRepo(env.git_root).log(1) == head
+
+
+class KilledWorker(BaseException):
+    """The worker process dies; not an Exception, so nothing inside the worker can catch it."""
+
+
+def test_worker_killed_between_branch_and_pr_resumes_without_duplicates(env, fixtures_present):
+    """Checklist 5.12: crash after the branch step, before the PR record; the next worker resumes by inspection."""
+    iid = env.open("corrected/G", "a41f9c2")
+    env.plan_and_execute(iid, rung="open_revert_pr")
+    w1 = env.worker("worker-1")
+    real = w1.saga._step
+
+    def dies_at_pr(iid_, action_id, step, *a, **k):
+        if step == "pr_opened":
+            raise KilledWorker()
+        return real(iid_, action_id, step, *a, **k)
+
+    w1.saga._step = dies_at_pr
+    with pytest.raises(KilledWorker):
+        w1.drain()
+    _, saga = saga_of(env, iid)
+    assert [s["step"] for s in saga["steps"]] == ["patch", "branch"]
+    env.clock.advance(seconds=31)  # the lease expires
+    env.worker("worker-2").drain()
+    _, saga = saga_of(env, iid)
+    steps = [s["step"] for s in saga["steps"]]
+    assert steps == ["patch", "branch", "pr_opened"] and saga["status"] == "awaiting_review"
+    branches = GitRepo(env.git_root)._git("branch", "--list", "chabagan/*").split()
+    assert branches == [saga["pr"]["branch"]]  # one branch, one PR record

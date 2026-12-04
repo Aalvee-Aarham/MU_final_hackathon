@@ -36,8 +36,14 @@ class AlertService:
     # ---- transitions ---------------------------------------------------------------------------------------------
 
     def _event(self, kind: str, name: str, row_id: int, evidence: Mapping[str, Any], at: datetime) -> dict:
-        return {"event_id": str(uuid.uuid4()), "type": kind, "actor": self.evaluator, "role": "system",
-                "occurred_at": at.isoformat(), "payload": {"alert": name, "alert_id": row_id, **evidence}}
+        return {
+            "event_id": str(uuid.uuid4()),
+            "type": kind,
+            "actor": self.evaluator,
+            "role": "system",
+            "occurred_at": at.isoformat(),
+            "payload": {"alert": name, "alert_id": row_id, **evidence},
+        }
 
     def _transition(self, name: str, fire: bool, evidence: Mapping[str, Any]) -> int | None:
         at = self.clock.now()
@@ -49,9 +55,12 @@ class AlertService:
                         return None  # already firing / not firing: nothing to record
                     kind = "alert_fired" if fire else "alert_cleared"
                     tx.append(STREAM, tx.version(STREAM), [self._event(kind, name, row_id, evidence, at)])
-                    tx.notify(f"alert:{name}:{row_id}:{kind}", "ops-inbox",
-                              {"alert": name, "state": "firing" if fire else "cleared", "evidence": dict(evidence)},
-                              at)
+                    tx.notify(
+                        f"alert:{name}:{row_id}:{kind}",
+                        "ops-inbox",
+                        {"alert": name, "state": "firing" if fire else "cleared", "evidence": dict(evidence)},
+                        at,
+                    )
                     return row_id
             except ConcurrencyConflict:
                 continue
@@ -98,8 +107,12 @@ class AlertService:
         beat = beats.get("worker")
         hb_age = (now - datetime.fromisoformat(beat["beat_at"])).total_seconds() if beat else None
         q_age = queue.get("oldest_pending_age_s")
-        evidence = {"heartbeat_age_s": hb_age, "oldest_pending_age_s": q_age, "queue": dict(queue),
-                    "evaluated_by": self.evaluator}
+        evidence = {
+            "heartbeat_age_s": hb_age,
+            "oldest_pending_age_s": q_age,
+            "queue": dict(queue),
+            "evaluated_by": self.evaluator,
+        }
         stalled = hb_age is None or hb_age > HEARTBEAT_STALE_S or (q_age is not None and q_age > QUEUE_STALE_S)
         healthy = hb_age is not None and hb_age < HEARTBEAT_OK_S and (q_age is None or q_age < QUEUE_OK_S)
         if stalled:
@@ -114,8 +127,13 @@ class AlertService:
         if not total:
             return None  # no data is not a healthy reading
         burn = ((total - sum(w["good"] for w in recent)) / total) / (1 - objective)
-        evidence = {"incident_id": incident_id, "burn_rate": round(burn, 3), "threshold": PAGE_BURN,
-                    "windows": len(recent), "provenance": recent[-1].get("provenance", "unknown")}
+        evidence = {
+            "incident_id": incident_id,
+            "burn_rate": round(burn, 3),
+            "threshold": PAGE_BURN,
+            "windows": len(recent),
+            "provenance": recent[-1].get("provenance", "unknown"),
+        }
         if burn >= PAGE_BURN:
             self.fire("slo_page_burn", evidence)
         else:
@@ -125,9 +143,17 @@ class AlertService:
     def on_plant_events(self, incident_id: str, events: Sequence[Mapping[str, Any]], applied_at: datetime) -> None:
         for e in events:
             if e.get("event") in ("self-heal", "reconcile") and datetime.fromisoformat(e["at"]) >= applied_at:
-                self.fire("controller_reverted_action", {"incident_id": incident_id, "controller": e.get("controller"),
-                                                         "how": e.get("event"), "reverted": e.get("reverted"),
-                                                         "at": e["at"], "provenance": "simulated"})
+                self.fire(
+                    "controller_reverted_action",
+                    {
+                        "incident_id": incident_id,
+                        "controller": e.get("controller"),
+                        "how": e.get("event"),
+                        "reverted": e.get("reverted"),
+                        "at": e["at"],
+                        "provenance": "simulated",
+                    },
+                )
 
     def controller_aligned(self, incident_id: str, reason: str) -> int | None:
         """Desired state aligned with our fix (PR merged and synced) or the incident resolved: clear at once."""

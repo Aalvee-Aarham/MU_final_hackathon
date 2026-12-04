@@ -66,6 +66,7 @@ def main(argv: list[str] | None = None) -> int:
     port = int(os.environ.get("PLANT_EXPORTER_PORT", "9464"))
     server = None
     if port:
+
         def states() -> list[dict[str, Any]]:
             rows = services.store.incidents({"limit": 50})
             return [s for s in (services.plant.snapshot(r["incident_id"]) for r in rows) if s]

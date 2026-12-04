@@ -58,18 +58,26 @@ def calibrate(
     """Solve demand from stored request statistics {total, errors, max_attempt, seconds}. Returns the calibration
     with `demand` None when the data cannot identify it (no overload observed, or no data): the plant then emits
     nothing and verification stays unknown rather than inventing a healthy answer."""
-    cal: dict[str, Any] = {"source": "run request rows", "demand": None, "rps": None, "retries": 0,
-                           "observed_error_fraction": None, "capacity_current": capacity(current),
-                           "capacity_previous": capacity(previous), "predicted_previous_reject": None,
-                           "reason": None}
+    cal: dict[str, Any] = {
+        "source": "run request rows",
+        "demand": None,
+        "rps": None,
+        "retries": 0,
+        "observed_error_fraction": None,
+        "capacity_current": capacity(current),
+        "capacity_previous": capacity(previous),
+        "predicted_previous_reject": None,
+        "reason": None,
+    }
     if not stats or not stats.get("total"):
         cal["reason"] = "no stored request rows for this incident's run"
         return cal
     total, errors = int(stats["total"]), int(stats["errors"])
     retries = max(int(stats.get("max_attempt") or 1) - 1, 0)
     e = errors / total
-    cal.update(rps=total / max(float(stats.get("seconds") or 1.0), 1.0), retries=retries,
-               observed_error_fraction=round(e, 6))
+    cal.update(
+        rps=total / max(float(stats.get("seconds") or 1.0), 1.0), retries=retries, observed_error_fraction=round(e, 6)
+    )
     c = cal["capacity_current"]
     if c is None:
         cal["reason"] = "current pool fields cannot be parsed"
@@ -196,9 +204,15 @@ def _controller_step(state: dict[str, Any], at: datetime) -> None:
         if window:
             last = state["controller_events"][-1] if state["controller_events"] else {}
             if last.get("event") != "sync-skipped" or last.get("until") != window[1].isoformat():
-                state["controller_events"].append({"at": at.isoformat(), "controller": c.get("name"),
-                                                   "event": "sync-skipped", "reason": "deny window active",
-                                                   "until": window[1].isoformat()})
+                state["controller_events"].append(
+                    {
+                        "at": at.isoformat(),
+                        "controller": c.get("name"),
+                        "event": "sync-skipped",
+                        "reason": "deny window active",
+                        "until": window[1].isoformat(),
+                    }
+                )
             return
         if c.get("interval"):  # Flux style: reconcile on the interval boundary
             elapsed = at - datetime.fromisoformat(state["start"])
@@ -220,8 +234,14 @@ def _revert(state: dict[str, Any], at: datetime, c: Mapping[str, Any], drift: Ma
     state["live"].update(state["desired"])
     state["reverts"] += 1
     state["override_since"] = None
-    state["controller_events"].append({"at": at.isoformat(), "controller": c.get("name"), "event": how,
-                                       "reverted": {k: v[0] for k, v in drift.items()}})
+    state["controller_events"].append(
+        {
+            "at": at.isoformat(),
+            "controller": c.get("name"),
+            "event": how,
+            "reverted": {k: v[0] for k, v in drift.items()},
+        }
+    )
 
 
 def tick(state: dict[str, Any], minutes: int = 1) -> list[dict[str, Any]]:
@@ -276,9 +296,14 @@ def apply_override(state: dict[str, Any], changes: Sequence[Mapping[str, Any]], 
         state["live"][c["path"]] = c["desired"]
     if state["desired"] is not None and synced(state) is False:
         state["override_since"] = at.isoformat()
-    receipt = {"idempotency_key": key, "applied_at": at.isoformat(), "before": before,
-               "after": {c["path"]: c["desired"] for c in changes}, "channel": "out_of_band",
-               "provenance": "simulated"}
+    receipt = {
+        "idempotency_key": key,
+        "applied_at": at.isoformat(),
+        "before": before,
+        "after": {c["path"]: c["desired"] for c in changes},
+        "channel": "out_of_band",
+        "provenance": "simulated",
+    }
     state["ledger"][key] = receipt
     return receipt
 
@@ -288,8 +313,13 @@ def apply_shed(state: dict[str, Any], key: str, at: datetime) -> dict:
     if key in state["ledger"]:
         return state["ledger"][key]
     state["retries_enabled"] = False
-    receipt = {"idempotency_key": key, "applied_at": at.isoformat(), "effect": "retries shed at the caller",
-               "channel": "out_of_band", "provenance": "simulated"}
+    receipt = {
+        "idempotency_key": key,
+        "applied_at": at.isoformat(),
+        "effect": "retries shed at the caller",
+        "channel": "out_of_band",
+        "provenance": "simulated",
+    }
     state["ledger"][key] = receipt
     return receipt
 
@@ -305,5 +335,21 @@ def set_desired(state: dict[str, Any], desired: Mapping[str, Any], revision: str
 
 def public(state: Mapping[str, Any]) -> dict[str, Any]:
     """Parameters shown on /platform/status (no ledger internals)."""
-    return {k: state[k] for k in ("incident_id", "model", "provenance", "seed", "now", "tick", "live", "desired",
-                                  "reverts", "calibration", "p", "retries_enabled", "flags")}
+    return {
+        k: state[k]
+        for k in (
+            "incident_id",
+            "model",
+            "provenance",
+            "seed",
+            "now",
+            "tick",
+            "live",
+            "desired",
+            "reverts",
+            "calibration",
+            "p",
+            "retries_enabled",
+            "flags",
+        )
+    }

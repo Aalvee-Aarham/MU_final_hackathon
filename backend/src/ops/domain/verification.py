@@ -62,8 +62,11 @@ class Verdict:
         return str(self.symptom_resolved.evidence.get("provenance", "unknown"))
 
     def facts(self) -> dict[str, Fact]:
-        return {"cause_removed": self.cause_removed.value, "symptom_resolved": self.symptom_resolved.value,
-                "hold": self.hold.value}
+        return {
+            "cause_removed": self.cause_removed.value,
+            "symptom_resolved": self.symptom_resolved.value,
+            "hold": self.hold.value,
+        }
 
 
 def cause_removed(
@@ -85,8 +88,11 @@ def cause_removed(
         wrong_git = {p: (desired.get(p), v) for p, v in targets.items() if desired.get(p) != v}
         if wrong_git:
             # The live fix will be reverted: the desired state still holds the cause.
-            return Finding(False, "Git desired state still holds the cause; a controller will revert the live fix",
-                           {"desired_vs_target": wrong_git})
+            return Finding(
+                False,
+                "Git desired state still holds the cause; a controller will revert the live fix",
+                {"desired_vs_target": wrong_git},
+            )
         if synced is None:
             return Finding(None, "Git holds the fix but controller sync is not yet confirmed")
         if synced is False:
@@ -94,18 +100,22 @@ def cause_removed(
     return Finding(True, "live (and desired) state equal the action's target", {"target": dict(targets)})
 
 
-def symptom_resolved(
-    windows: Sequence[Window], applied_at: datetime, objective: float, min_requests: int
-) -> Finding:
+def symptom_resolved(windows: Sequence[Window], applied_at: datetime, objective: float, min_requests: int) -> Finding:
     """Judge only windows that start at or after the effect; the latest one decides."""
     post = [w for w in windows if w.start >= applied_at]
     if not post:
         return Finding(None, "no post-action telemetry yet", {"post_windows": 0})
     last = post[-1]
-    ev: dict[str, Any] = {"post_windows": len(post), "window_start": last.start.isoformat(),
-                          "window_end": last.end.isoformat(), "total": last.total, "good": last.good,
-                          "objective": objective, "provenance": last.provenance,
-                          "response_flags": last.response_flags}
+    ev: dict[str, Any] = {
+        "post_windows": len(post),
+        "window_start": last.start.isoformat(),
+        "window_end": last.end.isoformat(),
+        "total": last.total,
+        "good": last.good,
+        "objective": objective,
+        "provenance": last.provenance,
+        "response_flags": last.response_flags,
+    }
     if last.total < min_requests:
         return Finding(None, f"post-action window has {last.total} requests, below the {min_requests} needed", ev)
     sli = last.good / last.total
@@ -121,9 +131,7 @@ def hold(samples: Sequence[Sample], required: timedelta) -> tuple[Finding, bool]
         return Finding(None, "no samples"), False
     ok = [s.cause is True and s.symptom is True for s in samples]
     first_ok = next((i for i, v in enumerate(ok) if v), None)
-    regressed = first_ok is not None and any(
-        s.cause is False or s.symptom is False for s in samples[first_ok + 1 :]
-    )
+    regressed = first_ok is not None and any(s.cause is False or s.symptom is False for s in samples[first_ok + 1 :])
     last = samples[-1]
     if last.cause is False or last.symptom is False:
         why = "recovery regressed during the hold" if regressed else "cause or symptom not resolved"
@@ -134,8 +142,11 @@ def hold(samples: Sequence[Sample], required: timedelta) -> tuple[Finding, bool]
     while start > 0 and ok[start - 1]:
         start -= 1
     held = last.at - samples[start].at
-    ev = {"held_seconds": int(held.total_seconds()), "required_seconds": int(required.total_seconds()),
-          "since": samples[start].at.isoformat()}
+    ev = {
+        "held_seconds": int(held.total_seconds()),
+        "required_seconds": int(required.total_seconds()),
+        "since": samples[start].at.isoformat(),
+    }
     if held >= required:
         return Finding(True, f"held {held} (required {required})", ev), regressed
     return Finding(None, f"held {held} of the required {required}", ev), regressed

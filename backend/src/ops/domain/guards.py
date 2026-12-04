@@ -241,8 +241,12 @@ def sync_window(ctx: GuardContext) -> GuardResult:
                 PASS,
                 f"deny sync window for {ctrl.name} is active until {deny[1].isoformat()}; the PR may proceed and "
                 "the controller sync is held until the window ends (not an active controller conflict)",
-                detail={"controller": ctrl.name, "start": deny[0].isoformat(), "end": deny[1].isoformat(),
-                        "sync_held_until": deny[1].isoformat()},
+                detail={
+                    "controller": ctrl.name,
+                    "start": deny[0].isoformat(),
+                    "end": deny[1].isoformat(),
+                    "sync_held_until": deny[1].isoformat(),
+                },
             )
         if deny:
             return GuardResult(

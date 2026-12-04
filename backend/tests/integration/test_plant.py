@@ -18,10 +18,17 @@ A_STATS = {"total": 30000, "errors": 4260, "max_attempt": 1, "seconds": 300}  # 
 
 
 def plant(controllers=(), windows=(), desired=None, live=BAD, seed=7):
-    return model.new_state(incident_id="I", seed=seed, start=T0, target={"repository": "infra/mesh",
-                                                                         "path": "dr/ledger.yaml"},
-                           live=live, desired=desired, calibration=model.calibrate(BAD, GOOD, A_STATS),
-                           controllers=controllers, sync_windows=windows)
+    return model.new_state(
+        incident_id="I",
+        seed=seed,
+        start=T0,
+        target={"repository": "infra/mesh", "path": "dr/ledger.yaml"},
+        live=live,
+        desired=desired,
+        calibration=model.calibrate(BAD, GOOD, A_STATS),
+        controllers=controllers,
+        sync_windows=windows,
+    )
 
 
 def test_calibration_reproduces_the_observed_rate_and_predicts_the_previous_config():
@@ -36,8 +43,17 @@ def test_calibration_reproduces_the_observed_rate_and_predicts_the_previous_conf
 def test_unidentifiable_demand_emits_nothing():
     assert model.calibrate(BAD, GOOD, {"total": 100, "errors": 0, "max_attempt": 1, "seconds": 60})["demand"] is None
     assert model.calibrate(BAD, GOOD, None)["demand"] is None
-    s = model.new_state(incident_id="I", seed=1, start=T0, target={}, live=BAD, desired=None,
-                        calibration=model.calibrate(BAD, GOOD, None), controllers=(), sync_windows=())
+    s = model.new_state(
+        incident_id="I",
+        seed=1,
+        start=T0,
+        target={},
+        live=BAD,
+        desired=None,
+        calibration=model.calibrate(BAD, GOOD, None),
+        controllers=(),
+        sync_windows=(),
+    )
     assert model.tick(s, 5) == []  # no fabricated windows
 
 
@@ -81,8 +97,7 @@ def test_flux_reconciles_on_its_interval():
 
 def test_deny_window_defers_sync_until_it_ends():
     argo = {"name": "argocd", "path": "infra/mesh", "self_heal": True}
-    deny = {"controller": "argocd", "kind": "deny", "schedule": "0 1 * * *", "duration": "3h",
-            "timezone": "Asia/Dhaka"}
+    deny = {"controller": "argocd", "kind": "deny", "schedule": "0 1 * * *", "duration": "3h", "timezone": "Asia/Dhaka"}
     s = plant(controllers=[argo], windows=[deny], desired=dict(BAD))
     model.set_desired(s, GOOD, "merge-sha")
     windows = model.tick(s, 180)

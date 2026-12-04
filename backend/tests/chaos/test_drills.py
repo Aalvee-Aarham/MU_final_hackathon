@@ -70,8 +70,11 @@ def test_worker_after_dispatch(env, manifest, fixtures_present):
     env.clock.advance(seconds=31)
     manifest.step("worker-2 reclaims; inspect finds the receipt by idempotency key; finalises without re-applying")
     r = env.worker("worker-2").run_once()
-    manifest.observed = {"effects": len(ledger(env)), "finalized_by_inspection": r.get("finalized"),
-                         "action_executed_events": env.types(iid).count("action_executed")}
+    manifest.observed = {
+        "effects": len(ledger(env)),
+        "finalized_by_inspection": r.get("finalized"),
+        "action_executed_events": env.types(iid).count("action_executed"),
+    }
     manifest.event_ids = events(env, iid)
     assert manifest.observed == manifest.expected
 
@@ -84,15 +87,27 @@ def test_kill_switch_mid_run(env, manifest, fixtures_present):
     env.worker().drain()
     action_id = list(env.doc(iid)["executions"])[-1]
     saga = env.doc(iid)["sagas"][action_id]
-    env.d({"type": "review_pr", "incident_id": iid, "action_id": action_id, "decision": "approve",
-           "diff_digest": saga["pr"]["diff_digest"], "rationale": "ok"}, we.PLAT)
+    env.d(
+        {
+            "type": "review_pr",
+            "incident_id": iid,
+            "action_id": action_id,
+            "decision": "approve",
+            "diff_digest": saga["pr"]["diff_digest"],
+            "rationale": "ok",
+        },
+        we.PLAT,
+    )
     manifest.step("PR approved; kill switch turned on before the worker merges")
     env.d({"type": "set_kill_switch", "on": True, "rationale": "chaos drill"})
     env.worker().drain()
     doc = env.doc(iid)
     steps = [s["step"] for s in doc["sagas"][action_id]["steps"]]
-    manifest.observed = {"merged": "merge" in steps, "status": doc["status"],
-                         "refusal_recorded": doc["escalation"]["reason"].startswith("kill switch")}
+    manifest.observed = {
+        "merged": "merge" in steps,
+        "status": doc["status"],
+        "refusal_recorded": doc["escalation"]["reason"].startswith("kill switch"),
+    }
     manifest.event_ids = events(env, iid)
     assert manifest.observed == manifest.expected
 
@@ -105,8 +120,9 @@ class DownStore:
 
     @contextmanager
     def transaction(self):
-        raise DomainError("DEGRADED_DEPENDENCY", "the shared store is unavailable; actions fail closed",
-                          "OperationalError")
+        raise DomainError(
+            "DEGRADED_DEPENDENCY", "the shared store is unavailable; actions fail closed", "OperationalError"
+        )
         yield
 
     def ready(self):
@@ -121,16 +137,23 @@ class DownStore:
 
 def test_db_down(env, manifest, fixtures_present):
     manifest.adapters = {"store": "unreachable (injected)"}
-    manifest.expected = {"execute": "DEGRADED_DEPENDENCY", "readyz": 503, "status_read_only": True,
-                         "worker_effects": 0}
+    manifest.expected = {"execute": "DEGRADED_DEPENDENCY", "readyz": 503, "status_read_only": True, "worker_effects": 0}
     iid = env.open("corrected/A", "a41f9c2")
     p = env.d({"type": "propose_plan", "incident_id": iid}).body
     env.d({"type": "approve", "incident_id": iid, "plan_digest": p["digest"], "rationale": "ok"}, we.PLAT)
     down = bootstrap.build(DownStore(env.store), env.clock, we.POLICY)
     manifest.step("store down: an approved execute is attempted through the API and the worker polls")
     with pytest.raises(DomainError) as e:
-        down.commands.dispatch({"type": "execute", "incident_id": iid, "plan_id": p["plan_id"],
-                                "action_id": p["guard_results"][0]["action_id"], "idempotency_key": "K"}, we.SRE)
+        down.commands.dispatch(
+            {
+                "type": "execute",
+                "incident_id": iid,
+                "plan_id": p["plan_id"],
+                "action_id": p["guard_results"][0]["action_id"],
+                "idempotency_key": "K",
+            },
+            we.SRE,
+        )
     worker = bootstrap.build_worker(down, "worker-x", git_root=env.git_root)
     with pytest.raises(DomainError):
         worker.run_once()
@@ -141,8 +164,12 @@ def test_db_down(env, manifest, fixtures_present):
         status = client.get("/platform/status").json()
     finally:
         bootstrap.override(None)
-    manifest.observed = {"execute": e.value.code, "readyz": ready, "status_read_only": status["read_only"],
-                         "worker_effects": len(ledger(env))}
+    manifest.observed = {
+        "execute": e.value.code,
+        "readyz": ready,
+        "status_read_only": status["read_only"],
+        "worker_effects": len(ledger(env)),
+    }
     assert manifest.observed == manifest.expected
 
 
@@ -154,8 +181,13 @@ def test_same_key_on_two_apis_one_effect(env, manifest, fixtures_present):
     env.d({"type": "approve", "incident_id": iid, "plan_digest": p["digest"], "rationale": "ok"}, we.PLAT)
     api1, api2 = (bootstrap.build(env.store, env.clock, we.POLICY) for _ in range(2))
     barrier, codes = threading.Barrier(2), []
-    cmd = {"type": "execute", "incident_id": iid, "plan_id": p["plan_id"],
-           "action_id": p["guard_results"][0]["action_id"], "idempotency_key": "K-race"}
+    cmd = {
+        "type": "execute",
+        "incident_id": iid,
+        "plan_id": p["plan_id"],
+        "action_id": p["guard_results"][0]["action_id"],
+        "idempotency_key": "K-race",
+    }
 
     def hit(svc):
         barrier.wait()
@@ -169,10 +201,16 @@ def test_same_key_on_two_apis_one_effect(env, manifest, fixtures_present):
         t.join()
     env.worker().drain()
     t = env.types(iid)
-    manifest.observed = {"http": sorted(codes),
-                         "outbox_rows": sum(r["kind"] == "execute_action" for r in env.store.data["outbox"]),
-                         "effects": len(ledger(env)), "audit_rows": t.count("action_accepted") + t.count(
-                             "action_replayed")}
-    manifest.limitations = [("two API service instances in one process over the store port; the PostgreSQL row-lock "
-                             "version runs in tests/integration/test_postgres_store.py (needs DATABASE_URL)")]
+    manifest.observed = {
+        "http": sorted(codes),
+        "outbox_rows": sum(r["kind"] == "execute_action" for r in env.store.data["outbox"]),
+        "effects": len(ledger(env)),
+        "audit_rows": t.count("action_accepted") + t.count("action_replayed"),
+    }
+    manifest.limitations = [
+        (
+            "two API service instances in one process over the store port; the PostgreSQL row-lock "
+            "version runs in tests/integration/test_postgres_store.py (needs DATABASE_URL)"
+        )
+    ]
     assert manifest.observed == manifest.expected

@@ -23,14 +23,17 @@ from ops.adapters.paths import FIXTURES_DIR, REPO_ROOT
 EVIDENCE = Path(os.environ.get("EVIDENCE_DIR", REPO_ROOT / "artifacts" / "evidence"))
 STACK = os.environ.get("CHAOS_STACK") == "1"
 LB_URL = os.environ.get("LB_URL", "http://127.0.0.1:8080")
-STACK_BLOCKED = ("BLOCKED: needs the running stack (PostgreSQL, api-1/api-2, Traefik, Collector). Recover with "
-                 "scripts/stack-up.sh, then CHAOS_STACK=1 uv run pytest tests/chaos -q")
+STACK_BLOCKED = (
+    "BLOCKED: needs the running stack (PostgreSQL, api-1/api-2, Traefik, Collector). Recover with "
+    "scripts/stack-up.sh, then CHAOS_STACK=1 uv run pytest tests/chaos -q"
+)
 
 
 def _sha() -> str:
     out = subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO_ROOT, capture_output=True, text=True, check=False)
-    dirty = subprocess.run(["git", "status", "--porcelain", "backend/src"], cwd=REPO_ROOT, capture_output=True,
-                           text=True, check=False).stdout.strip()
+    dirty = subprocess.run(
+        ["git", "status", "--porcelain", "backend/src"], cwd=REPO_ROOT, capture_output=True, text=True, check=False
+    ).stdout.strip()
     return out.stdout.strip() + ("+uncommitted" if dirty else "")
 
 
@@ -56,13 +59,26 @@ class Manifest:
             path = FIXTURES_DIR / f"{self.fixture.replace('corrected/', 'corrected/scenario-')}.compact.json"
             fixture_sha = hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else None
         body = {
-            "drill": self.name, "utc": now.isoformat(), "bst": now.astimezone(ZoneInfo("Asia/Dhaka")).isoformat(),
-            "code_sha": _sha(), "fixture": self.fixture, "fixture_sha256": fixture_sha, "seed": 7,
-            "versions": {"python": platform.python_version(),
-                         **{p: metadata.version(p) for p in ("fastapi", "psycopg", "opentelemetry-sdk")}},
-            "adapters": self.adapters, "steps": self.steps, "expected": self.expected, "observed": self.observed,
-            "command": f"uv run pytest {' '.join(sys.argv[1:]) or 'tests/chaos'}", "pytest_outcome": outcome,
-            "event_ids": self.event_ids, "limitations": self.limitations, "d23_label": self.label,
+            "drill": self.name,
+            "utc": now.isoformat(),
+            "bst": now.astimezone(ZoneInfo("Asia/Dhaka")).isoformat(),
+            "code_sha": _sha(),
+            "fixture": self.fixture,
+            "fixture_sha256": fixture_sha,
+            "seed": 7,
+            "versions": {
+                "python": platform.python_version(),
+                **{p: metadata.version(p) for p in ("fastapi", "psycopg", "opentelemetry-sdk")},
+            },
+            "adapters": self.adapters,
+            "steps": self.steps,
+            "expected": self.expected,
+            "observed": self.observed,
+            "command": f"uv run pytest {' '.join(sys.argv[1:]) or 'tests/chaos'}",
+            "pytest_outcome": outcome,
+            "event_ids": self.event_ids,
+            "limitations": self.limitations,
+            "d23_label": self.label,
         }
         out = EVIDENCE / f"chaos-{self.name}" / "manifest.json"
         out.parent.mkdir(parents=True, exist_ok=True)

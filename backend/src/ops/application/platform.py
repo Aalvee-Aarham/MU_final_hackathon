@@ -39,8 +39,13 @@ class PlatformStatus:
             return out
         worker = next((b for b in beats if b["component"] == "worker"), None)
         age = (now - datetime.fromisoformat(worker["beat_at"])).total_seconds() if worker else None
-        out.update(store=ready, read_only=not ready["ready"], queue=queue, alerts=alerts,
-                   worker={"heartbeat": worker, "age_s": age, "alive": age is not None and age <= 30})
+        out.update(
+            store=ready,
+            read_only=not ready["ready"],
+            queue=queue,
+            alerts=alerts,
+            worker={"heartbeat": worker, "age_s": age, "alive": age is not None and age <= 30},
+        )
         if age is None or age > 30:
             out["degraded"].append("worker heartbeat missing or stale: queued actions are not being executed")
         plants = []
@@ -48,8 +53,23 @@ class PlatformStatus:
             for row in self.store.incidents({"limit": 50}):
                 snap = self.plant.snapshot(row["incident_id"]) if row["status"] in ACTIVE else None
                 if snap:
-                    plants.append({k: snap[k] for k in ("incident_id", "model", "provenance", "seed", "now", "live",
-                                                        "desired", "reverts", "calibration", "retries_enabled",
-                                                        "flags")})
+                    plants.append(
+                        {
+                            k: snap[k]
+                            for k in (
+                                "incident_id",
+                                "model",
+                                "provenance",
+                                "seed",
+                                "now",
+                                "live",
+                                "desired",
+                                "reverts",
+                                "calibration",
+                                "retries_enabled",
+                                "flags",
+                            )
+                        }
+                    )
         out["plants"] = plants
         return out

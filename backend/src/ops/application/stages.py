@@ -21,16 +21,29 @@ class StageRunner:
 
     def _emit(self, run_id: str, kind: str, payload: Mapping[str, Any]) -> None:
         stream = f"run:{run_id}"
-        event = {"event_id": str(uuid.uuid4()), "type": kind, "actor": "worker", "role": "system",
-                 "occurred_at": self.clock.now().isoformat(), "payload": dict(payload)}
+        event = {
+            "event_id": str(uuid.uuid4()),
+            "type": kind,
+            "actor": "worker",
+            "role": "system",
+            "occurred_at": self.clock.now().isoformat(),
+            "payload": dict(payload),
+        }
         with self.store.transaction() as tx:
             tx.append(stream, tx.version(stream), [event])
 
     def run(self, payload: Mapping[str, Any]) -> dict[str, Any]:
         run_id = payload["run_id"]
         if not self.stages:
-            self._emit(run_id, "stage_stopped", {"stage": None, "reason": "no stage bodies registered in this "
-                                                 "worker (observe/impact: Stream 1, attribution/agent: Stream 2)"})
+            self._emit(
+                run_id,
+                "stage_stopped",
+                {
+                    "stage": None,
+                    "reason": "no stage bodies registered in this "
+                    "worker (observe/impact: Stream 1, attribution/agent: Stream 2)",
+                },
+            )
             return {"run_id": run_id, "stages": [], "status": "stopped"}
         context: dict[str, Any] = dict(payload)
         done = []

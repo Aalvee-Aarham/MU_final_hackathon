@@ -268,8 +268,11 @@ class PgTransaction:
             "SELECT id, name, state, fired_at, cleared_at, evidence FROM alerts ORDER BY id DESC LIMIT %s", (limit,)
         ).fetchall()
         return [
-            {**r, "fired_at": r["fired_at"].isoformat() if r["fired_at"] else None,
-             "cleared_at": r["cleared_at"].isoformat() if r["cleared_at"] else None}
+            {
+                **r,
+                "fired_at": r["fired_at"].isoformat() if r["fired_at"] else None,
+                "cleared_at": r["cleared_at"].isoformat() if r["cleared_at"] else None,
+            }
             for r in rows
         ]
 
@@ -368,8 +371,12 @@ class PostgresStore:
         row = rows[0] if rows else None
         if not row or not row["total"]:
             return None
-        return {"total": row["total"], "errors": row["errors"], "max_attempt": row["max_attempt"],
-                "seconds": float(row["seconds"])}
+        return {
+            "total": row["total"],
+            "errors": row["errors"],
+            "max_attempt": row["max_attempt"],
+            "seconds": float(row["seconds"]),
+        }
 
     def ready(self) -> dict[str, Any]:
         try:
