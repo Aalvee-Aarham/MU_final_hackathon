@@ -275,6 +275,19 @@ def _question(case: Case, top: Candidate | None, declined: bool, why: str) -> st
         dep = next((n for n in f.notes if n.startswith("dependency named")), None)
         return (f"No change in {', '.join(case.sources_searched)} fits a failure of {f.callee} itself"
                 + (f" ({dep})" if dep else "") + ". Was there a change to that dependency outside these sources?")
+    if declined and f.invalid:
+        k, v = f.invalid[0]
+        hazards = [r for r in (case.fits[c.key].reasons[0] for c in case.candidates if case.fits[c.key].reasons)
+                   if r.startswith("rollback hazard")]
+        return (f"{f.callee} rejects its configuration ({k}={v}; {f.notes[-1] if len(f.notes) > 1 else f.notes[0]})."
+                f" No change in {', '.join(case.sources_searched)} sets {k}={v}"
+                + (", and rolling back the change that moved it away from that value would restore the crash"
+                   if hazards else "")
+                + f". Which actor or controller applied {k}={v} to the live object? Escalate: no automated rollback "
+                  "is safe.")
+    if declined and f.pod:
+        return (f"One replica, {f.pod}, of {f.callee} is failing ({f.notes[0][:160]}). No change in "
+                f"{', '.join(case.sources_searched)} fits. Quarantine or restart that replica?")
     if declined:
         return (f"{why} Observed {f.mechanism.value} on {f.caller or '?'} -> {f.callee}. Which change touched "
                 f"{f.callee} before {_iso(case.onset)}?")
@@ -305,7 +318,7 @@ def propose(case: Case, step: Mapping[str, Any] | None, *, adapter: str, ai: boo
             if cl.get("kind") == "ruled_out" and cl.get("candidate_id"):
                 model_ruled[cl["candidate_id"]] = cl.get("text", "")
             model_claims.append({**cl, "source": adapter})
-        model_question = (step.get("question") or "").strip() or None
+        model_question = ((step.get("question") or "").strip() or None) if ai else None  # rules: no model
         model_declined = step.get("step") == "ask_operator"
         if step.get("intent") and ai:
             intent = {"value": step["intent"], "label": INTENT_LABEL, "adapter": adapter}
@@ -340,6 +353,9 @@ def propose(case: Case, step: Mapping[str, Any] | None, *, adapter: str, ai: boo
     code_declined = False
     if not case.findings:
         code_declined, reason = True, "No failure signal in the analysis window."
+    elif top is None and any(r["reason"].startswith("no mechanism fit: amplifier") for r in ruled):
+        code_declined, reason = True, ("The only matching change amplifies the failure (retries); the change that "
+                                       "made the callee fail is not in the evidence.")
     elif top is None:
         code_declined, reason = True, "No candidate's object and field can produce the observed signature."
     else:

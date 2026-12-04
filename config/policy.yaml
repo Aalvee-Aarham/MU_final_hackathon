@@ -41,6 +41,11 @@ mechanisms:
     valid: [quarantine]
     skip:
       retry_with_backoff: "a single crashing replica; the service is otherwise healthy"
+  config_rejected:
+    valid: [roll_back, open_revert_pr]
+    skip:
+      retry_with_backoff: "the callee rejects its configuration and stops serving; retries cannot succeed"
+      refresh: "the rejected value is in the applied configuration, not in stale state"
   dependency_failure: &dependency
     valid: [escalate]
   unknown:

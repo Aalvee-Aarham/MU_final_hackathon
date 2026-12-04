@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -22,7 +22,9 @@ from ops.domain.signals import (
     LatencyObs,
     LogObs,
     Observations,
+    PodObs,
     SpanObs,
+    SubsetObs,
     deltas,
     first_sustained_rise,
     increase,
@@ -32,6 +34,14 @@ from ops.domain.topology import Directory
 ENVOY_COUNTERS = ("envoy_cluster_upstream_cx_overflow", "envoy_cluster_upstream_rq_pending_overflow",
                   "envoy_cluster_upstream_rq_active_overflow")
 EJECTIONS = "envoy_cluster_outlier_detection_ejections_active"
+# Counters that confirm a flag signature or quantify retries; read when present, never listed as unavailable.
+CONFIRM_COUNTERS = ("envoy_http_local_rate_limited", "envoy_http_local_rate_limit_enforced",
+                    "envoy_cluster_upstream_rq_retry_limit_exceeded", "envoy_cluster_upstream_rq_timeout",
+                    "envoy_cluster_upstream_rq_total", "envoy_cluster_upstream_rq_retry",
+                    "envoy_cluster_upstream_rq_retry_success")
+_SUBSET_LABELS = ("subset", "rollout")
+_REQ_TOTAL, _REQ_ERRORS = "http_requests_total", "http_requests_errors_total"
+_CRASH = re.compile(r"CrashLoopBackOff|Back-off restarting failed container", re.IGNORECASE)
 _SLICE_LABELS = ("route", "pod", "merchant")
 
 
@@ -285,7 +295,7 @@ def _counters(bundle: TelemetryBundle, scope: RunScope, obs: Observations, tunin
             obs.edge_errors.append(e)
             if e.reporter == "destination" and e.code.startswith("5") and e.flags in ("-", ""):
                 destination_series[e.destination] = (rec.alias, e.significant(obs.floor, obs.ratio))
-        elif name in ENVOY_COUNTERS or name == EJECTIONS:
+        elif name in ENVOY_COUNTERS or name in CONFIRM_COUNTERS or name == EJECTIONS:
             co = CounterObs(name, lbl.get("workload"), _cluster_service(lbl.get("cluster")), win_v, base_v,
                             rec.alias, first, "gauge" if s.get("type") == "gauge" else "counter")
             if name == EJECTIONS:
@@ -366,6 +376,7 @@ def _pct(x: float | None) -> str:
 
 def _window_metrics(bundle: TelemetryBundle, scope: RunScope, obs: Observations,
                     destination_series: dict[str, tuple[str, bool]]) -> None:
+    subset_totals: dict[tuple[str, str], dict[str, tuple[float, str]]] = {}
     for m in bundle.window_metrics:
         lbl = dict(m.get("labels") or {})
         name = m["name"]
@@ -386,12 +397,33 @@ def _window_metrics(bundle: TelemetryBundle, scope: RunScope, obs: Observations,
                 obs.edge_errors.append(e)
                 if e.reporter == "destination" and e.flags in ("-", ""):
                     destination_series[e.destination] = (rec.alias, e.significant(obs.floor, obs.ratio))
-        elif name in ENVOY_COUNTERS:
+        elif name in ENVOY_COUNTERS or name in CONFIRM_COUNTERS:
             obs.envoy[name] = CounterObs(name, lbl.get("workload"), _cluster_service(lbl.get("cluster")),
                                          float(m.get("value") or 0), None, rec.alias)
         elif name == EJECTIONS:
             obs.ejections = CounterObs(name, lbl.get("workload"), _cluster_service(lbl.get("cluster")),
                                        float(m.get("value") or 0), None, rec.alias, kind="gauge")
+        elif name in ("kube_pod_container_status_restarts_total", "kube_pod_status_ready") and lbl.get("pod"):
+            pod = _pod(obs, str(lbl["pod"]))
+            value = None if m.get("value") is None else float(m["value"])
+            obs.pods[pod.pod] = replace(pod, evidence=pod.evidence + (rec.alias,),
+                                        **({"restarts": value} if name.endswith("restarts_total") else {"ready": value}))
+        elif name in ("kube_deployment_status_replicas_ready", "kube_deployment_spec_replicas") and lbl.get("deployment"):
+            ready, spec, evs = obs.deployments.get(str(lbl["deployment"]), (None, None, ()))
+            value = None if m.get("value") is None else float(m["value"])
+            obs.deployments[str(lbl["deployment"])] = ((value, spec, evs + (rec.alias,)) if name.endswith("ready")
+                                                       else (ready, value, evs + (rec.alias,)))
+        subset_key = next((k for k in _SUBSET_LABELS if lbl.get(k)), None)
+        if name in (_REQ_TOTAL, _REQ_ERRORS) and subset_key and m.get("value") is not None:
+            subset_totals.setdefault((subset_key, str(lbl[subset_key])), {})[name] = (float(m["value"]), rec.alias)
+    for (key, value), seen in sorted(subset_totals.items()):
+        if _REQ_TOTAL in seen and _REQ_ERRORS in seen:
+            obs.subsets.append(SubsetObs(key, value, seen[_REQ_ERRORS][0], seen[_REQ_TOTAL][0],
+                                         (seen[_REQ_ERRORS][1], seen[_REQ_TOTAL][1])))
+
+
+def _pod(obs: Observations, name: str) -> PodObs:
+    return obs.pods.get(name) or PodObs(name)
 
 
 def _q(value: Any) -> str:
@@ -455,6 +487,11 @@ def _logs(bundle: TelemetryBundle, scope: RunScope, obs: Observations) -> None:
             raw=lg.get("raw", lg), provenance=bundle.provenance, untrusted_text=str(lg.get("text") or "")))
         obs.logs.append(LogObs(lg.get("service"), str(lg.get("level") or ""), str(lg.get("text") or ""),
                                dict(lg.get("attrs") or {}), rec.alias, lg.get("flags")))
+        pod_name = (lg.get("attrs") or {}).get("pod") or (lg.get("attrs") or {}).get("k8s.pod.name")
+        crash_text = " ".join([str(lg.get("text") or "")] + [str(v) for v in (lg.get("attrs") or {}).values()])
+        if pod_name and _CRASH.search(crash_text):
+            pod = _pod(obs, str(pod_name))
+            obs.pods[pod.pod] = replace(pod, crash_logs=pod.crash_logs + (rec.alias,))
 
 
 def _spans(bundle: TelemetryBundle, scope: RunScope, obs: Observations) -> list[str]:
@@ -480,7 +517,7 @@ def _spans(bundle: TelemetryBundle, scope: RunScope, obs: Observations) -> list[
             untrusted_text=" ".join(str(v) for v in attrs.values() if isinstance(v, str)) or None))
         obs.spans.append(SpanObs(sp.get("service"), str(sp.get("kind")), sp.get("peer"), sp.get("status"),
                                  sp.get("flags"), sp.get("duration_ms"), bool(sp.get("orphan")),
-                                 sp.get("trace_id"), rec.alias))
+                                 sp.get("trace_id"), rec.alias, dict(attrs)))
         if sp.get("orphan"):
             join_gaps.append(f"orphan CLIENT span {rec.alias} ({sp.get('service')}{peer}): parent missing (broken "
                              "traceparent); joined by trace_id and time only")
