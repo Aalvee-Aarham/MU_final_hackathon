@@ -1,0 +1,43 @@
+## 0.1
+ M src/ops/adapters/config_yaml.py
+ M src/ops/adapters/fixture/compact.py
+ M src/ops/adapters/paths.py
+ M src/ops/domain/lifecycle.py
+ M src/ops/domain/slo.py
+uv sync exit 0
+## 0.2
+ruff check exit 0
+   - ])
+22 + @pytest.mark.parametrize(
+23 +     "name,errors,total,burn,removed",
+24 +     [
+25 +         ("corrected/A", 4260, 30000, 142.0, {}),
+26 +         ("corrected/B", 18, 25758, 0.6988, {"canary-route": 4242}),
+27 +         ("corrected/C", 105, 21000, 5.0, {"mesh-local-rate-limit": 9000}),
+28 +         ("corrected/D", 1200, 30000, 40.0, {"retried-attempt": 2400}),
+29 +         ("corrected/E", 12, 30000, 0.4, {}),
+30 +     ],
+31 + )
+32 | def test_corrected_sli(fixtures_present, name, errors, total, burn, removed):
+   |
+
+32 files would be reformatted, 44 files already formatted
+format exit 1
+## 0.5
+src/ops/entrypoints/api.py:109:def services(dataset: str = Query("corrected/A")) -> dict:
+src/ops/entrypoints/api.py:116:    dataset: str = Query("corrected/A"),
+src/ops/adapters/remediation/gitpr/__init__.py:10:erase later changes to the same object (gitops-revert-conflict, CHG-2207).
+grep exit 0
+## 0.6
+__pycache__
+test_domain_imports.py
+3 passed in 0.03s
+## 0.7
+bcabbf7 Stream 3B: in-process chaos drill evidence manifests (issue #3)
+98e1f54 Stream 3B: worker execution, PR saga, verification, alerts and recovery (issue #3)
+95b782a Stream 3A: durable incident core, safety guards and incident API (issue #3)
+16ef2b0 Add plan of record, base app, stream plans and reference-repo ideas
+13bfe2f Add winning strategy for CHA-BAGAN OPS AI\n\nResearch-backed plan: hexagonal architecture, Laya decision model with\nLLM arena and gate, offline-first reasoning, demo script and build plan.\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+2bb8e50 arko.md
+d7447a9 Create reference-ideas.md
+01db141 Initial planning pack: docs, requirements, progress ledger

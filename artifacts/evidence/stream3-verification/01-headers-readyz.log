@@ -1,0 +1,8 @@
+  from starlette.testclient import TestClient as TestClient  # noqa
+/healthz                                 200  X-Instance-Id=api-local
+/readyz                                  503  X-Instance-Id=api-local
+/platform/status                         200  X-Instance-Id=api-local
+/incidents                               503  X-Instance-Id=api-local
+/control                                 503  X-Instance-Id=api-local
+/preview/slo?dataset=corrected/A         200  X-Instance-Id=api-local
+/nope                                    404  X-Instance-Id=api-local

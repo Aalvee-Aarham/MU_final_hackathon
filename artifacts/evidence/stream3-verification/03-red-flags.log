@@ -1,0 +1,14 @@
+## wall clock in domain/application decision code
+exit 1
+## force / blanket revert in src
+exit 1
+## RESOLVED reachable only via close after verification
+19:    RESOLVED = "RESOLVED"
+32:    S.VERIFYING: frozenset({S.RESOLVED, S.PLANNING, S.ESCALATED}),
+34:    S.RESOLVED: frozenset({S.ATTRIBUTING}),  # reopen; original closure is preserved in history
+39:    """Raise DomainError unless current -> target is legal. RESOLVED needs a verification and a human closure record."""
+47:    if target is S.RESOLVED and not (has_verification and has_closure):
+## process-local state in API (module globals holding incidents/approvals)
+exit 1
+## measured label on plant output
+exit 1
