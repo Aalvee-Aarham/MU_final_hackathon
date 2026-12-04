@@ -1,0 +1,8 @@
+# R17 LB, static config. Run: tools\bin\traefik.exe --configFile=infra\lb\traefik.yml
+entryPoints:
+  web: { address: "127.0.0.1:8080" }
+  traefik: { address: "127.0.0.1:8090" }
+api: { dashboard: true, insecure: true }
+providers: { file: { filename: infra/lb/dynamic.yml, watch: true } }
+accessLog: {}
+log: { level: INFO }

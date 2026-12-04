@@ -1,0 +1,19 @@
+# Safety chain, ladder, autonomy and budgets (plan.md §8.6, §10, D9). Enforced by code, never by a prompt.
+guards: [human_recency, emergency, self_heal_ownership, sync_window, idempotency, blast_radius, autonomy, approval]
+human_recency: { minutes: 30, inclusive: true, unknown_principal: hold }
+emergency: { pattern: "^EMERGENCY-", change_record_field: change_record }
+blast_radius: { auto_cap_routes: 1, hard_cap_services: 3 }
+ladder:
+  retry_with_backoff: { idempotency: idempotent,     reversible: true, autonomy: L3 }
+  refresh:            { idempotency: idempotent,     reversible: true, autonomy: L3 }
+  circuit_break:      { idempotency: idempotent,     reversible: true, autonomy: L3, scope: single_route }
+  fall_back:          { idempotency: idempotent,     reversible: true, autonomy: L2 }
+  roll_back:          { idempotency: idempotent,     reversible: true, autonomy: L2 }
+  open_revert_pr:     { idempotency: idempotent,     reversible: true, autonomy: L1 }
+  quarantine:         { idempotency: non_idempotent, reversible: true, autonomy: L2 }
+  escalate:           { idempotency: idempotent,     reversible: true, autonomy: L0 }
+autonomy: { default: L1, max_operator_settable: L3, kill_switch: false }
+budgets: { max_agent_steps: 12, max_tool_calls: 30, max_tokens: 60000, max_wall_clock_seconds: 300,
+           max_identical_plans: 2, max_actions_per_hour: 3, max_queries_per_incident: 40 }
+approvals: { timeout_minutes: 10, on_timeout: escalate, mesh_approver_role: platform }
+verification: { hold_margin_minutes: 2, max_replans: 2 }

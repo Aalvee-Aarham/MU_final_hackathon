@@ -14,7 +14,7 @@ A and B collaborate on R2 cause generation; C owns state transition/confirmation
 ## Milestones (compress if starting late)
 | Time from T0 | Must deliver | Gate |
 |---|---|---|
-| 0–1h | clone references, inspect actual fixtures, confirmed rulebook/deadline, pin stack, env, API DTOs, DB schema, seed/replay CLI, start LLM+Docker smoke | all agents agree contracts; no paid/real cluster dependency |
+| 0–1h | clone references, inspect actual fixtures, confirmed rulebook/deadline/form fields, choose host path A (Docker; WSL2 install needs admin + reboot) or B (native binaries + Traefik, `09` §4), pin stack, env, API DTOs, DB schema, seed/replay CLI, LLM smoke call | all agents agree contracts; no paid/real cluster dependency; one schema-valid LLM response logged |
 | 1–4h | corrected A vertical slice (ingest → SLI → cause review → plan/hold → simulated action → verification evidence → human close), initial operator UI, real stack boot | actual backend + UI, restart persistence, explicit unknown long windows |
 | 4–8h | B–H, dual paths, corrected arithmetic, R4/R5 safety, outbox/replay, 72h evaluator, live query endpoints, initial real model | unit + baseline E2E pass; no fake success |
 | 8–12h | I–Q reasoning, variants, R7 receiver/faults, R11 field-level saga, R12 hold, LLM tool trajectory | live query proof, multiple ranked candidates, abstention, R11 approval |

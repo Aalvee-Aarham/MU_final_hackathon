@@ -1,0 +1,12 @@
+# Port -> adapter selection (§19 "swap live by configuration only"; plan.md §14.4).
+metrics: fixture        # fixture | prometheus
+logs: fixture           # fixture | loki
+traces: fixture         # fixture | tempo
+changes: fixture        # fixture | git
+reasoning: llm          # llm | rules | fault
+remediation: plant      # plant | gitpr
+endpoints:
+  prometheus: http://127.0.0.1:9090
+  loki: http://127.0.0.1:3100
+  tempo: http://127.0.0.1:3200
+  otlp: http://127.0.0.1:4318

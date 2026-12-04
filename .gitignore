@@ -1,0 +1,11 @@
+.env
+runtime/
+tools/bin/
+artifacts/evidence/*/raw/
+node_modules/
+frontend/dist/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/

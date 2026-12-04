@@ -16,8 +16,9 @@ git clone https://github.com/LotifurShabbir/pset_final.git /tmp/cha-bagan-offici
 git -C /tmp/cha-bagan-official rev-parse HEAD
 mkdir -p reference/official
 cp -a /tmp/cha-bagan-official/{README.md,statement,diagrams,fixtures,tools,tests,starter,stack,docs,examples,.env.example} reference/official/
-(cd reference/official && python tools/check_fixtures.py && python tests/check_cases.py)
+(cd reference/official && uv run python tools/check_fixtures.py && uv run python tests/check_cases.py)
 ```
+On this Windows host, bare `python` is the Microsoft Store stub. Use `uv run python` or `py -3.14`.
 These organizer scripts validate **their fixtures**, not your implementation. Confirm copying/attribution complies with the contest rules; if necessary store the source separately and record a reproducible retrieval step.
 
 ## Reading map
@@ -34,6 +35,11 @@ These organizer scripts validate **their fixtures**, not your implementation. Co
 - `docs/07-JUDGING-AND-SUBMISSION.md`: demo, rubric boundaries, freeze and submission.
 - `docs/08-TRACEABILITY.md`: requirement-to-owner/test/UI crosswalk.
 - `docs/requirements/R01.md` … `R17.md`: detailed implementation specs.
+- **`plan.md`: plan of record.** Strategy, decisions, architecture, data/API contracts, algorithms, full setup, task cards, tests, scenario oracle, demo and submission.
+- **`docs/plans/stream-1…3*.md`**: the three parallel workstream plans, mirrored as GitHub issues.
+- **`backend/`, `frontend/`, `config/`, `infra/`**: the base app (see "Base app" in `plan.md` §15).
+- **`docs/AUDIT.md`: audit of every file in this pack.** Findings, fact-checks with sources, and what was fixed.
+- `STRATEGY.md`, `arkoSolution.md`, `docs/Cha-Bagan Ops AI Solution.md`: earlier strategy drafts, partly superseded (see their banners).
 - `PROGRESS.md`: initial unimplemented checklist.
 
 All implementation choices in this pack are proposed defaults unless explicitly identified as official requirements. No features are marked implemented. The source documents must be reread by the agents before the build; this pack is not a replacement for them.

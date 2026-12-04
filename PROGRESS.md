@@ -2,7 +2,13 @@
 
 All statuses are NOT STARTED. This pack contains plans only. Integrator updates after real tests and commits. Status options NOT STARTED / IN PROGRESS / IMPLEMENTED (not tested) / VERIFIED / BLOCKED. No mark VERIFIED without evidence path, command result and commit. Use UTC timestamps and actual freeze time.
 
-Official reference commit: TBD (tree inspected: c8f9c46805394ed1278f87fee2586e53a6a3b2ad). Rulebook confirmed: TBD. Start/freeze/form deadline: TBD. Environment/model: TBD.
+- **Official reference commit:** `c8f9c46805394ed1278f87fee2586e53a6a3b2ad` (tree `7d54015…`). Organizer `check_fixtures.py` and `check_cases.py` printed OK on 2026-12-04 (Python 3.14.6). This validates their fixtures, not our app.
+- **Rulebook confirmed (AI-assisted development allowed?):** TBD.
+- **Start / checkpoint / freeze / form deadline (BST + UTC):** TBD. The form closes 24 h after the official start.
+- **Host path (A Docker / B native):** TBD.
+- **Environment (dev laptop):** i5-1145G7, 15.8 GB, Iris Xe, Win 11 Pro, Python 3.14.6 via uv/py, Node 26.3, PostgreSQL 17.7 (stopped); no WSL, no Docker, no Ollama.
+- **LLM provider/model:** TBD.
+- **Plan of record:** `plan.md`; stream plans in `docs/plans/`. Audit: `docs/AUDIT.md`.
 
 | Req | Owner | Status | Commit | Test/evidence | Blocker |
 |---|---|---|---|---|---|

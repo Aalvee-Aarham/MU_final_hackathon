@@ -1,5 +1,7 @@
 # arkoSolution — CHA-BAGAN OPS AI: Problem, Winning Solution and Workflow
 
+> **Audit note (2026-12-04):** still consistent with the pack. The locked stack, host setup and task cards now live in [`docs/09-BUILD-PLAN.md`](docs/09-BUILD-PLAN.md). This laptop has no Docker, so use Traefik natively or HAProxy on a Docker machine. Fixes from [`docs/AUDIT.md`](docs/AUDIT.md) P3, P19 and P20 are applied below.
+
 **Prepared:** 2026-12-04 (event day). **Basis:** every markdown file in this repo — `README.md`, `AGENTS.md`, `MASTER_PROMPT.md`, `PROGRESS.md`, `docs/00`–`08`, `docs/requirements/R01`–`R17`, `docs/reference-ideas.md` and the draft `docs/Cha-Bagan Ops AI Solution.md`. This is a proposed plan, so the official 45-page statement, its Part II (pp. 41–45) and the official repo take precedence wherever they disagree with it. Nothing here is implemented yet.
 
 ---
@@ -44,7 +46,7 @@ Things the draft gets right, and this plan keeps: Part II precedence, the 11 err
 ## 2. The problem, properly framed
 
 ### 2.1 Story
-At 02:01 a commit lowers the ledger DestinationRule `maxConnections 200→20` **and** `http1MaxPendingRequests 1024→10`. At 02:05 payments-api shows 14.2% 503s while all 6 pods look healthy. Humans spent 22 minutes restarting and scaling the wrong thing. The platform must make that 22 minutes disappear, **without** an AI that rolls back everything it sees.
+A human commit (`a41f9c2`, by farhana.akter) lowers the ledger DestinationRule `maxConnections 200→20` **and**, in the corrected reading, `http1MaxPendingRequests 1024→10`. Part I dates it 02:01. The corrected fixture records commit 01:55, merge 01:55:30 and sync 01:56. At 02:05 payments-api shows 14.2% 503s while all 6 pods look healthy. The change is ≤ 30 min old and by a named human, so even here the rollback must be **held for approval**. Humans spent 22 minutes restarting and scaling the wrong thing. The platform must make that 22 minutes disappear, **without** an AI that rolls back everything it sees.
 
 ### 2.2 The three judgements the product must make
 | Judgement | Hard part | Requirement |
@@ -197,7 +199,7 @@ Rule for all of them: **every idea is a thin layer over something mandatory**, s
 | Partial ejection | latency↑, no 503 solely from ejection | mass `UH` |
 | Deadline | 504 `UT` | — |
 | Genuine upstream | 503 at **both** reporters, app/DB logs | `UO`/`UH` flags |
-| Local rate limit | 429 `RL`, `x-envoy-ratelimited` | — |
+| Local rate limit | 429 `RL` (code configurable), `envoy_http_local_rate_limited`; `x-envoy-ratelimited` is a response header, not a span tag (erratum 8) | — |
 | Retry exhaustion | `URX` + paired flag | — |
 
   If the LLM proposes mechanism X while a "must NOT see" signal is present, the candidate is demoted with a recorded contradiction. Missing pieces are marked *unavailable*, never *absent*.
@@ -259,7 +261,7 @@ All values come from `docs/06-TEST-AND-SCENARIO-MATRIX.md` (SLO 0.999, corrected
 
 | ID | Detect from | Decision | Proof to show |
 |---|---|---|---|
-| A | 4,260/30,000 = 14.2%, 142× short | ledger DR `maxConnections 200→20` + `pending 1024→10` same commit; UO source; older revision ruled out; long window = unavailable/labelled assumption | Claim Ledger + live evidence |
+| A | 4,260/30,000 = 14.2%, 142× short | ledger DR `maxConnections 200→20` + `pending 1024→10` same commit; UO source; older revision ruled out; long window per `09` D7 (provisional page, time-to-page ≈ 6.1 min); **rollback held: human change 10 min old (corrected)** → approve → simulated verify → human close | Claim Ledger + live evidence + Guard Card |
 | B | raw 14.2%, stable 18/25,758 = 0.06988%, 0.7× | canary excluded, canary health 100% failure shown, no page; legacy 0.698% ≈7× labelled not healthy | Counterfactual exclusion view |
 | C | raw 9,105; shed 9,000 (30%); eligible 105/21,000 = 0.5%, 5× | limiter separate, no double count | Shed rate tile |
 | D | 1,200/30,000 = 4%, 40×; 3,600/32,400 = 11.11%; 3/failure; 1.08× | budget on 1,200 only | Retry panel |

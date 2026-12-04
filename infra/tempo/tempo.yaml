@@ -1,0 +1,10 @@
+# OTLP gRPC on 4417 so it does not clash with the Collector's 4317 on one host.
+stream_over_http_enabled: true
+server: { http_listen_port: 3200, grpc_listen_port: 9095 }
+distributor:
+  receivers: { otlp: { protocols: { grpc: { endpoint: 127.0.0.1:4417 } } } }
+storage:
+  trace:
+    backend: local
+    local: { path: runtime/tempo/blocks }
+    wal: { path: runtime/tempo/wal }

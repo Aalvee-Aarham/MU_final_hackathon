@@ -3,7 +3,13 @@
 Source: statement §§14, 18–20; figures 8–11; stack/README.md. Everything below is a proposed implementation unless marked mandatory.
 
 ## Stack decision (proposed)
-Python 3.12 or installed 3.11, standard-library dataclasses/Protocol/Decimal in domain, FastAPI + Pydantic at driving boundary, psycopg + PostgreSQL shared durable store, separate Python worker polling outbox with leases, HAProxy active readiness checks, React + TypeScript + Vite + simple component library/CSS, TanStack Query or polling. Use Docker Compose; pinned official images (Collector contrib 0.111.0, Prometheus 2.54.1, Loki 3.2.0, Tempo 2.6.0, Grafana 11.2.2) initially, test compatibility and pin verified versions. Grafana optional for operator UI but three backends + real Collector mandatory. Choose hosted/free accessible LLM via server-side OpenAI-compatible or provider adapter if team has access; no paid dependency required. Avoid large local models on CPU if latency unacceptable. Do not assume credits or exact endpoint compatibility. No Redis/Celery/Kafka/real Kubernetes unless needed; shared DB enough. Pin actual tested dependency versions and lockfiles. Reference stack estimates 6–8 GB free RAM with app; inspect local limits.
+**Locked in `09-BUILD-PLAN.md` §3 (audit 2026-12-04):**
+- Python 3.14 via uv (installed on the host; bare `python` is the Store stub).
+- PostgreSQL 17 (installed natively).
+- LB: **Traefik native** (Path B, no Docker on this host; HAProxy has no native Windows build) or HAProxy in Docker (Path A).
+- Docker Compose only on a Docker-capable machine. The native Windows binaries of the same pinned telemetry versions run otherwise.
+
+The rest of this section stands. Original text: Python 3.12 or installed 3.11, standard-library dataclasses/Protocol/Decimal in domain, FastAPI + Pydantic at driving boundary, psycopg + PostgreSQL shared durable store, separate Python worker polling outbox with leases, HAProxy active readiness checks, React + TypeScript + Vite + simple component library/CSS, TanStack Query or polling. Use Docker Compose; pinned official images (Collector contrib 0.111.0, Prometheus 2.54.1, Loki 3.2.0, Tempo 2.6.0, Grafana 11.2.2) initially, test compatibility and pin verified versions. Grafana optional for operator UI but three backends + real Collector mandatory. Choose hosted/free accessible LLM via server-side OpenAI-compatible or provider adapter if team has access; no paid dependency required. Avoid large local models on CPU if latency unacceptable. Do not assume credits or exact endpoint compatibility. No Redis/Celery/Kafka/real Kubernetes unless needed; shared DB enough. Pin actual tested dependency versions and lockfiles. Reference stack estimates 6–8 GB free RAM with app; inspect local limits.
 
 ## Target repository (planning paths included)
 ```text

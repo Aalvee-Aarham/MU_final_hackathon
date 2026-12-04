@@ -182,6 +182,17 @@ No single repository is a drop-in solution. The hackathon requires a custom, fix
 5. Demonstrate both permitted actions and refusals. An executed action is not recovery; verify the indicator and require a human closure.
 6. Study the repositories selectively. They are references for patterns and technology choices, not proof that their full architectures fit a 24-hour build or that their code satisfies the hackathon acceptance checks.
 
+## Verification pass (2026-12-04)
+
+Each repo's README and docs were rechecked. The concrete ideas we adopted, with owners, are in `plan.md` §23A (X1–X10). Corrections and specifics found:
+
+- **HolmesGPT:** "read-only by design, respects RBAC", but it also ships a Kubernetes Remediation (MCP) toolset and can open GitHub PRs. The docs page "Tool Execution Safety" only describes a per-subprocess memory cap (`ulimit -v`), not approval gates. So it is **not** a model for R11/R16 approvals. LLM summarisation of tool output (`llm_summarize`) is documented as legacy and lossy, and oversized results now spill to disk. Evals are `test_case.yaml` files (`user_prompt`, `expected_output` list, `tags`, `mocked_date`) scored by an LLM judge.
+- **Sloth:** the generated names are `slo:sli_error:ratio_rate{5m,30m,1h,2h,6h,1d,3d,30d}`, `slo:objective:ratio`, `slo:error_budget:ratio`, `slo:current_burn_rate:ratio`, `slo:period_burn_rate:ratio` and `slo:period_error_budget_remaining:ratio`. The alert ladder is page 5m/1h ×14.4 and 30m/6h ×6, ticket 2h/1d ×3 and 6h/3d ×1. This matches our fixed ladder.
+- **Pyrra:** the list is sorted by remaining error budget, and the detail page leads with Objective, Availability and Error Budget, plus a budget-over-time graph and RED graphs. The README does not list its alert windows.
+- **Robusta:** the README describes grouping (Slack threads), enrichment (pod logs, graphs) and change tracking only at feature level, with no mechanics.
+- **K8sGPT:** `--anonymize` masks object names and restores them in the answer. Coverage is partial (events, pods and logs are not masked).
+- **OTel Demo:** 22 `flagd` fault flags, including `aiRunawayAgent` and `aiSlowResponse` for agent faults and percentage variants for `paymentFailure`/`cartFailure`. Note that `productCatalogFailure` never activates as written. The base collector config uses `span_metrics` plus `redaction` and `transform/redact_sensitive_data` processors, and has no servicegraph connector.
+
 ## Sources
 
 Public repository pages and README files:

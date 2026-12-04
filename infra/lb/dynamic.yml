@@ -1,0 +1,9 @@
+# Active readiness check every 2 s; no retry middleware (POST must not be blindly replayed).
+http:
+  routers:
+    api: { rule: "PathPrefix(`/`)", service: api, entryPoints: [web] }
+  services:
+    api:
+      loadBalancer:
+        healthCheck: { path: /readyz, interval: 2s, timeout: 1s }
+        servers: [{ url: "http://127.0.0.1:8001" }, { url: "http://127.0.0.1:8002" }]

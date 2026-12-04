@@ -1,5 +1,15 @@
 # CHA-BAGAN OPS AI — Winning Strategy
 
+> **Audit status (2026-12-04): partly superseded by [`docs/09-BUILD-PLAN.md`](docs/09-BUILD-PLAN.md). Reasons are in [`docs/AUDIT.md`](docs/AUDIT.md) P7–P15.** Still valid: the errata cheat-sheet (§2), the pattern mapping (§3), the accuracy-engine ideas (§6.1–6.3) and the guardrail table (§5.8).
+>
+> **Superseded:**
+> - **Laya-first reasoning** (§0 items 1–3, §5). The build is LLM-primary, because `AGENTS.md` makes a real runtime LLM mandatory and §19 requires an LLM adapter. Laya is at most a zero-shot stretch contender. Independent work reports raw ECE 0.204, under-confidence, and 0.617 out-of-distribution accuracy (arXiv 2609.33843). It *can* choose a wrong cause.
+> - **Fine-tuning on generator ground truth** (§5.6). This is forbidden by `AGENTS.md` and `MASTER_PROMPT.md`, and the statement says fixtures are not a training benchmark.
+> - **Wi-Fi-off demo.** A fallback does not demonstrate the AI component (statement §7).
+> - **The host assumptions.** There is no WSL or Docker on this laptop. HAProxy has no native Windows build. Envoy dropped Windows support in 2023. The browser ONNX models, pgvector (no Windows binary), Forgejo, real Envoy and Alertmanager are cut.
+> - **Versions.** Tempo 3.1 was not found (latest found 3.0.3) and Prometheus 3.16 is unverified. Pin the organizer-tested versions instead.
+> - **Demo timing.** The demo should say "10 min ago" (corrected commit 01:55), not 4 min.
+
 > Team: MU_final_hackathon · Challenge: Agentic AI Incident Commander (FinTech) · Required build: **R1–R17, scenarios A–R** (Part II overrides Part I)
 > Pillars: **correct first · fully offline-capable · runs in the browser too · superfast · lightweight · judge-visible.**
 
@@ -20,8 +30,8 @@
 
 | Fact | Consequence |
 |---|---|
-| **The `fixtures/` folder is NOT in our pack** (only the PDF). Spec references `fixtures/*.compact.json`, `fixtures/corrected/`, `fixtures/advanced/`, `advanced/variants/`, `fixtures/agentic/llm-faults.json`, `make_fixtures.py` | **Get them from the organizers immediately.** Meanwhile, write a seeded fixture generator matching Appendix A.2. It doubles as our **training-data factory** for Laya (§5.6). |
-| Dev laptop: i5-1145G7 (4C/8T), 16 GB RAM, Iris Xe, **no NVIDIA GPU, no Docker** | Laya is the right model for this hardware: a 322–421M encoder, not a multi-GB LLM. Browser WebGPU on Iris Xe is **untested**, so benchmark on day one. Install Docker Desktop (WSL2) only on the machine running the live observability stack. |
+| ~~The `fixtures/` folder is NOT in our pack~~ **Corrected:** the organizer repo `LotifurShabbir/pset_final` @ `c8f9c46` ships every fixture (A–H, corrected, advanced I–Q, 10 variants, agentic R) plus `make_fixtures.py`. `check_fixtures.py` and `check_cases.py` both print OK. | Copy them into `reference/official/`. No home-made generator, and no training data from the generator (AUDIT P8). |
+| Dev laptop: i5-1145G7 (4C/8T), 15.8 GB RAM, Iris Xe, **no NVIDIA GPU, no WSL, no Docker**; PostgreSQL 17.7 installed (service stopped); Python 3.14.6 via `py`/`uv` | Use the native-binary path with Traefik (`docs/09-BUILD-PLAN.md` §4), or a teammate's Docker machine for the stack. Use an LLM over the network, or a local model only if Ollama is actually installed. |
 | Judges may **regenerate fixtures with another seed** and withhold calibration ground truth | No hard-coded IDs/numbers. Laya is trained on **our generated variants** and evaluated on official fixtures + unseen seeds. |
 | Hexagonal + architecture test + 5 ADRs + C4 are **mandatory** (Section 19) | Bake them in from commit #1. |
 | "Agentic AI" track | A classifier alone could look non-agentic. Our agent loop is real (observe → plan → act via tools → reflect with a critic). **Laya is the policy that answers each typed step decision**, and the LLM adapter can drive the same loop (§5.7). |

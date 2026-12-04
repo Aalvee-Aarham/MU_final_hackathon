@@ -1,0 +1,17 @@
+# R1/R8 configuration (plan.md §14.4, D7, D24). Changing these recomputes from stored data; never a code change.
+services:
+  payments-api: { edge_path: true, measured_at: gateway-edge, objective: 0.999, window_days: 30, budgeting: occurrences }
+exclusions:
+  - { id: canary-route,          enabled: true, match: { is_canary: true } }
+  - { id: mesh-local-rate-limit, enabled: true, match: { mesh_rejected: true } }
+  - { id: retried-attempt,       enabled: true, match: { attempt_number_gt: 1 } }
+burn_rate_ladder:                 # fixed by the statement; all four tiers page (FAQ)
+  - { tier: 1, long: 1h, short: 5m,  factor: 14.4, action: page }
+  - { tier: 2, long: 6h, short: 30m, factor: 6,    action: page }
+  - { tier: 3, long: 1d, short: 2h,  factor: 3,    action: page }
+  - { tier: 4, long: 3d, short: 6h,  factor: 1,    action: page }
+long_window_policy: { projections: [clean_prior, sustained], provisional_page_tier: 1 }
+latency: { threshold_ms: 300, objective: 0.99 }
+low_traffic: { min_requests: 20, min_slices: 3 }
+timeslices: { slice_minutes: 1, slice_target: 0.99 }
+display_timezone: Asia/Dhaka

@@ -1,0 +1,42 @@
+# R7 Collector (plan.md §14.4, Path B native values). Adds the prometheus receiver the organizer file lacks.
+extensions:
+  health_check: { endpoint: 127.0.0.1:13133 }
+receivers:
+  otlp:
+    protocols:
+      grpc: { endpoint: 127.0.0.1:4317 }
+      http: { endpoint: 127.0.0.1:4318 }
+  prometheus:
+    config:
+      scrape_configs:
+        - job_name: kolapata-plant
+          scrape_interval: 15s
+          static_configs: [{ targets: ["127.0.0.1:9464"] }]
+processors:
+  memory_limiter: { check_interval: 1s, limit_mib: 512 }
+  resource:
+    attributes:
+      - { key: deployment.environment, value: cha-bagan-ops-local, action: upsert }
+  transform:   # ACL: add the stable attribute, keep the legacy one (raw preserved)
+    trace_statements:
+      - context: span
+        statements:
+          - set(attributes["http.response.status_code"], attributes["http.status_code"]) where attributes["http.response.status_code"] == nil and attributes["http.status_code"] != nil
+  tail_sampling:
+    decision_wait: 10s
+    policies:
+      - { name: keep-errors, type: status_code, status_code: { status_codes: [ERROR] } }
+      - { name: keep-5xx-429, type: numeric_attribute, numeric_attribute: { key: http.response.status_code, min_value: 429, max_value: 599 } }
+      - { name: sample-rest, type: probabilistic, probabilistic: { sampling_percentage: 10 } }
+  batch: {}
+exporters:
+  otlp/tempo: { endpoint: 127.0.0.1:4417, tls: { insecure: true } }
+  otlphttp/loki: { endpoint: http://127.0.0.1:3100/otlp }
+  prometheus: { endpoint: 127.0.0.1:8889 }
+  debug: { verbosity: basic }
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:  { receivers: [otlp], processors: [memory_limiter, resource, transform, tail_sampling, batch], exporters: [otlp/tempo] }
+    logs:    { receivers: [otlp], processors: [memory_limiter, resource, batch], exporters: [otlphttp/loki] }
+    metrics: { receivers: [otlp, prometheus], processors: [memory_limiter, resource, batch], exporters: [prometheus] }
