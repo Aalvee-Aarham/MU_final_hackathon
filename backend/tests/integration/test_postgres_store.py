@@ -173,6 +173,24 @@ def test_outbox_claim_is_exclusive_and_expired_leases_are_reclaimed(store):
         assert tx.finish_outbox(first["id"], "w2", "done", {"ok": True}) is True
 
 
+def test_outbox_claim_serves_the_longest_waiting_row_first(store):
+    # A row that keeps rescheduling itself (a verification retry) must not starve a newer row (an execute) just
+    # because it has a lower id: claims go by available_at, then id.
+    with store.transaction() as tx:
+        tx.append("s:old", 0, [ev(6)], [{"event_id": ev(6)["event_id"], "kind": "retrying", "payload": {}}])
+    with store.transaction() as tx:
+        old = tx.claim_outbox("w1", datetime.now(UTC) + timedelta(seconds=1), 30)
+    with store.transaction() as tx:
+        tx.append("s:new", 0, [ev(7)], [{"event_id": ev(7)["event_id"], "kind": "fresh", "payload": {}}])
+    with store.transaction() as tx:  # rescheduled after the new row became available
+        tx.finish_outbox(old["id"], "w1", "pending", None, datetime.now(UTC) + timedelta(seconds=1))
+    later = datetime.now(UTC) + timedelta(seconds=5)  # both rows are available now
+    with store.transaction() as tx:
+        assert tx.claim_outbox("w1", later, 30)["kind"] == "fresh"
+    with store.transaction() as tx:
+        assert tx.claim_outbox("w1", later, 30)["id"] == old["id"]
+
+
 def test_one_firing_alert_per_name_and_idempotent_notify(store):
     now = datetime(2026, 12, 4, 4, 0, tzinfo=UTC)
     with store.transaction() as tx:

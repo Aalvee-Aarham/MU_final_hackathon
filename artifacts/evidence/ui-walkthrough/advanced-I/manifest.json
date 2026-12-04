@@ -1,0 +1,52 @@
+{
+  "dataset": "advanced/I",
+  "started_at": "2026-12-04T15:05:38.418Z",
+  "steps": [
+    {
+      "step": "VERIFYING",
+      "file": "01-verifying.jpg"
+    },
+    {
+      "step": "final",
+      "file": "02-final-verifying.jpg"
+    },
+    {
+      "step": "phone-400px",
+      "file": "03-phone-400px.jpg"
+    }
+  ],
+  "notes": [
+    "resumed the incident of an earlier UI run (REUSE=1): no new model call",
+    "no state change for ~60 s in VERIFYING: stopped here"
+  ],
+  "via": "real UI (headless Chrome), role switched per step",
+  "incident_id": "INC-059d6f2f",
+  "final": "VERIFYING",
+  "lifecycle": [
+    "DETECTED",
+    "ATTRIBUTING",
+    "ATTRIBUTED",
+    "PLANNING",
+    "AWAITING_APPROVAL",
+    "ESCALATED",
+    "PLANNING",
+    "AWAITING_APPROVAL",
+    "EXECUTING",
+    "VERIFYING"
+  ],
+  "confirmed_cause": {
+    "target": "DestinationRule/ledger-service",
+    "mechanism": "http1_pool_overflow"
+  },
+  "plan_rung": "roll_back",
+  "plan_result": "AWAITING_APPROVAL",
+  "verification": null,
+  "closure": null,
+  "severity": "SEV-2",
+  "phone_400px": {
+    "scrollWidth": 400,
+    "innerWidth": 400,
+    "overflow": false
+  },
+  "finished_at": "2026-12-04T15:06:16.749Z"
+}

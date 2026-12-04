@@ -126,7 +126,8 @@ class _Tx:
     # ---- worker side ----------------------------------------------------------------------------------------------
 
     def claim_outbox(self, owner: str, now: datetime, lease_seconds: int) -> dict[str, Any] | None:
-        for row in self.d["outbox"]:
+        # same order as Postgres: longest-waiting first, so a row that keeps rescheduling cannot starve newer rows
+        for row in sorted(self.d["outbox"], key=lambda r: (r["available_at"], r["id"])):
             ready = row["status"] == "pending" and row["available_at"] <= now
             expired = row["status"] == "leased" and row["lease_until"] < now
             if ready or expired:

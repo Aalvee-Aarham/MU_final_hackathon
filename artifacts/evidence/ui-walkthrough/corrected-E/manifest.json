@@ -1,0 +1,87 @@
+{
+  "dataset": "corrected/E",
+  "started_at": "2026-12-04T16:47:33.952Z",
+  "steps": [
+    {
+      "step": "run",
+      "file": "01-command-center-run.jpg"
+    },
+    {
+      "step": "NEEDS_REVIEW",
+      "file": "02-needs_review.jpg"
+    },
+    {
+      "step": "correction-form",
+      "file": "03-correction-form.jpg"
+    },
+    {
+      "step": "ATTRIBUTED",
+      "file": "04-attributed.jpg"
+    },
+    {
+      "step": "AWAITING_APPROVAL",
+      "file": "05-awaiting_approval.jpg"
+    },
+    {
+      "step": "AWAITING_APPROVAL",
+      "file": "06-awaiting_approval.jpg"
+    },
+    {
+      "step": "EXECUTING",
+      "file": "07-executing.jpg"
+    },
+    {
+      "step": "VERIFYING",
+      "file": "08-verifying.jpg"
+    },
+    {
+      "step": "final",
+      "file": "09-final-verifying.jpg"
+    },
+    {
+      "step": "phone-400px",
+      "file": "10-phone-400px.jpg"
+    }
+  ],
+  "notes": [
+    "agent declined; operator entered the cause in the Correct-the-cause form (tools/ui-walkthrough/corrections.json)",
+    "no state change for ~60 s in VERIFYING: stopped here"
+  ],
+  "via": "real UI (headless Chrome), role switched per step",
+  "incident_id": "INC-01abfccd",
+  "corrected": {
+    "kind": "Pod",
+    "name": "payments-api-7d9f8c6b5-x4k2p",
+    "mechanism": "pod_crash",
+    "evidence": "x4k2p|CrashLoop|restart",
+    "ruled_out": "mesh config change (none in window), whole-service outage",
+    "rationale": "one replica in CrashLoopBackOff; the service is otherwise healthy (0.04%, below the sustainable rate)"
+  },
+  "final": "VERIFYING",
+  "lifecycle": [
+    "DETECTED",
+    "ATTRIBUTING",
+    "NEEDS_REVIEW",
+    "ATTRIBUTING",
+    "ATTRIBUTED",
+    "PLANNING",
+    "AWAITING_APPROVAL",
+    "EXECUTING",
+    "VERIFYING"
+  ],
+  "confirmed_cause": {
+    "target": "Pod/payments-api-7d9f8c6b5-x4k2p",
+    "mechanism": "pod_crash"
+  },
+  "plan_rung": "quarantine",
+  "plan_result": "AWAITING_APPROVAL",
+  "verification": null,
+  "closure": null,
+  "severity": "SEV-2",
+  "phone_400px": {
+    "scrollWidth": 400,
+    "innerWidth": 400,
+    "overflow": false
+  },
+  "finished_at": "2026-12-04T16:49:03.072Z"
+}

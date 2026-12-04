@@ -194,7 +194,7 @@ class PgTransaction:
         row = self.conn.execute(
             "UPDATE outbox SET status = 'leased', lease_owner = %s, lease_until = %s + make_interval(secs => %s), "
             "attempts = attempts + 1 WHERE id = (SELECT id FROM outbox WHERE (status = 'pending' AND available_at "
-            "<= %s) OR (status = 'leased' AND lease_until < %s) ORDER BY id FOR UPDATE SKIP LOCKED LIMIT 1) "
+            "<= %s) OR (status = 'leased' AND lease_until < %s) ORDER BY available_at, id FOR UPDATE SKIP LOCKED LIMIT 1) "
             "RETURNING id, event_id::text AS event_id, kind, payload, attempts, lease_owner, lease_until",
             (owner, now, lease_seconds, now, now),
         ).fetchone()

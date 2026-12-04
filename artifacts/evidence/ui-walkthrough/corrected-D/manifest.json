@@ -1,0 +1,58 @@
+{
+  "dataset": "corrected/D",
+  "started_at": "2026-12-04T15:02:52.378Z",
+  "steps": [
+    {
+      "step": "PLANNING",
+      "file": "01-planning.jpg"
+    },
+    {
+      "step": "final",
+      "file": "02-final-planning.jpg"
+    },
+    {
+      "step": "phone-400px",
+      "file": "03-phone-400px.jpg"
+    }
+  ],
+  "notes": [
+    "resumed the incident of an earlier UI run (REUSE=1): no new model call",
+    "no state change for ~60 s in PLANNING: stopped here"
+  ],
+  "via": "real UI (headless Chrome), role switched per step",
+  "incident_id": "INC-bf5a5108",
+  "final": "PLANNING",
+  "lifecycle": [
+    "DETECTED",
+    "ATTRIBUTING",
+    "NEEDS_REVIEW",
+    "ATTRIBUTING",
+    "ATTRIBUTED",
+    "PLANNING",
+    "AWAITING_APPROVAL",
+    "ESCALATED",
+    "PLANNING",
+    "EXECUTING",
+    "VERIFYING",
+    "PLANNING",
+    "AWAITING_APPROVAL",
+    "EXECUTING",
+    "VERIFYING",
+    "PLANNING"
+  ],
+  "confirmed_cause": {
+    "target": "VirtualService/payments-to-ledger",
+    "mechanism": "retry_exhaustion"
+  },
+  "plan_rung": "circuit_break",
+  "plan_result": "AWAITING_APPROVAL",
+  "verification": null,
+  "closure": null,
+  "severity": "SEV-1",
+  "phone_400px": {
+    "scrollWidth": 400,
+    "innerWidth": 400,
+    "overflow": false
+  },
+  "finished_at": "2026-12-04T15:03:28.960Z"
+}

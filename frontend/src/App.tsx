@@ -31,10 +31,10 @@ export function App() {
   const [fixtures, setFixtures] = useState("official");
   const [role, setRoleState] = useState<Role>(() => { const r = store.get("role"); return isRole(r) ? r : "sre"; });
   const [lang, setLangState] = useState<Lang>(() => (store.get("lang") === "bn" ? "bn" : "en"));
-  const session = useMemo(() => { const s = makeSession(role, lang); setIdentity(s.identity); return s; }, [role, lang]);
+  const setRole = (r: Role) => { setRoleState(r); store.set("role", r); };
+  const session = useMemo(() => { const s = makeSession(role, lang); setIdentity(s.identity); return { ...s, setRole }; }, [role, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   const { t } = session;
   const pick = (d: string) => { setDataset(d); store.set("dataset", d); };
-  const setRole = (r: Role) => { setRoleState(r); store.set("role", r); };
   const setLang = (l: Lang) => { setLangState(l); store.set("lang", l); };
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
 
@@ -110,6 +110,8 @@ function StatusStrip() {
   const worker = p?.worker;
   const chain: Rec[] = p?.llm?.chain ?? [];
   const killOn = p?.kill_switch === true;
+  const [arm, setArm] = useState(false); // two-step: the switch affects every incident, so confirm before flipping
+  const flipNow = () => { setArm(false); flip.mutate({ body: { on: !killOn, rationale: "operator toggle from UI" } }); };
   return (
     <div className="status" aria-label={t("Platform status")}>
       <span className={`pill ${st.isError ? "bad" : p ? "ok" : ""}`} title={t("Serving API instance (X-Instance-Id), behind the load balancer")}>
@@ -121,9 +123,12 @@ function StatusStrip() {
       {(p?.alerts?.length ?? 0) > 0 && <span className="pill bad">{p?.alerts.length} {t("alerts")}</span>}
       <span className={`pill kill ${killOn ? "on" : ""}`}>
         {t("Kill switch")} {killOn ? <Badge kind="ON">{t("ON")}</Badge> : t("off")}
-        {can("control")
-          ? <button onClick={() => flip.mutate({ body: { on: !killOn, rationale: "operator toggle from UI" } })} disabled={flip.isPending}>{killOn ? t("turn off") : t("turn on")}</button>
-          : <small title={why("control")}>🔒</small>}
+        {!can("control") ? <small title={why("control")}>🔒</small>
+          : !arm ? <button onClick={() => setArm(true)} disabled={flip.isPending}>{killOn ? t("turn off") : t("turn on")}</button>
+          : <span className="confirm" role="alertdialog" aria-label={t("Confirm kill switch")}>
+              {killOn ? t("Resume agent actions?") : t("Stop all agent actions?")}
+              <button className="danger" onClick={flipNow}>{killOn ? t("Yes, turn off") : t("Yes, stop all")}</button>
+              <button onClick={() => setArm(false)}>{t("Cancel")}</button></span>}
       </span>
     </div>
   );

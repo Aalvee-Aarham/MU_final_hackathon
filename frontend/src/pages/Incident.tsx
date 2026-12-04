@@ -105,7 +105,8 @@ export function IncidentDetail({ id, initialTab }: { id: string; initialTab?: st
           {off && <li className="now off" aria-current="step">{t(inc.status === "ESCALATED" ? "Escalated" : "Needs human review")}</li>}
         </ol>
       </section>
-      <NextStep inc={inc} />
+      {/* keyed on the lifecycle position: each new step starts with an empty rationale and no stale "sent" note */}
+      <NextStep key={`${inc.status}|${inc.plan?.digest ?? ""}|${(inc.approvals ?? []).length}|${(Object.values(inc.sagas ?? {}) as Rec[]).map((x) => x.status).join()}`} inc={inc} />
       <Tabs<Tab> active={tab} set={setTab} tabs={[["cause", t("Cause & evidence")], ["plan", t("Plan & guards")], ["exec", t("Execution & verification")],
         ["ai", t("AI trajectory")], ["timeline", `${t("Timeline")} (${h.length})`], ["pir", t("Review (PIR)")]]} />
       {tab === "cause" && <CauseTab inc={inc} />}
@@ -122,7 +123,8 @@ export function IncidentDetail({ id, initialTab }: { id: string; initialTab?: st
 
 function Rationale({ value, set, placeholder }: { value: string; set: (v: string) => void; placeholder?: string }) {
   const { t } = useSession();
-  return <label className="rationale"><span>{t("Rationale (required)")}</span><input value={value} placeholder={placeholder} onChange={(e) => set(e.target.value)} /></label>;
+  return <label className="rationale"><span>{t("Rationale (required)")}{!value.trim() && <em className="hint"> · {t("type a short reason to unlock the buttons")}</em>}</span>
+    <input value={value} placeholder={placeholder} onChange={(e) => set(e.target.value)} /></label>;
 }
 
 function Step({ title, who, children }: { title: string; who: string; children: ReactNode }) {
@@ -161,7 +163,10 @@ function NextStep({ inc }: { inc: Incident }) {
   const key = p ? `ui-${String(p.digest).slice(0, 10)}-${action?.rung}` : "";
   const approved = p && (inc.approvals ?? []).some((a: Rec) => a.plan_digest === p.digest);
   const saga = action ? inc.sagas?.[action.action_id] : null;
-  const errs = [att, plan, appr, act, close, resume, escalate, reopen, back].map((m, i) => <ApiState key={i} error={m.error} what={t("Request")} />);
+  const all = [att, plan, appr, act, close, resume, escalate, reopen, back];
+  const errs = [...all.map((m, i) => <ApiState key={i} error={m.error} what={t("Request")} />),
+    all.some((m) => m.isPending) ? <p key="busy" role="status" className="sent">⟳ {t("Sending…")}</p>
+      : all.some((m) => m.isSuccess) && <p key="sent" role="status" className="sent">✔ {t("Accepted by the server. This card moves to the next step by itself in a moment.")}</p>];
 
   switch (inc.status) {
     case "DETECTED":
@@ -189,6 +194,7 @@ function NextStep({ inc }: { inc: Incident }) {
               <Rationale value={why} set={setWhy} />
               <Act cap="plan" disabled={!why.trim()} onClick={() => escalate.mutate({ body: { reason: why } })}>{t("Escalate with the evidence bundle")}</Act>
             </div>}
+          <CorrectCause inc={inc} why={why} setWhy={setWhy} send={att} open={cands.length === 0} />
           {errs}
         </Step>);
     case "ATTRIBUTED":
@@ -206,6 +212,7 @@ function NextStep({ inc }: { inc: Incident }) {
       if (!p) return null;
       const offers: string[] = [...new Set<string>((p.guard_results ?? []).flatMap((a: Rec) => a.results.map((r: Rec) => r.offer).filter(Boolean)))];
       const req = inc.approval_request;
+      const stale = inc.status === "PLANNING" && !req && p.combined === "AWAITING_APPROVAL"; // approval expired, then planning resumed
       return (
         <Step title={p.combined === "REFUSED" ? t("The guard chain refused this plan") : req && !approved ? t("Approve the exact plan digest") : t("Execute the approved action")}
           who={req && !approved ? s(req.approver_role) : "SRE / platform"}>
@@ -222,7 +229,10 @@ function NextStep({ inc }: { inc: Incident }) {
               <Act cap={approveCap(inc)} disabled={!why.trim()} onClick={() => appr.mutate({ body: { plan_digest: p.digest, decision: "reject", rationale: why } })}>{t("Reject")}</Act>
               <Locked cap={approveCap(inc)} />
             </div></>}
-          {p.combined !== "REFUSED" && (!req || approved) && <div className="actions">
+          {stale && <div className="actions">
+            <Act cap="plan" primary disabled={plan.isPending} onClick={() => plan.mutate({ body: {} })}>{t("Re-propose plan")}</Act>
+            <small className="muted">{t("The earlier approval expired; a new plan asks for approval again.")}</small></div>}
+          {p.combined !== "REFUSED" && !stale && (!req || approved) && <div className="actions">
             <Act cap="execute" primary disabled={act.isPending} onClick={() => act.mutate({ body: { plan_id: p.plan_id, action_id: action.action_id }, headers: { "Idempotency-Key": key } })}>▶ {t("Execute")} {action?.rung}</Act>
             <small className="muted">{t("Idempotency-Key")} <code>{key}</code> · {t("the worker re-checks every guard before the effect")}</small>
             <Locked cap="execute" />
@@ -265,6 +275,58 @@ function NextStep({ inc }: { inc: Incident }) {
     default:
       return null;
   }
+}
+
+// Mechanisms the ladder knows (config/policy.yaml `mechanisms`). The server maps each to its valid rungs.
+const MECHANISMS = ["config_capacity_limit", "host_ejection", "retry_storm", "canary_failure", "pod_crash", "dependency_failure", "unknown"];
+const csv = (v: string) => [...new Set(v.split(/[,\n]/).map((x) => x.trim()).filter(Boolean))];
+
+/** Human-entered cause for a declined or weak proposal (stream 1 #4). Posts decision "correct" with a full candidate;
+ *  the server validates it (R2: cited evidence + a ruled-out alternative) and records a reusable lesson (R14). */
+function CorrectCause({ inc, why, setWhy, send, open }: { inc: Incident; why: string; setWhy: (v: string) => void;
+  send: ReturnType<typeof useSend>; open: boolean }) {
+  const { t } = useSession();
+  const records: Rec[] = last(inc.history, "evidence_collected")?.records ?? [];
+  const known: string[] = ((inc.attribution?.proposals ?? []).at(-1)?.candidates ?? []).map((c: Rec) => c.candidate_id);
+  const [kind, setKind] = useState(""), [name, setName] = useState(""), [mech, setMech] = useState("");
+  const [field, setField] = useState(""), [before, setBefore] = useState(""), [after, setAfter] = useState("");
+  const [refs, setRefs] = useState<string[]>([]), [ruled, setRuled] = useState("");
+  const missing = [!kind.trim() && t("target kind"), !name.trim() && t("target name"), !mech && t("mechanism"),
+    refs.length === 0 && t("evidence refs"), csv(ruled).length === 0 && t("ruled-out alternative"), !why.trim() && t("rationale")].filter(Boolean);
+  const submit = () => {
+    const target = { kind: kind.trim(), name: name.trim() };
+    const change = field.trim() ? [{ target, field: field.trim(), previous: before.trim() || null, current: after.trim() || null,
+      principal_kind: "human", source: "human_correction", message: why }] : [];
+    send.mutate({ body: { decision: "correct", rationale: why, candidate: {
+      candidate_id: `HUMAN-${Date.now().toString(36)}`, mechanism: mech, target, target_label: `${target.kind}/${target.name}`,
+      changes: change, evidence_refs: refs, ruled_out: csv(ruled), blast_scope: { routes: null, services: null }, fit: "human" } } });
+  };
+  return (
+    <details className="correct" open={open}>
+      <summary>{t("Correct the cause: enter one that is not listed")}</summary>
+      <p className="muted">{t("Use this when the agent declined or the listed candidates are wrong. The server checks it again and keeps it as a lesson for similar incidents.")}</p>
+      <div className="form-grid">
+        <label>{t("Target kind")}<input value={kind} onChange={(e) => setKind(e.target.value)} placeholder="DestinationRule / Pod / Deployment" /></label>
+        <label>{t("Target name")}<input value={name} onChange={(e) => setName(e.target.value)} placeholder="ledger" /></label>
+        <label>{t("Mechanism")}<select value={mech} onChange={(e) => setMech(e.target.value)}><option value="">—</option>
+          {MECHANISMS.map((m) => <option key={m}>{m}</option>)}</select></label>
+        <label>{t("Field (optional)")}<input value={field} onChange={(e) => setField(e.target.value)} placeholder="spec.trafficPolicy…maxConnections" /></label>
+        <label>{t("Value before")}<input value={before} onChange={(e) => setBefore(e.target.value)} /></label>
+        <label>{t("Value after")}<input value={after} onChange={(e) => setAfter(e.target.value)} /></label>
+      </div>
+      <fieldset className="refs"><legend>{t("Evidence that supports it (pick at least one)")}</legend>
+        <div className="chips">{records.map((r) => <button key={r.alias} type="button" aria-pressed={refs.includes(r.alias)} title={r.summary}
+          onClick={() => setRefs(refs.includes(r.alias) ? refs.filter((x) => x !== r.alias) : [...refs, r.alias])}>{r.alias}</button>)}
+          {records.length === 0 && <span className="muted">{t("No evidence records yet.")}</span>}</div></fieldset>
+      <label className="rationale"><span>{t("Ruled out (comma separated; what else you checked and excluded)")}</span>
+        <input value={ruled} onChange={(e) => setRuled(e.target.value)} placeholder={known.join(", ") || "older revision, deploy v2"} /></label>
+      <div className="actions">
+        <Act cap="attribution" primary disabled={missing.length > 0 || send.isPending} onClick={submit}>{t("Correct to this (recorded as a lesson)")}</Act>
+        {missing.length > 0 && <small className="muted">{t("still needed")}: {missing.join(", ")}</small>}
+        <Locked cap="attribution" />
+      </div>
+    </details>
+  );
 }
 
 function PlanSummary({ p }: { p: Rec }) {

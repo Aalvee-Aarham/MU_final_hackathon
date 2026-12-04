@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getJson, notBuilt, patchJson, postJson, type ApiError, type Tier } from "./api";
-import { useSession, type Cap } from "./session";
+import { CAPS, ROLES, useSession, type Cap, type Role } from "./session";
 
 export const pct = (x: number | null | undefined, d = 3) => (x == null ? "unknown" : `${(x * 100).toFixed(d)}%`);
 export const times = (x: number | null | undefined) => (x == null ? "unknown" : `${x.toFixed(2)}×`);
@@ -56,10 +56,15 @@ export function Act({ cap, onClick, disabled, children, primary }: {
   );
 }
 
-/** Read-only note shown once per section instead of hiding controls, so a viewer knows the action exists. */
+/** Read-only note shown once per section instead of hiding controls, so a viewer knows the action exists, plus a
+ *  one-click switch to the demo role that holds it (the API still re-checks the role on every request). */
 export function Locked({ cap }: { cap: Cap }) {
-  const { can, why } = useSession();
-  return can(cap) ? null : <p className="locked" role="note">🔒 {why(cap)}</p>;
+  const { can, why, t, setRole } = useSession();
+  if (can(cap)) return null;
+  const to = CAPS[cap].roles[0] as Role;
+  return (
+    <p className="locked" role="note">🔒 {why(cap)}
+      {setRole && <> <button type="button" className="switch" onClick={() => setRole(to)}>{t("Switch to")} {t(ROLES[to].name)} →</button></>}</p>);
 }
 
 export function Kpi({ label, value, sub, kind }: { label: string; value: ReactNode; sub?: ReactNode; kind?: string }) {

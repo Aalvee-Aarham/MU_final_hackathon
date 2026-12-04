@@ -1,0 +1,42 @@
+{
+  "dataset": "advanced/P",
+  "started_at": "2026-12-04T15:08:35.860Z",
+  "steps": [
+    {
+      "step": "NEEDS_REVIEW",
+      "file": "01-needs_review.jpg"
+    },
+    {
+      "step": "final",
+      "file": "02-final-needs_review.jpg"
+    },
+    {
+      "step": "phone-400px",
+      "file": "03-phone-400px.jpg"
+    }
+  ],
+  "notes": [
+    "resumed the incident of an earlier UI run (REUSE=1): no new model call",
+    "agent declined with no listed candidate: needs the Correct-the-cause form"
+  ],
+  "via": "real UI (headless Chrome), role switched per step",
+  "incident_id": "INC-0de92f45",
+  "final": "NEEDS_REVIEW",
+  "lifecycle": [
+    "DETECTED",
+    "ATTRIBUTING",
+    "NEEDS_REVIEW"
+  ],
+  "confirmed_cause": null,
+  "plan_rung": null,
+  "plan_result": null,
+  "verification": null,
+  "closure": null,
+  "severity": "SEV-2",
+  "phone_400px": {
+    "scrollWidth": 400,
+    "innerWidth": 400,
+    "overflow": false
+  },
+  "finished_at": "2026-12-04T15:08:45.566Z"
+}

@@ -1,0 +1,20 @@
+{
+  "_note": "Human operator input for the walkthrough evidence run (issue #4): what an on-call human reads from the evidence and types into the 'Correct the cause' form when the agent declines. Never read by the application; the server re-validates every correction (R2) and stores it as a lesson (R14).",
+  "corrected/B": {
+    "kind": "DestinationRule", "name": "ledger-service-canary", "mechanism": "canary_failure",
+    "field": "subsets[canary].labels.version", "before": "v41", "after": "v42",
+    "evidence": "canary|ledger-service-canary|c0ffe42", "ruled_out": "stable subset (healthy), payments-api deploy",
+    "rationale": "503s are only on the canary subset after the v42 canary rollout; stable traffic is healthy"
+  },
+  "corrected/E": {
+    "kind": "Pod", "name": "payments-api-7d9f8c6b5-x4k2p", "mechanism": "pod_crash",
+    "evidence": "x4k2p|CrashLoop|restart", "ruled_out": "mesh config change (none in window), whole-service outage",
+    "rationale": "one replica in CrashLoopBackOff; the service is otherwise healthy (0.04%, below the sustainable rate)"
+  },
+  "corrected/H": {
+    "kind": "DestinationRule", "name": "ledger-service", "mechanism": "config_capacity_limit",
+    "field": "trafficPolicy.connectionPool.tcp.maxConnections", "before": "0", "after": "20",
+    "evidence": "maxConnections|b7a6c90|no healthy upstream|UH", "ruled_out": "ledger-service deploy, network partition",
+    "rationale": "pool cap change b7a6c90; the previous value 0 was also broken (panic on maxConnections=0), so a plain rollback cannot fix it"
+  }
+}
