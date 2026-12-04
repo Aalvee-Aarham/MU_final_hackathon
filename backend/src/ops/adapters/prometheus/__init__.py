@@ -30,9 +30,9 @@ class PrometheusQuery:
         if (end - start).total_seconds() / step_s > MAX_POINTS:
             raise ValueError(f"{(end - start).total_seconds() / step_s:.0f} points per series exceeds {MAX_POINTS}")
 
-    def instant(self, selector: str, at: datetime) -> Sequence[dict[str, Any]]:
+    def instant(self, selector: str, at: datetime, *, refresh: bool = False) -> Sequence[dict[str, Any]]:
         data = self.backend.get_json(
-            "/api/v1/query", {"query": selector, "time": at.timestamp()}, what=f"instant {selector}"
+            "/api/v1/query", {"query": selector, "time": at.timestamp()}, what=f"instant {selector}", refresh=refresh
         )
         return [
             {"labels": dict(r["metric"]), "value": float(r["value"][1]), "query": selector, "at": at.isoformat()}

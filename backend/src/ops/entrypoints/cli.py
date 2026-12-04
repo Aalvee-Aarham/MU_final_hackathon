@@ -369,6 +369,7 @@ def cmd_rerun_evidence(args: argparse.Namespace) -> int:
         "rows": rows,
         "queries": live.queries(),
         "budget": live.budget.status(),
+        "cache": live.cache_status(),
         "label": "measured (live Prometheus/Loki/Tempo)",
     }
     path = _write_evidence(f"rerun-evidence-{args.dataset.replace('/', '-')}", doc)

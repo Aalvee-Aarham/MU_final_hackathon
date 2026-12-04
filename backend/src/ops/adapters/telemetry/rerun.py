@@ -1,5 +1,6 @@
 """Evidence drawer re-run (R9, plan.md §11.2): re-issue an evidence record's stored query against the live backend and
-return the live result next to the stored snapshot. Read-only; charged to the same query budget.
+return the live result next to the stored snapshot. Read-only; charged to the same query budget. Every re-run
+query passes `refresh=True`: a live refresh must bypass the run's exact-query cache, never echo the stored copy.
 
 Replay shift (D6): counters were backfilled at their original time (offset 0); logs and traces were replayed shifted
 by `offset_ns`, so their stored (decision-clock) range is shifted before the query and shifted back in the answer.
@@ -32,7 +33,7 @@ def rerun(record: dict[str, Any], live: LiveTelemetry, offset_ns: int) -> dict[s
     try:
         if spec["backend"] == "prometheus":
             at = datetime.fromisoformat(spec["time"])
-            rows = live.prom.instant(spec["query"], at)
+            rows = live.prom.instant(spec["query"], at, refresh=True)
             value = rows[0]["value"] if rows else None
             expect = spec.get("expect")
             match = (
@@ -59,6 +60,7 @@ def rerun(record: dict[str, Any], live: LiveTelemetry, offset_ns: int) -> dict[s
                 datetime.fromisoformat(spec["start"]) + off,
                 datetime.fromisoformat(spec["end"]) + off,
                 int(spec.get("limit", 50)),
+                refresh=True,
             )
             texts = [r["text"] for r in lines]
             return {
@@ -71,11 +73,11 @@ def rerun(record: dict[str, Any], live: LiveTelemetry, offset_ns: int) -> dict[s
         if spec["backend"] == "tempo":
             # Tempo serves not-yet-flushed traces from its ingesters only to searches whose range reaches "now"
             end = max(datetime.fromisoformat(spec["end"]) + off, datetime.now(UTC))
-            found = live.tempo.search(spec["query"], datetime.fromisoformat(spec["start"]) + off, end, 50)
+            found = live.tempo.search(spec["query"], datetime.fromisoformat(spec["start"]) + off, end, 50, refresh=True)
             backend_tid = live.replay_trace_id(str(spec["trace_id"]))
             ids = [str(t["trace_id"]).lower().lstrip("0") for t in found]
             in_search = backend_tid.lower().lstrip("0") in ids
-            spans = live.tempo.get(backend_tid) if in_search else []
+            spans = live.tempo.get(backend_tid, refresh=True) if in_search else []
             span_found = any(sp.get("span_id") == live.replay_span_id(spec.get("span_id")) for sp in spans)
             return {
                 **out,

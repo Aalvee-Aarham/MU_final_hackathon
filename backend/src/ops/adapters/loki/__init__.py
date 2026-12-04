@@ -66,7 +66,9 @@ class LokiQuery:
     def __init__(self, backend: LiveBackend, *, max_limit: int = 500, max_range_s: float = 72 * 3600):
         self.backend, self.max_limit, self.max_range_s = backend, max_limit, max_range_s
 
-    def search(self, selector: str, start: datetime, end: datetime, limit: int) -> Sequence[dict[str, Any]]:
+    def search(
+        self, selector: str, start: datetime, end: datetime, limit: int, *, refresh: bool = False
+    ) -> Sequence[dict[str, Any]]:
         if (end - start).total_seconds() > self.max_range_s:
             raise ValueError(f"log query range exceeds {self.max_range_s / 3600:.0f} h")
         limit = min(int(limit), self.max_limit)
@@ -80,6 +82,7 @@ class LokiQuery:
                 "direction": "forward",
             },
             what=f"logql {selector}",
+            refresh=refresh,
         )
         out = []
         for res in data.get("data", {}).get("result", []):

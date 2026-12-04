@@ -10,7 +10,7 @@ import httpx
 import pytest
 
 from ops.adapters._http import LiveBackend
-from ops.adapters._resilience import QueryBudget, QueryBudgetExceeded
+from ops.adapters._resilience import PermanentError, QueryBudget, QueryBudgetExceeded
 from ops.adapters.loki import LokiQuery, normalise_stream
 from ops.adapters.prometheus import PrometheusQuery
 from ops.adapters.tempo import TempoQuery
@@ -58,6 +58,74 @@ def test_query_budget_is_explicit_when_spent():
     b.take("b")
     with pytest.raises(QueryBudgetExceeded, match="2/2"):
         b.take("c")
+
+
+def _vector() -> dict:
+    return {"status": "success", "data": {"resultType": "vector", "result": []}}
+
+
+def test_exact_query_is_cached_per_run_with_counters():
+    calls = []
+
+    def handler(req):
+        calls.append(str(req.url))
+        return httpx.Response(200, json=_vector())
+
+    b = backend("prometheus", handler)
+    q = PrometheusQuery(b)
+    q.instant("up", T0)
+    q.instant("up", T0)  # the exact same bounded query is served from the run's cache (R9)
+    assert len(calls) == 1  # one network call, not two
+    assert b.cache_status() == {"hits": 1, "entries": 1}
+    assert b.status()["cache"] == {"hits": 1, "entries": 1}
+    assert b.budget.status()["total"] == 1  # a cached hit costs no budget and is not re-issued
+    assert len(b.queries) == 1
+
+
+def test_query_cache_distinguishes_parameters():
+    calls = []
+
+    def handler(req):
+        calls.append(str(req.url))
+        return httpx.Response(200, json=_vector())
+
+    b = backend("prometheus", handler)
+    q = PrometheusQuery(b)
+    q.instant("up", T0)
+    q.instant("up", T0 + timedelta(minutes=1))
+    assert len(calls) == 2
+    assert b.cache_status() == {"hits": 0, "entries": 2}
+
+
+def test_refresh_bypasses_the_cache_for_live_re_runs():
+    calls = []
+
+    def handler(req):
+        calls.append(str(req.url))
+        return httpx.Response(200, json=_vector())
+
+    b = backend("prometheus", handler)
+    q = PrometheusQuery(b)
+    q.instant("up", T0)
+    q.instant("up", T0, refresh=True)  # a live re-run must re-issue, never echo the stored copy
+    assert len(calls) == 2
+    assert b.cache_status() == {"hits": 0, "entries": 1}
+
+
+def test_failed_queries_are_never_cached():
+    calls = []
+
+    def handler(req):
+        calls.append(str(req.url))
+        return httpx.Response(400, text="bad query")
+
+    b = backend("prometheus", handler)
+    q = PrometheusQuery(b)
+    for _ in range(2):
+        with pytest.raises(PermanentError):
+            q.instant("up", T0)
+    assert len(calls) == 2  # the second call still reached the backend
+    assert b.cache_status() == {"hits": 0, "entries": 0}
 
 
 def test_loki_acl_service_name_fallback_and_canonical_attribute_names():
