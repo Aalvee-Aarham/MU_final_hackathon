@@ -1,0 +1,51 @@
+{
+  "request": {
+    "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent",
+    "model_requested": "gemini-3.5-flash",
+    "body": {
+      "contents": [
+        {
+          "parts": [
+            {
+              "text": "Reply with the single word: ok"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "status": 200,
+  "latency_ms": 60746,
+  "response": {
+    "candidates": [
+      {
+        "content": {
+          "parts": [
+            {
+              "text": "ok",
+              "thoughtSignature": "EpkECpYEAVjVB3vgFzmVhCDOklko9bykUVkFGQ2YmkNQlE81DaPcBCJSOQ2y/MW9bumkiyDTPeMGkrLa5vsF22XIdvTaNELd+Rp3v48x0h4oUJdXXqmBooifjPk2sk0Wg7jxYzzKePLJscNbiCSzu/+gVY8GseUh5gwsb1hQcsq8Rihip/mvQHLvKvIJZY6JNCePa0OC9YSA95NUJQDMVvW9G9zLUtZ2ynmfpMqNz5UEsLMpR6J9ZWrDKmbGZLjJiZGHLreKcVU5OvLwt5gnCThFjnwDF/RXIl0XQ7d5v5oce+GzkBG0RSNMTTl4wv8VymmMnMzo96JKdjT2yhEK1Abk4yck/jGWa8H60O0JTa9n4HuH1uy8hoj+PWpXzBeBAWKO5MfTgUjPH1ynZt7gVyYPkkCzUqKnnGQKVGAHlVX6j6QaA4rsEg2f+/g4KjFeyJuadSiysC0liZAO0zYyL19gNKKc0Zncr570ZyXgzw6czbEvWNwVbIIFxG8ThvlUERx0RKdj6eCUeNc4JgEWvk5LCiEt2BMjvuYLVbOAf05UPRyiTTKqRhQM1UHVj3zEpG5so4KFo1CuEdsrYDBDNFo8R6CmQUD/drx4aMuliXxMa6na9LKtrDuxFx+rplBGjaGvO1iNwlHKnfTR5830r18VTgm2EV2eeIxYDjHFTdAGOUnS4v2OYOqlxc82G/tQ0Def/jl0qC+/F1c3"
+            }
+          ],
+          "role": "model"
+        },
+        "finishReason": "STOP",
+        "index": 0
+      }
+    ],
+    "usageMetadata": {
+      "promptTokenCount": 7,
+      "candidatesTokenCount": 1,
+      "totalTokenCount": 114,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 7
+        }
+      ],
+      "thoughtsTokenCount": 106,
+      "serviceTier": "standard"
+    },
+    "modelVersion": "gemini-3.6-flash",
+    "responseId": "8wYTa8iRKIGOz7sP3pKfaQ"
+  }
+}

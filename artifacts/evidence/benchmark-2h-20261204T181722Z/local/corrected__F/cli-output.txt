@@ -1,0 +1,8 @@
+adapter=rules ai=False accepted=False fallback=True declined=False model_disagreed=False
+  #1 C2 f3e8d21 DestinationRule/ledger-service [maxConnections 200->20, http1MaxPendingRequests 1024->10] mechanism=http1_pool_overflow fit=strong model_rank=1 supporting=['E4', 'E5', 'E3', 'E8', 'E9']
+  ruled out C1 9a0b3c1: Mechanism Signature Check: 100->200 is an increase; only a decrease produces http1_pool_overflow
+  intent=unclear (not read by a model (rules fallback))
+  step 1 attributor llm smollm-local   accepted=False layer=output tokens=4784 69891ms stop=rejected_retry
+  step 2 attributor llm smollm-local   accepted=False layer=output tokens=4824 54837ms stop=rejected_final
+  step 3 attributor rules  propose_attribution  accepted=True layer=None tokens=0 0ms stop=fallback
+evidence: artifacts/evidence/attribute-llm-corrected-F-20261204T184635Z/manifest.json

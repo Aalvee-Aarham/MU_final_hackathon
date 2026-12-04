@@ -1,0 +1,202 @@
+{
+  "command": "attribute",
+  "dataset": "corrected/D",
+  "adapter_requested": "rules",
+  "proposal": {
+    "candidates": [],
+    "claims": [
+      {
+        "text": "retry_exhaustion on payments-api -> ledger-service (reporter=source): retries: 2400 of 32400 upstream attempts are retries (load x1.08); 0 retry successes; 1200 requests exhausted their retries; 3 attempts per failed request: retries amplify the failure of ledger-service, they do not cause it; signature URX read from sampled records (no labelled error series in this s",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E7",
+          "E8",
+          "E6",
+          "E1",
+          "E2",
+          "E3"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      }
+    ],
+    "ruled_out": [
+      {
+        "id": "C1",
+        "target": "VirtualService/payments-to-ledger",
+        "change_ref": "5d8e1aa",
+        "reason": "no mechanism fit: amplifier, not a cause: VirtualService/payments-to-ledger 0->2 changes how often a failed request is retried; retries: 2400 of 32400 upstream attempts are retries (load x1.08); 0 retry successes; 1200 requests exhausted their retries; 3 attempts per failed request: retries amplify the failure of ledger-service, they do not cause it",
+        "model_reason": null,
+        "evidence": [
+          "E10"
+        ]
+      }
+    ],
+    "missing": [
+      "metrics: 5-minute window totals only; no baseline before the window (onset <= window start)"
+    ],
+    "question": "The only matching change amplifies the failure (retries); the change that made the callee fail is not in the evidence. Observed retry_exhaustion on payments-api -> ledger-service. Which change touched ledger-service before 2026-12-03T02:00:00+06:00?",
+    "declined": true,
+    "intent": null,
+    "vetoes": [],
+    "findings": [
+      {
+        "mechanism": "retry_exhaustion",
+        "caller": "payments-api",
+        "callers": [
+          "payments-api"
+        ],
+        "callee": "ledger-service",
+        "reporter": "source",
+        "strength": "strong",
+        "supporting": [
+          "E7",
+          "E8",
+          "E6",
+          "E1",
+          "E2",
+          "E3"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "retries: 2400 of 32400 upstream attempts are retries (load x1.08); 0 retry successes; 1200 requests exhausted their retries; 3 attempts per failed request: retries amplify the failure of ledger-service, they do not cause it",
+          "signature URX read from sampled records (no labelled error series in this source)"
+        ],
+        "onset": null,
+        "subset": null,
+        "pod": null,
+        "invalid": []
+      }
+    ],
+    "sources_searched": {
+      "git": "found (1)",
+      "gitops": "unavailable: not part of the Part I fixture format",
+      "k8s_audit": "unavailable: not part of the Part I fixture format",
+      "feature_flag": "unavailable: not part of the Part I fixture format"
+    },
+    "injection_flagged": [],
+    "corrections_applied": [],
+    "adapter": "rules",
+    "ai": false,
+    "model_disagreed": true,
+    "model_question": null,
+    "critic": null,
+    "status": "proposed"
+  },
+  "trajectory": [
+    {
+      "n": 1,
+      "role": "attributor",
+      "adapter": "rules",
+      "ai": false,
+      "input_digest": "sha256:ce4a546188c16a13e17977c1c1b941201ea34ddd0868c5c0d41d9ea46d928ed6",
+      "summary": "[rules fallback - not an AI demonstration] no candidate fits the observed mechanism",
+      "step": "ask_operator",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 0,
+      "tokens": 0,
+      "model": null,
+      "prompt_version": null,
+      "stop_reason": null,
+      "provider_attempts": []
+    }
+  ],
+  "events": [
+    {
+      "type": "agent_step",
+      "n": 1,
+      "role": "attributor",
+      "adapter": "rules",
+      "ai": false,
+      "input_digest": "sha256:ce4a546188c16a13e17977c1c1b941201ea34ddd0868c5c0d41d9ea46d928ed6",
+      "summary": "[rules fallback - not an AI demonstration] no candidate fits the observed mechanism",
+      "step": "ask_operator",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 0,
+      "tokens": 0,
+      "model": null,
+      "prompt_version": null,
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "type": "cause_declined",
+      "question": "The only matching change amplifies the failure (retries); the change that made the callee fail is not in the evidence. Observed retry_exhaustion on payments-api -> ledger-service. Which change touched ledger-service before 2026-12-03T02:00:00+06:00?",
+      "missing": [
+        "metrics: 5-minute window totals only; no baseline before the window (onset <= window start)"
+      ],
+      "adapter": "rules",
+      "ai": false
+    }
+  ],
+  "accepted": true,
+  "rejection": null,
+  "fallback_used": false,
+  "actions": [],
+  "context_digest": "sha256:ce4a546188c16a13e17977c1c1b941201ea34ddd0868c5c0d41d9ea46d928ed6",
+  "raw_outputs": [
+    {
+      "attempt": 1,
+      "adapter": "rules",
+      "sha256": "d19a1509a366ea27306e345c6ac7ee9a0c2b1c7a6c5f5f160053e4f090557009",
+      "chars": 728,
+      "truncated": false,
+      "text": "{\"args\": {\"candidate_id\": null, \"change_id\": null, \"desired\": null, \"dry_run\": null, \"end\": null, \"field\": null, \"idempotency_key\": null, \"limit\": null, \"selector\": null, \"sources\": null, \"start\": null, \"step_s\": null, \"target\": null, \"trace_id\": null}, \"claims\": [], \"injection\": [], \"intent\": null, \"plan\": [], \"question\": \"The only matching change amplifies the failure (retries); the change that made the callee fail is not in the evidence. Observed retry_exhaustion on payments-api -> ledger-service. Which change touched ledger-service before 2026-12-03T02:00:00+06:00?\", \"ranking\": [], \"step\": \"ask_operator\", \"summary\": \"[rules fallback - not an AI demonstration] no candidate fits the observed mechanism\", \"tool\": null}"
+    }
+  ],
+  "context_corrections": [],
+  "label": "not an AI demonstration"
+}

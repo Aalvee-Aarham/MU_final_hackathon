@@ -1,0 +1,38 @@
+{
+  "request": {
+    "url": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+    "model_requested": "gemini-3.5-flash",
+    "body": {
+      "model": "gemini-3.5-flash",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Reply with the single word: ok"
+        }
+      ],
+      "max_tokens": 32
+    }
+  },
+  "status": 200,
+  "latency_ms": 37563,
+  "response": {
+    "choices": [
+      {
+        "finish_reason": "length",
+        "index": 0,
+        "message": {
+          "role": "assistant"
+        }
+      }
+    ],
+    "created": 1796409075,
+    "id": "zgYTa9yRFbrUqfkP-e6QuAc",
+    "model": "gemini-3.5-flash",
+    "object": "chat.completion",
+    "usage": {
+      "completion_tokens": 0,
+      "prompt_tokens": 8,
+      "total_tokens": 36
+    }
+  }
+}

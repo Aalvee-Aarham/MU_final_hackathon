@@ -1,0 +1,129 @@
+{
+  "ok": true,
+  "command": "llm-smoke",
+  "meta": {
+    "adapter": "llm",
+    "ai": true,
+    "model": "gemini-3.5-flash",
+    "provider_host": "generativelanguage.googleapis.com",
+    "prompt_version": "system_v2",
+    "response_format": "json_schema",
+    "key_slot": "1/1",
+    "latency_ms": 39235,
+    "tokens_in": 2556,
+    "tokens_out": 312,
+    "tokens": 2868
+  },
+  "verdict": {
+    "accepted": true,
+    "step": {
+      "step": "propose_attribution",
+      "ranking": [
+        {
+          "candidate_id": "C2",
+          "mechanism": "http1_pool_overflow",
+          "supporting": [
+            "E3",
+            "E4",
+            "E5",
+            "E6",
+            "E7",
+            "E9",
+            "E10",
+            "E14",
+            "E18",
+            "E19"
+          ],
+          "contradicting": []
+        },
+        {
+          "candidate_id": "C1",
+          "mechanism": "http1_pool_overflow",
+          "supporting": [],
+          "contradicting": [
+            "E17"
+          ]
+        }
+      ],
+      "intent": "mistake",
+      "claims": [
+        {
+          "text": "Candidate C2 capped ledger-service connectionPool maxConnections to 20 and http1MaxPendingRequests to 10, causing upstream connection and pending queue overflow (response_flags UO) from payments-api.",
+          "kind": "mechanism",
+          "evidence_ids": [
+            "E3",
+            "E4",
+            "E5",
+            "E6",
+            "E7",
+            "E9",
+            "E10",
+            "E14",
+            "E18",
+            "E19"
+          ],
+          "candidate_id": "C2"
+        },
+        {
+          "text": "Candidate C1 is an older commit that expanded the pool size to 200 before candidate C2 reduced it to 20.",
+          "kind": "ruled_out",
+          "evidence_ids": [
+            "E17"
+          ],
+          "candidate_id": "C1"
+        }
+      ],
+      "question": "",
+      "summary": "503 errors with response flag UO between payments-api and ledger-service were caused by C2 reducing maxConnections to 20 and http1MaxPendingRequests to 10 on DestinationRule/ledger-service, triggering pool overflow.",
+      "injection": [],
+      "tool": null,
+      "args": {
+        "selector": null,
+        "start": null,
+        "end": null,
+        "step_s": null,
+        "limit": null,
+        "trace_id": null,
+        "sources": null,
+        "change_id": null,
+        "candidate_id": null,
+        "target": null,
+        "field": null,
+        "desired": null,
+        "dry_run": null,
+        "idempotency_key": null
+      },
+      "plan": []
+    },
+    "verdicts": [
+      {
+        "layer": "tool",
+        "ok": true,
+        "reason": "pass"
+      },
+      {
+        "layer": "policy",
+        "ok": true,
+        "reason": "pass"
+      },
+      {
+        "layer": "output",
+        "ok": true,
+        "reason": "pass"
+      },
+      {
+        "layer": "budget",
+        "ok": true,
+        "reason": "pass"
+      }
+    ],
+    "stripped": [],
+    "fingerprint": null,
+    "notes": [
+      "role attributor: fields outside the role completed with neutral values: ['tool', 'args', 'plan']"
+    ]
+  },
+  "raw_output": "{\"step\":\"propose_attribution\",\"ranking\":[{\"candidate_id\":\"C2\",\"mechanism\":\"http1_pool_overflow\",\"supporting\":[\"E3\",\"E4\",\"E5\",\"E6\",\"E7\",\"E9\",\"E10\",\"E14\",\"E18\",\"E19\"],\"contradicting\":[]},{\"candidate_id\":\"C1\",\"mechanism\":\"http1_pool_overflow\",\"supporting\":[],\"contradicting\":[\"E17\"]}],\"intent\":\"mistake\",\"claims\":[{\"text\":\"Candidate C2 capped ledger-service connectionPool maxConnections to 20 and http1MaxPendingRequests to 10, causing upstream connection and pending queue overflow (response_flags UO) from payments-api.\",\"kind\":\"mechanism\",\"evidence_ids\":[\"E3\",\"E4\",\"E5\",\"E6\",\"E7\",\"E9\",\"E10\",\"E14\",\"E18\",\"E19\"],\"candidate_id\":\"C2\"},{\"text\":\"Candidate C1 is an older commit that expanded the pool size to 200 before candidate C2 reduced it to 20.\",\"kind\":\"ruled_out\",\"evidence_ids\":[\"E17\"],\"candidate_id\":\"C1\"}],\"question\":\"\",\"summary\":\"503 errors with response flag UO between payments-api and ledger-service were caused by C2 reducing maxConnections to 20 and http1MaxPendingRequests to 10 on DestinationRule/ledger-service, triggering pool overflow.\",\"injection\":[]}",
+  "label": "measured (real provider call)",
+  "evidence_path": "artifacts/evidence/llm-smoke-20261204T183635Z/manifest.json"
+}

@@ -1,0 +1,285 @@
+{
+  "command": "attribute",
+  "dataset": "corrected/C",
+  "adapter_requested": "llm",
+  "proposal": {
+    "candidates": [
+      {
+        "id": "C1",
+        "target": "EnvoyFilter/gateway-local-ratelimit",
+        "fields": [
+          {
+            "path": "token_bucket.tokens_per_fill",
+            "before": "150",
+            "after": "70"
+          }
+        ],
+        "change_ref": "e19b7d3",
+        "source": "git",
+        "effective_at": "2026-12-03T01:40:00+06:00",
+        "author": "nadia.islam@kolapata.example",
+        "merger": null,
+        "principal_kind": "human",
+        "mechanism": "local_rate_limit",
+        "fit": "weak",
+        "timing": "feasible",
+        "supporting": [
+          "E6",
+          "E7",
+          "E4",
+          "E5",
+          "E8"
+        ],
+        "contradicting": [],
+        "model_supporting": [
+          "E4",
+          "E5",
+          "E6",
+          "E7",
+          "E8"
+        ],
+        "model_rank": 1,
+        "model_mechanism": "local_rate_limit",
+        "change_evidence": [
+          "E8"
+        ],
+        "reasons": [
+          "EnvoyFilter/gateway-local-ratelimit changes a field that produces local_rate_limit; which workloads it binds to (route host / workload selector) is not in the evidence"
+        ],
+        "field_fits": [
+          {
+            "path": "token_bucket.tokens_per_fill",
+            "verdict": "fits",
+            "reason": "150->70 (decrease) produces local_rate_limit"
+          }
+        ]
+      }
+    ],
+    "claims": [
+      {
+        "text": "local_rate_limit on ? -> gateway-edge (reporter=destination): signature RL read from sampled records (no labelled error series in this source)",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E6",
+          "E7",
+          "E4",
+          "E5"
+        ],
+        "candidate_id": null,
+        "source": "analyzer"
+      },
+      {
+        "text": "The envoy_http_local_rate_limited and envoy_http_local_rate_limit_enforced metrics, combined with HTTP 429 status and RL response flags at gateway-edge, confirm local rate limiting as the mechanism.",
+        "kind": "mechanism",
+        "evidence_ids": [
+          "E4",
+          "E5",
+          "E6",
+          "E7"
+        ],
+        "candidate_id": "C1",
+        "source": "llm",
+        "vetoed": false
+      },
+      {
+        "text": "Commit e19b7d3 updated EnvoyFilter/gateway-local-ratelimit token_bucket.tokens_per_fill from 150 to 70 at 01:40:00+06:00, prior to incident onset at 02:00:00+06:00.",
+        "kind": "timing",
+        "evidence_ids": [
+          "E8"
+        ],
+        "candidate_id": "C1",
+        "source": "llm",
+        "vetoed": false
+      },
+      {
+        "text": "Commit message 'tighten edge limiter for bot traffic' by nadia.islam@kolapata.example indicates deliberate mitigation intent.",
+        "kind": "intent",
+        "evidence_ids": [
+          "E8"
+        ],
+        "candidate_id": "C1",
+        "source": "llm",
+        "vetoed": false
+      }
+    ],
+    "ruled_out": [],
+    "missing": [],
+    "question": "Confirm: can EnvoyFilter/gateway-local-ratelimit (e19b7d3) by nadia.islam@kolapata.example make gateway-edge fail as observed? The link is EnvoyFilter/gateway-local-ratelimit changes a field that produces local_rate_limit; which workloads it binds to (route host / workload selector) is not in the e",
+    "declined": false,
+    "intent": {
+      "value": "deliberate_mitigation",
+      "label": "LLM-assisted intent reading; informs the plan, never overrides a guard",
+      "adapter": "llm"
+    },
+    "vetoes": [],
+    "findings": [
+      {
+        "mechanism": "local_rate_limit",
+        "caller": null,
+        "callers": [],
+        "callee": "gateway-edge",
+        "reporter": "destination",
+        "strength": "strong",
+        "supporting": [
+          "E6",
+          "E7",
+          "E4",
+          "E5"
+        ],
+        "contradicting": [],
+        "unavailable": [],
+        "notes": [
+          "signature RL read from sampled records (no labelled error series in this source)"
+        ],
+        "onset": null,
+        "subset": null,
+        "pod": null,
+        "invalid": []
+      }
+    ],
+    "sources_searched": {
+      "git": "found (1)",
+      "gitops": "unavailable: not part of the Part I fixture format",
+      "k8s_audit": "unavailable: not part of the Part I fixture format",
+      "feature_flag": "unavailable: not part of the Part I fixture format"
+    },
+    "injection_flagged": [],
+    "corrections_applied": [],
+    "adapter": "llm",
+    "ai": true,
+    "model_disagreed": false,
+    "model_question": null,
+    "critic": null,
+    "status": "proposed"
+  },
+  "trajectory": [
+    {
+      "n": 1,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:3035e3bc4c16732280113256746eb11f087d3c2bd781041930eb6935137c878d",
+      "summary": "Local rate limiting at gateway-edge caused by EnvoyFilter token_bucket reduction in commit e19b7d3.",
+      "step": "propose_attribution",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 25612,
+      "tokens": 3476,
+      "model": "gemini-3.5-flash",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": []
+    }
+  ],
+  "events": [
+    {
+      "type": "agent_step",
+      "n": 1,
+      "role": "attributor",
+      "adapter": "llm",
+      "ai": true,
+      "input_digest": "sha256:3035e3bc4c16732280113256746eb11f087d3c2bd781041930eb6935137c878d",
+      "summary": "Local rate limiting at gateway-edge caused by EnvoyFilter token_bucket reduction in commit e19b7d3.",
+      "step": "propose_attribution",
+      "tool": null,
+      "args": {},
+      "result_ref": null,
+      "guard_verdicts": [
+        {
+          "layer": "tool",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "policy",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "output",
+          "ok": true,
+          "reason": "pass"
+        },
+        {
+          "layer": "budget",
+          "ok": true,
+          "reason": "pass"
+        }
+      ],
+      "accepted": true,
+      "rejected_layer": null,
+      "duration_ms": 25612,
+      "tokens": 3476,
+      "model": "gemini-3.5-flash",
+      "prompt_version": "system_v2",
+      "stop_reason": null,
+      "provider_attempts": []
+    },
+    {
+      "type": "cause_attributed",
+      "candidate": "C1",
+      "target": "EnvoyFilter/gateway-local-ratelimit",
+      "change_ref": "e19b7d3",
+      "mechanism": "local_rate_limit",
+      "fields": [
+        {
+          "path": "token_bucket.tokens_per_fill",
+          "before": "150",
+          "after": "70"
+        }
+      ],
+      "supporting": [
+        "E6",
+        "E7",
+        "E4",
+        "E5",
+        "E8"
+      ],
+      "adapter": "llm",
+      "ai": true,
+      "status": "proposed"
+    }
+  ],
+  "accepted": true,
+  "rejection": null,
+  "fallback_used": false,
+  "actions": [],
+  "context_digest": "sha256:3035e3bc4c16732280113256746eb11f087d3c2bd781041930eb6935137c878d",
+  "raw_outputs": [
+    {
+      "attempt": 1,
+      "adapter": "llm",
+      "sha256": "038edea4da1fa34e6a2e96707ebe51ef590120c488566953dcad2ddcb4069b95",
+      "chars": 1264,
+      "truncated": false,
+      "text": "{\n  \"step\": \"propose_attribution\",\n  \"ranking\": [\n    {\n      \"candidate_id\": \"C1\",\n      \"mechanism\": \"local_rate_limit\",\n      \"supporting\": [\"E4\", \"E5\", \"E6\", \"E7\", \"E8\"],\n      \"contradicting\": []\n    }\n  ],\n  \"intent\": \"deliberate_mitigation\",\n  \"claims\": [\n    {\n      \"text\": \"The envoy_http_local_rate_limited and envoy_http_local_rate_limit_enforced metrics, combined with HTTP 429 status and RL response flags at gateway-edge, confirm local rate limiting as the mechanism.\",\n      \"kind\": \"mechanism\",\n      \"evidence_ids\": [\"E4\", \"E5\", \"E6\", \"E7\"],\n      \"candidate_id\": \"C1\"\n    },\n    {\n      \"text\": \"Commit e19b7d3 updated EnvoyFilter/gateway-local-ratelimit token_bucket.tokens_per_fill from 150 to 70 at 01:40:00+06:00, prior to incident onset at 02:00:00+06:00.\",\n      \"kind\": \"timing\",\n      \"evidence_ids\": [\"E8\"],\n      \"candidate_id\": \"C1\"\n    },\n    {\n      \"text\": \"Commit message 'tighten edge limiter for bot traffic' by nadia.islam@kolapata.example indicates deliberate mitigation intent.\",\n      \"kind\": \"intent\",\n      \"evidence_ids\": [\"E8\"],\n      \"candidate_id\": \"C1\"\n    }\n  ],\n  \"question\": \"\",\n  \"summary\": \"Local rate limiting at gateway-edge caused by EnvoyFilter token_bucket reduction in commit e19b7d3.\",\n  \"injection\": []\n}"
+    }
+  ],
+  "context_corrections": [],
+  "label": "measured (real provider call)"
+}

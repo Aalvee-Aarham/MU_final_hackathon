@@ -1,0 +1,9 @@
+adapter=rules ai=False accepted=True fallback=False declined=True model_disagreed=True
+  ruled out C4 merchant-portal.dark-mode: no mechanism fit: FeatureFlag/merchant-portal.dark-mode acts on merchant-portal, which is not the failing callee ledger-
+  ruled out C3 configmap/payments-feature-config@2026-12-02T16:05:00+06:00: no effective change: no effective change (read-only verb, skipped sync or same value)
+  ruled out C2 5be0a19: no mechanism fit: Application/notification has no known owner on the failing edge
+  ruled out C1 11aa0c3: no mechanism fit: DestinationRule/fx-rates-cache is not the callee of any failing edge (ledger-service)
+  question: No change in git, gitops, k8s_audit, feature_flag fits a failure of ledger-service itself (dependency named in evidence E22: postgresql (db pool exhausted: 100/100 in use, wait 2.1s)). Was there a change to that dependency outside these sources?
+  missing: []
+  step 1 attributor rules  ask_operator  accepted=True layer=None tokens=0 0ms stop=None
+evidence: artifacts/evidence/attribute-rules-advanced-L-20261204T185622Z/manifest.json

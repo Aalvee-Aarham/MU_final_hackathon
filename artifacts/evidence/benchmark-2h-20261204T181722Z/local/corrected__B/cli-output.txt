@@ -1,0 +1,7 @@
+adapter=rules ai=False accepted=False fallback=True declined=False model_disagreed=False
+  #1 C1 c0ffe42 DestinationRule/ledger-service-canary [version v41->v42] mechanism=canary_failure fit=strong model_rank=1 supporting=['E11', 'E10', 'E4', 'E2', 'E3', 'E1']
+  intent=unclear (not read by a model (rules fallback))
+  step 1 attributor llm smollm-local   accepted=False layer=output tokens=4313 50450ms stop=rejected_retry
+  step 2 attributor llm smollm-local   accepted=False layer=output tokens=4354 38822ms stop=rejected_final
+  step 3 attributor rules  propose_attribution  accepted=True layer=None tokens=0 0ms stop=fallback
+evidence: artifacts/evidence/attribute-llm-corrected-B-20261204T184047Z/manifest.json

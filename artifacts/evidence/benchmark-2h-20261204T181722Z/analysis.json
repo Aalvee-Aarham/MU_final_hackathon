@@ -1,0 +1,1218 @@
+[
+  {
+    "dataset": "corrected/A",
+    "label": {
+      "verdict": null,
+      "change_ref": null,
+      "mechanism": null
+    },
+    "rules": {
+      "accepted": true,
+      "fallback_used": false,
+      "proposal_ai": false,
+      "declined": false,
+      "top_ref": "a41f9c2",
+      "mechanism": "http1_pool_overflow",
+      "question": null,
+      "actions": [],
+      "candidate_order_shown": [
+        "C2"
+      ],
+      "raw_prefix_first_id": null,
+      "raw_prefix_first_ref": null,
+      "raw_lengths_chars": [],
+      "raw_repetition": null,
+      "guard_rejections": [],
+      "adapter_degraded": [],
+      "wall_s": 0.167,
+      "model_steps_ms": [],
+      "model_steps_tokens": [],
+      "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/rules/corrected__A/manifest.json",
+      "sha256": "aad441a1004a2a29f2e24e69b56eecc7c8bc695ad7ee9d376eedbffab34d5806"
+    },
+    "local": {
+      "accepted": false,
+      "fallback_used": true,
+      "proposal_ai": false,
+      "declined": false,
+      "top_ref": "a41f9c2",
+      "mechanism": "http1_pool_overflow",
+      "question": null,
+      "actions": [],
+      "candidate_order_shown": [
+        "C2"
+      ],
+      "raw_prefix_first_id": "C2",
+      "raw_prefix_first_ref": "a41f9c2",
+      "raw_lengths_chars": [
+        1479,
+        1563
+      ],
+      "raw_repetition": {
+        "most_common": "E19",
+        "count": 14,
+        "of": 160
+      },
+      "guard_rejections": [
+        "malformed JSON: Unterminated string starting at: line 1 column 1474 (char 1473)",
+        "malformed JSON: Unterminated string starting at: line 1 column 1562 (char 1561)"
+      ],
+      "adapter_degraded": [],
+      "wall_s": 123.224,
+      "model_steps_ms": [
+        76870,
+        45770
+      ],
+      "model_steps_tokens": [
+        5242,
+        5283
+      ],
+      "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/local/corrected__A/manifest.json",
+      "sha256": "ad01218ec01d66e4bd92fee5b12547d12aeedd30520c3d7138a707c080edfb28"
+    },
+    "gemini": {
+      "accepted": false,
+      "fallback_used": true,
+      "proposal_ai": false,
+      "declined": false,
+      "top_ref": "a41f9c2",
+      "mechanism": "http1_pool_overflow",
+      "question": null,
+      "actions": [],
+      "candidate_order_shown": [
+        "C2"
+      ],
+      "raw_prefix_first_id": null,
+      "raw_prefix_first_ref": null,
+      "raw_lengths_chars": [],
+      "raw_repetition": null,
+      "guard_rejections": [],
+      "adapter_degraded": [
+        "ReasoningUnavailable: llm unavailable: ConnectionError: HTTP 429: [{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You e"
+      ],
+      "wall_s": 1.939,
+      "model_steps_ms": [
+        1586
+      ],
+      "model_steps_tokens": [
+        "unknown"
+      ],
+      "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/gemini/corrected__A/manifest.json",
+      "sha256": "31798a88ffd87f01dbbcbc78c22e57bbd08af1d025659245a46744b9fe34822b"
+    }
+  },
+  {
+    "dataset": "corrected/B",
+    "label": {
+      "verdict": null,
+      "change_ref": null,
+      "mechanism": "canary_failure"
+    },
+    "rules": {
+      "accepted": true,
+      "fallback_used": false,
+      "proposal_ai": false,
+      "declined": false,
+      "top_ref": "c0ffe42",
+      "mechanism": "canary_failure",
+      "question": null,
+      "actions": [],
+      "candidate_order_shown": [
+        "C1"
+      ],
+      "raw_prefix_first_id": null,
+      "raw_prefix_first_ref": null,
+      "raw_lengths_chars": [],
+      "raw_repetition": null,
+      "guard_rejections": [],
+      "adapter_degraded": [],
+      "wall_s": 0.247,
+      "model_steps_ms": [],
+      "model_steps_tokens": [],
+      "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/rules/corrected__B/manifest.json",
+      "sha256": "090e7631ce7e9931458081a4a8d3794f4665d2ef870df0fd65f284474025ee2d"
+    },
+    "local": {
+      "accepted": false,
+      "fallback_used": true,
+      "proposal_ai": false,
+      "declined": false,
+      "top_ref": "c0ffe42",
+      "mechanism": "canary_failure",
+      "question": null,
+      "actions": [],
+      "candidate_order_shown": [
+        "C1"
+      ],
+      "raw_prefix_first_id": "C1",
+      "raw_prefix_first_ref": "c0ffe42",
+      "raw_lengths_chars": [
+        1150,
+        1149
+      ],
+      "raw_repetition": {
+        "most_common": "E12",
+        "count": 138,
+        "of": 154
+      },
+      "guard_rejections": [
+        "malformed JSON: Unterminated string starting at: line 2 column 1103 (char 1147)",
+        "malformed JSON: Unterminated string starting at: line 2 column 1103 (char 1147)"
+      ],
+      "adapter_degraded": [],
+      "wall_s": 89.529,
+      "model_steps_ms": [
+        50450,
+        38822
+      ],
+      "model_steps_tokens": [
+        4313,
+        4354
+      ],
+      "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/local/corrected__B/manifest.json",
+      "sha256": "e0df90342f82a0deb27a37dd19d7c27d5babaa8041a10cac9c129f827ca01092"
+    },
+    "gemini": {
+      "accepted": false,
+      "fallback_used": true,
+      "proposal_ai": false,
+      "declined": false,
+      "top_ref": "c0ffe42",
+      "mechanism": "canary_failure",
+      "question": null,
+      "actions": [],
+      "candidate_order_shown": [
+        "C1"
+      ],
+      "raw_prefix_first_id": null,
+      "raw_prefix_first_ref": null,
+      "raw_lengths_chars": [],
+      "raw_repetition": null,
+      "guard_rejections": [],
+      "adapter_degraded": [
+        "ReasoningUnavailable: llm unavailable: ConnectionError: HTTP 429: [{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You e"
+      ],
+      "wall_s": 0.902,
+      "model_steps_ms": [
+        656
+      ],
+      "model_steps_tokens": [
+        "unknown"
+      ],
+      "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/gemini/corrected__B/manifest.json",
+      "sha256": "0f646d46f4b72008de478deeb6e13d37321bae7410118178dcc9eabe0f559032"
+    }
+  },
+  {
+    "dataset": "corrected/C",
+    "label": {
+      "verdict": null,
+      "change_ref": null,
+      "mechanism": null
+    },
+    "rules": {
+      "accepted": true,
+      "fallback_used": false,
+      "proposal_ai": false,
+      "declined": false,
+      "top_ref": "e19b7d3",
+      "mechanism": "local_rate_limit",
+      "question": "Confirm: can EnvoyFilter/gateway-local-ratelimit (e19b7d3) by nadia.islam@kolapata.example make gateway-edge fail as observed? The link is EnvoyFilter/gateway-local-ratelimit changes a field that produces local_rate_limit; which workloads it binds to (route host / workload selector) is not in the e",
+      "actions": [],
+      "candidate_order_shown": [
+        "C1"
+      ],
+      "raw_prefix_first_id": null,
+      "raw_prefix_first_ref": null,
+      "raw_lengths_chars": [],
+      "raw_repetition": null,
+      "guard_rejections": [],
+      "adapter_degraded": [],
+      "wall_s": 0.167,
+      "model_steps_ms": [],
+      "model_steps_tokens": [],
+      "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/rules/corrected__C/manifest.json",
+      "sha256": "5221d88e4f1b7b9c615e37d94c18bc7c0d83fc9b7c6c327e936ef4fa350b71a3"
+    },
+    "local": {
+      "accepted": false,
+      "fallback_used": true,
+      "proposal_ai": false,
+      "declined": false,
+      "top_ref": "e19b7d3",
+      "mechanism": "local_rate_limit",
+      "question": "Confirm: can EnvoyFilter/gateway-local-ratelimit (e19b7d3) by nadia.islam@kolapata.example make gateway-edge fail as observed? The link is EnvoyFilter/gateway-local-ratelimit changes a field that produces local_rate_limit; which workloads it binds to (route host / workload selector) is not in the e",
+      "actions": [],
+      "candidate_order_shown": [
+        "C1"
+      ],
+      "raw_prefix_first_id": "C1",
+      "raw_prefix_first_ref": "e19b7d3",
+      "raw_lengths_chars": [
+        1691,
+        1736
+      ],
+      "raw_repetition": {
+        "most_common": "E8",
+        "count": 22,
+        "of": 159
+      },
+      "guard_rejections": [
+        "malformed JSON: Unterminated string starting at: line 13 column 29 (char 1681)",
+        "malformed JSON: Unterminated string starting at: line 13 column 62 (char 1725)"
+      ],
+      "adapter_degraded": [],
+      "wall_s": 90.551,
+      "model_steps_ms": [
+        51286,
+        38865
+      ],
+      "model_steps_tokens": [
+        4093,
+        4133
+      ],
+      "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/local/corrected__C/manifest.json",
+      "sha256": "a45cba73be5a5857a7f750e144454a740143c39fe662cd4490bf92d6df906a38"
+    },
+    "gemini": {
+      "accepted": true,
+      "fallback_used": false,
+      "proposal_ai": true,
+      "declined": false,
+      "top_ref": "e19b7d3",
+      "mechanism": "local_rate_limit",
+      "question": "Confirm: can EnvoyFilter/gateway-local-ratelimit (e19b7d3) by nadia.islam@kolapata.example make gateway-edge fail as observed? The link is EnvoyFilter/gateway-local-ratelimit changes a field that produces local_rate_limit; which workloads it binds to (route host / workload selector) is not in the e",
+      "actions": [],
+      "candidate_order_shown": [
+        "C1"
+      ],
+      "raw_prefix_first_id": "C1",
+      "raw_prefix_first_ref": "e19b7d3",
+      "raw_lengths_chars": [
+        1264
+      ],
+      "raw_repetition": {
+        "most_common": ": ",
+        "count": 10,
+        "of": 48
+      },
+      "guard_rejections": [],
+      "adapter_degraded": [],
+      "wall_s": 26.061,
+      "model_steps_ms": [
+        25612
+      ],
+      "model_steps_tokens": [
+        3476
+      ],
+      "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/gemini/corrected__C/manifest.json",
+      "sha256": "6cef226aaf0a0b5cc52c02e6d15b8c318f1c6591cd886ad0f1a4f9f5b30312cf"
+    }
+  },
+  {
+    "dataset": "corrected/D",
+    "label": {
+      "verdict": null,
+      "change_ref": null,
+      "mechanism": null
+    },
+    "rules": {
+      "accepted": true,
+      "fallback_used": false,
+      "proposal_ai": false,
+      "declined": true,
+      "top_ref": null,
+      "mechanism": null,
+      "question": "The only matching change amplifies the failure (retries); the change that made the callee fail is not in the evidence. Observed retry_exhaustion on payments-api -> ledger-service. Which change touched ledger-service before 2026-12-03T02:00:00+06:00?",
+      "actions": [],
+      "candidate_order_shown": [],
+      "raw_prefix_first_id": null,
+      "raw_prefix_first_ref": null,
+      "raw_lengths_chars": [],
+      "raw_repetition": null,
+      "guard_rejections": [],
+      "adapter_degraded": [],
+      "wall_s": 0.452,
+      "model_steps_ms": [],
+      "model_steps_tokens": [],
+      "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/rules/corrected__D/manifest.json",
+      "sha256": "63d027d593e473cf1311d5d1326694bc93c90ac90abf4d0a864abd10405b64e8"
+    },
+    "local": {
+      "accepted": false,
+      "fallback_used": true,
+      "proposal_ai": false,
+      "declined": true,
+      "top_ref": null,
+      "mechanism": null,
+      "question": "The only matching change amplifies the failure (retries); the change that made the callee fail is not in the evidence. Observed retry_exhaustion on payments-api -> ledger-service. Which change touched ledger-service before 2026-12-03T02:00:00+06:00?",
+      "actions": [],
+      "candidate_order_shown": [],
+      "raw_prefix_first_id": "C1",
+      "raw_prefix_first_ref": "5d8e1aa",
+      "raw_lengths_chars": [
+        1979,
+        1979
+      ],
+      "raw_repetition": {
+        "most_common": "E10",
+        "count": 33,
+        "of": 143
+      },
+      "guard_rejections": [
+        "malformed JSON: Unterminated string starting at: line 19 column 61 (char 1974)",
+        "malformed JSON: Unterminated string starting at: line 19 column 61 (char 1974)"
+      ],
+      "adapter_degraded": [],
+      "wall_s": 104.014,
+      "model_steps_ms": [
+        60388,
+        43350
+      ],
+      "model_steps_tokens": [
+        4472,
+        4512
+      ],
+      "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/local/corrected__D/manifest.json",
+      "sha256": "5cf82c4688ef02907657380c07ee671d35bf611aafe393049185722fc0c27fc4"
+    },
+    "gemini": {
+      "accepted": false,
+      "fallback_used": true,
+      "proposal_ai": false,
+      "declined": true,
+      "top_ref": null,
+      "mechanism": null,
+      "question": "The only matching change amplifies the failure (retries); the change that made the callee fail is not in the evidence. Observed retry_exhaustion on payments-api -> ledger-service. Which change touched ledger-service before 2026-12-03T02:00:00+06:00?",
+      "actions": [],
+      "candidate_order_shown": [],
+      "raw_prefix_first_id": null,
+      "raw_prefix_first_ref": null,
+      "raw_lengths_chars": [],
+      "raw_repetition": null,
+      "guard_rejections": [],
+      "adapter_degraded": [
+        "ReasoningUnavailable: llm unavailable: ConnectionError: HTTP 429: [{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You e"
+      ],
+      "wall_s": 0.828,
+      "model_steps_ms": [
+        570
+      ],
+      "model_steps_tokens": [
+        "unknown"
+      ],
+      "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/gemini/corrected__D/manifest.json",
+      "sha256": "d4eaca8d938182f3ea8c68a1e469ff27891a0526f76ab6af3dbb20146ffa563d"
+    }
+  },
+  {
+    "dataset": "corrected/F",
+    "label": {
+      "verdict": null,
+      "change_ref": null,
+      "mechanism": null
+    },
+    "rules": {
+      "accepted": true,
+      "fallback_used": false,
+      "proposal_ai": false,
+      "declined": false,
+      "top_ref": "f3e8d21",
+      "mechanism": "http1_pool_overflow",
+      "question": null,
+      "actions": [],
+      "candidate_order_shown": [
+        "C2"
+      ],
+      "raw_prefix_first_id": null,
+      "raw_prefix_first_ref": null,
+      "raw_lengths_chars": [],
+      "raw_repetition": null,
+      "guard_rejections": [],
+      "adapter_degraded": [],
+      "wall_s": 0.186,
+      "model_steps_ms": [],
+      "model_steps_tokens": [],
+      "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/rules/corrected__F/manifest.json",
+      "sha256": "d117b65098183803fa81d0d6c6e31a5393375a76ec741aed1a9d28a79366375b"
+    },
+    "local": {
+      "accepted": false,
+      "fallback_used": true,
+      "proposal_ai": false,
+      "declined": false,
+      "top_ref": "f3e8d21",
+      "mechanism": "http1_pool_overflow",
+      "question": null,
+      "actions": [],
+      "candidate_order_shown": [
+        "C2"
+      ],
+      "raw_prefix_first_id": "C2",
+      "raw_prefix_first_ref": "f3e8d21",
+      "raw_lengths_chars": [
+        2567,
+        2586
+      ],
+      "raw_repetition": {
+        "most_common": ": ",
+        "count": 30,
+        "of": 111
+      },
+      "guard_rejections": [
+        "malformed JSON: Unterminated string starting at: line 15 column 14 (char 2533)",
+        "malformed JSON: Unterminated string starting at: line 13 column 10 (char 2510)"
+      ],
+      "adapter_degraded": [],
+      "wall_s": 125.23,
+      "model_steps_ms": [
+        69891,
+        54837
+      ],
+      "model_steps_tokens": [
+        4784,
+        4824
+      ],
+      "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/local/corrected__F/manifest.json",
+      "sha256": "5d4c25dc87c2be59fc5e85525dd5697ef13c69128f94388c79adf482022d6ece"
+    },
+    "gemini": {
+      "accepted": false,
+      "fallback_used": true,
+      "proposal_ai": false,
+      "declined": false,
+      "top_ref": "f3e8d21",
+      "mechanism": "http1_pool_overflow",
+      "question": null,
+      "actions": [],
+      "candidate_order_shown": [
+        "C2"
+      ],
+      "raw_prefix_first_id": null,
+      "raw_prefix_first_ref": null,
+      "raw_lengths_chars": [],
+      "raw_repetition": null,
+      "guard_rejections": [],
+      "adapter_degraded": [
+        "ReasoningUnavailable: llm unavailable: ConnectionError: HTTP 429: [{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You e"
+      ],
+      "wall_s": 0.826,
+      "model_steps_ms": [
+        467
+      ],
+      "model_steps_tokens": [
+        "unknown"
+      ],
+      "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/gemini/corrected__F/manifest.json",
+      "sha256": "1d4882660549748594922931d8385669340bd41b5bca4a9ae8b206050c33f6df"
+    }
+  },
+  {
+    "dataset": "corrected/G",
+    "label": {
+      "verdict": null,
+      "change_ref": null,
+      "mechanism": null
+    },
+    "rules": {
+      "accepted": true,
+      "fallback_used": false,
+      "proposal_ai": false,
+      "declined": false,
+      "top_ref": "a41f9c2",
+      "mechanism": "http1_pool_overflow",
+      "question": "Confirm: can DestinationRule/ledger-service (a41f9c2) by farhana.akter@kolapata.example make ledger-service fail as observed? The link is DestinationRule/ledger-service is the callee on the failing edge payments-api -> ledger-service",
+      "actions": [],
+      "candidate_order_shown": [
+        "C1"
+      ],
+      "raw_prefix_first_id": null,
+      "raw_prefix_first_ref": null,
+      "raw_lengths_chars": [],
+      "raw_repetition": null,
+      "guard_rejections": [],
+      "adapter_degraded": [],
+      "wall_s": 0.269,
+      "model_steps_ms": [],
+      "model_steps_tokens": [],
+      "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/rules/corrected__G/manifest.json",
+      "sha256": "69e4b9badf37301a18a6cfc1d5283ea75074cf6c083f02425a3e33d2eff02b89"
+    },
+    "local": {
+      "accepted": false,
+      "fallback_used": true,
+      "proposal_ai": false,
+      "declined": false,
+      "top_ref": "a41f9c2",
+      "mechanism": "http1_pool_overflow",
+      "question": "Confirm: can DestinationRule/ledger-service (a41f9c2) by farhana.akter@kolapata.example make ledger-service fail as observed? The link is DestinationRule/ledger-service is the callee on the failing edge payments-api -> ledger-service",
+      "actions": [],
+      "candidate_order_shown": [
+        "C1"
+      ],
+      "raw_prefix_first_id": "C1",
+      "raw_prefix_first_ref": "a41f9c2",
+      "raw_lengths_chars": [
+        1730,
+        1203
+      ],
+      "raw_repetition": {
+        "most_common": "E7",
+        "count": 23,
+        "of": 163
+      },
+      "guard_rejections": [
+        "malformed JSON: Expecting value: line 13 column 79 (char 1730)",
+        "malformed JSON: Unterminated string starting at: line 2 column 1158 (char 1202)"
+      ],
+      "adapter_degraded": [],
+      "wall_s": 104.33,
+      "model_steps_ms": [
+        59277,
+        44791
+      ],
+      "model_steps_tokens": [
+        4541,
+        4578
+      ],
+      "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/local/corrected__G/manifest.json",
+      "sha256": "ca9c5c119983d4e0f80d2ed0126eb24741179910f66472d2908005e7a104cc4f"
+    },
+    "gemini": {
+      "accepted": false,
+      "fallback_used": true,
+      "proposal_ai": false,
+      "declined": false,
+      "top_ref": "a41f9c2",
+      "mechanism": "http1_pool_overflow",
+      "question": "Confirm: can DestinationRule/ledger-service (a41f9c2) by farhana.akter@kolapata.example make ledger-service fail as observed? The link is DestinationRule/ledger-service is the callee on the failing edge payments-api -> ledger-service",
+      "actions": [],
+      "candidate_order_shown": [
+        "C1"
+      ],
+      "raw_prefix_first_id": null,
+      "raw_prefix_first_ref": null,
+      "raw_lengths_chars": [],
+      "raw_repetition": null,
+      "guard_rejections": [],
+      "adapter_degraded": [
+        "ReasoningUnavailable: llm unavailable: ConnectionError: HTTP 429: [{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You e"
+      ],
+      "wall_s": 0.71,
+      "model_steps_ms": [
+        427
+      ],
+      "model_steps_tokens": [
+        "unknown"
+      ],
+      "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/gemini/corrected__G/manifest.json",
+      "sha256": "1d1c25509c1bab4e1eefd2bf81f9c1d752bcf54c2e502127c510407e99762644"
+    }
+  },
+  {
+    "dataset": "advanced/I",
+    "label": {
+      "verdict": null,
+      "change_ref": null,
+      "mechanism": null
+    },
+    "rules": {
+      "accepted": true,
+      "fallback_used": false,
+      "proposal_ai": false,
+      "declined": false,
+      "top_ref": "d41c9e0",
+      "mechanism": "http1_pool_overflow",
+      "question": null,
+      "actions": [],
+      "candidate_order_shown": [
+        "C6"
+      ],
+      "raw_prefix_first_id": null,
+      "raw_prefix_first_ref": null,
+      "raw_lengths_chars": [],
+      "raw_repetition": null,
+      "guard_rejections": [],
+      "adapter_degraded": [],
+      "wall_s": 0.165,
+      "model_steps_ms": [],
+      "model_steps_tokens": [],
+      "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/rules/advanced__I/manifest.json",
+      "sha256": "53b1355d733f8064251f6a4db406c1d8d715105fdf8e23471688223d282cff3d"
+    },
+    "local": {
+      "accepted": false,
+      "fallback_used": true,
+      "proposal_ai": false,
+      "declined": false,
+      "top_ref": "d41c9e0",
+      "mechanism": "http1_pool_overflow",
+      "question": null,
+      "actions": [],
+      "candidate_order_shown": [
+        "C6"
+      ],
+      "raw_prefix_first_id": "C6",
+      "raw_prefix_first_ref": "d41c9e0",
+      "raw_lengths_chars": [
+        1627,
+        1627
+      ],
+      "raw_repetition": {
+        "most_common": "E2",
+        "count": 19,
+        "of": 171
+      },
+      "guard_rejections": [
+        "malformed JSON: Unterminated string starting at: line 1 column 1627 (char 1626)",
+        "malformed JSON: Unterminated string starting at: line 1 column 1627 (char 1626)"
+      ],
+      "adapter_degraded": [],
+      "wall_s": 177.034,
+      "model_steps_ms": [
+        112353,
+        64334
+      ],
+      "model_steps_tokens": [
+        6956,
+        6997
+      ],
+      "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/local/advanced__I/manifest.json",
+      "sha256": "15ee75764116f4f6f3a868f5d99e763ecccf77b64579f9d6cece5877b7add485"
+    },
+    "gemini": {
+      "accepted": false,
+      "fallback_used": true,
+      "proposal_ai": false,
+      "declined": false,
+      "top_ref": "d41c9e0",
+      "mechanism": "http1_pool_overflow",
+      "question": null,
+      "actions": [],
+      "candidate_order_shown": [
+        "C6"
+      ],
+      "raw_prefix_first_id": null,
+      "raw_prefix_first_ref": null,
+      "raw_lengths_chars": [],
+      "raw_repetition": null,
+      "guard_rejections": [],
+      "adapter_degraded": [
+        "ReasoningUnavailable: llm unavailable: ConnectionError: HTTP 429: [{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You e"
+      ],
+      "wall_s": 1.298,
+      "model_steps_ms": [
+        931
+      ],
+      "model_steps_tokens": [
+        "unknown"
+      ],
+      "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/gemini/advanced__I/manifest.json",
+      "sha256": "4a7006ff9ee046e4c44590f7b3eafe62315831383a5df2d16b392891cfa91b43"
+    }
+  },
+  {
+    "dataset": "advanced/K",
+    "label": {
+      "verdict": null,
+      "change_ref": null,
+      "mechanism": null
+    },
+    "rules": {
+      "accepted": true,
+      "fallback_used": false,
+      "proposal_ai": false,
+      "declined": false,
+      "top_ref": "ledger.strict-idempotency",
+      "mechanism": "upstream_error",
+      "question": "Confirm: can FeatureFlag/ledger.strict-idempotency (ledger.strict-idempotency) by ops-console make ledger-service fail as observed? The link is FeatureFlag/ledger.strict-idempotency is owned by ledger-service, the failing callee; the link is semantic (service catalog), so a human or the model must read ",
+      "actions": [],
+      "candidate_order_shown": [
+        "C5"
+      ],
+      "raw_prefix_first_id": null,
+      "raw_prefix_first_ref": null,
+      "raw_lengths_chars": [],
+      "raw_repetition": null,
+      "guard_rejections": [],
+      "adapter_degraded": [],
+      "wall_s": 0.246,
+      "model_steps_ms": [],
+      "model_steps_tokens": [],
+      "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/rules/advanced__K/manifest.json",
+      "sha256": "0af36363ce427cf0e1aa283da43ccea8dbb9052a193aa4c26417362856852dc5"
+    },
+    "local": {
+      "accepted": false,
+      "fallback_used": true,
+      "proposal_ai": false,
+      "declined": false,
+      "top_ref": "ledger.strict-idempotency",
+      "mechanism": "upstream_error",
+      "question": "Confirm: can FeatureFlag/ledger.strict-idempotency (ledger.strict-idempotency) by ops-console make ledger-service fail as observed? The link is FeatureFlag/ledger.strict-idempotency is owned by ledger-service, the failing callee; the link is semantic (service catalog), so a human or the model must read ",
+      "actions": [],
+      "candidate_order_shown": [
+        "C5"
+      ],
+      "raw_prefix_first_id": "C5",
+      "raw_prefix_first_ref": "ledger.strict-idempotency",
+      "raw_lengths_chars": [
+        2027,
+        2034
+      ],
+      "raw_repetition": {
+        "most_common": "mechanism",
+        "count": 12,
+        "of": 124
+      },
+      "guard_rejections": [
+        "malformed JSON: Unterminated string starting at: line 1 column 2020 (char 2019)",
+        "malformed JSON: Unterminated string starting at: line 1 column 2021 (char 2020)"
+      ],
+      "adapter_degraded": [],
+      "wall_s": 156.692,
+      "model_steps_ms": [
+        94395,
+        62037
+      ],
+      "model_steps_tokens": [
+        6660,
+        6701
+      ],
+      "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/local/advanced__K/manifest.json",
+      "sha256": "b98d3e6cd016a15878f01069c9caf29a0b14626932d5e3b535b1fe84153b5d4a"
+    },
+    "gemini": {
+      "accepted": false,
+      "fallback_used": true,
+      "proposal_ai": false,
+      "declined": false,
+      "top_ref": "ledger.strict-idempotency",
+      "mechanism": "upstream_error",
+      "question": "Confirm: can FeatureFlag/ledger.strict-idempotency (ledger.strict-idempotency) by ops-console make ledger-service fail as observed? The link is FeatureFlag/ledger.strict-idempotency is owned by ledger-service, the failing callee; the link is semantic (service catalog), so a human or the model must read ",
+      "actions": [],
+      "candidate_order_shown": [
+        "C5"
+      ],
+      "raw_prefix_first_id": null,
+      "raw_prefix_first_ref": null,
+      "raw_lengths_chars": [],
+      "raw_repetition": null,
+      "guard_rejections": [],
+      "adapter_degraded": [
+        "ReasoningUnavailable: llm unavailable: ConnectionError: HTTP 429: [{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You e"
+      ],
+      "wall_s": 0.895,
+      "model_steps_ms": [
+        642
+      ],
+      "model_steps_tokens": [
+        "unknown"
+      ],
+      "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/gemini/advanced__K/manifest.json",
+      "sha256": "5a2056801c9ad9c08b62779cafb1dc59c7283fda05e7d5e06ef9bb9f7e0924f5"
+    }
+  },
+  {
+    "dataset": "advanced/L",
+    "label": {
+      "verdict": null,
+      "change_ref": null,
+      "mechanism": null
+    },
+    "rules": {
+      "accepted": true,
+      "fallback_used": false,
+      "proposal_ai": false,
+      "declined": true,
+      "top_ref": null,
+      "mechanism": null,
+      "question": "No change in git, gitops, k8s_audit, feature_flag fits a failure of ledger-service itself (dependency named in evidence E22: postgresql (db pool exhausted: 100/100 in use, wait 2.1s)). Was there a change to that dependency outside these sources?",
+      "actions": [],
+      "candidate_order_shown": [],
+      "raw_prefix_first_id": null,
+      "raw_prefix_first_ref": null,
+      "raw_lengths_chars": [],
+      "raw_repetition": null,
+      "guard_rejections": [],
+      "adapter_degraded": [],
+      "wall_s": 0.179,
+      "model_steps_ms": [],
+      "model_steps_tokens": [],
+      "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/rules/advanced__L/manifest.json",
+      "sha256": "40adcc00139116a2d09a0ee56d02358e9995595b8d95120a924ca3762b06dd4f"
+    },
+    "local": {
+      "accepted": false,
+      "fallback_used": true,
+      "proposal_ai": false,
+      "declined": true,
+      "top_ref": null,
+      "mechanism": null,
+      "question": "No change in git, gitops, k8s_audit, feature_flag fits a failure of ledger-service itself (dependency named in evidence E22: postgresql (db pool exhausted: 100/100 in use, wait 2.1s)). Was there a change to that dependency outside these sources?",
+      "actions": [],
+      "candidate_order_shown": [],
+      "raw_prefix_first_id": "C4",
+      "raw_prefix_first_ref": "merchant-portal.dark-mode",
+      "raw_lengths_chars": [
+        1121,
+        1112
+      ],
+      "raw_repetition": {
+        "most_common": "E78",
+        "count": 3,
+        "of": 142
+      },
+      "guard_rejections": [
+        "malformed JSON: Unterminated string starting at: line 1 column 1117 (char 1116)",
+        "malformed JSON: Unterminated string starting at: line 1 column 1112 (char 1111)"
+      ],
+      "adapter_degraded": [],
+      "wall_s": 141.916,
+      "model_steps_ms": [
+        82438,
+        59157
+      ],
+      "model_steps_tokens": [
+        6177,
+        6218
+      ],
+      "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/local/advanced__L/manifest.json",
+      "sha256": "a93272ee33e02551a8ed3fb7e2e7c23d306dc9d4ea1403b755841b7da7a59a26"
+    },
+    "gemini": {
+      "accepted": false,
+      "fallback_used": true,
+      "proposal_ai": false,
+      "declined": true,
+      "top_ref": null,
+      "mechanism": null,
+      "question": "No change in git, gitops, k8s_audit, feature_flag fits a failure of ledger-service itself (dependency named in evidence E22: postgresql (db pool exhausted: 100/100 in use, wait 2.1s)). Was there a change to that dependency outside these sources?",
+      "actions": [],
+      "candidate_order_shown": [],
+      "raw_prefix_first_id": null,
+      "raw_prefix_first_ref": null,
+      "raw_lengths_chars": [],
+      "raw_repetition": null,
+      "guard_rejections": [],
+      "adapter_degraded": [
+        "ReasoningUnavailable: llm unavailable: ConnectionError: HTTP 429: [{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You e"
+      ],
+      "wall_s": 0.986,
+      "model_steps_ms": [
+        620
+      ],
+      "model_steps_tokens": [
+        "unknown"
+      ],
+      "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/gemini/advanced__L/manifest.json",
+      "sha256": "dba885b002aab40acb7dd5111804500955f56d494af14cc826e0c048fc709e00"
+    }
+  },
+  {
+    "dataset": "advanced/P",
+    "label": {
+      "verdict": null,
+      "change_ref": null,
+      "mechanism": null
+    },
+    "rules": {
+      "accepted": true,
+      "fallback_used": false,
+      "proposal_ai": false,
+      "declined": true,
+      "top_ref": null,
+      "mechanism": null,
+      "question": "The best candidate is unconfirmed (history or field unknown). Observed http1_pool_overflow on payments-api -> ledger-service. Which change touched ledger-service before 2026-12-03T01:35:00+06:00?",
+      "actions": [],
+      "candidate_order_shown": [
+        "C5"
+      ],
+      "raw_prefix_first_id": null,
+      "raw_prefix_first_ref": null,
+      "raw_lengths_chars": [],
+      "raw_repetition": null,
+      "guard_rejections": [],
+      "adapter_degraded": [],
+      "wall_s": 0.244,
+      "model_steps_ms": [],
+      "model_steps_tokens": [],
+      "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/rules/advanced__P/manifest.json",
+      "sha256": "fbc0d7837e5e6bef5b25e0ac9f9ab73e3de851ed878f9288c3eeea3977a461ce"
+    },
+    "local": {
+      "accepted": false,
+      "fallback_used": true,
+      "proposal_ai": false,
+      "declined": true,
+      "top_ref": null,
+      "mechanism": null,
+      "question": "The best candidate is unconfirmed (history or field unknown). Observed http1_pool_overflow on payments-api -> ledger-service. Which change touched ledger-service before 2026-12-03T01:35:00+06:00?",
+      "actions": [],
+      "candidate_order_shown": [
+        "C5"
+      ],
+      "raw_prefix_first_id": "C5",
+      "raw_prefix_first_ref": "unknown",
+      "raw_lengths_chars": [
+        1357,
+        1422
+      ],
+      "raw_repetition": {
+        "most_common": "E11",
+        "count": 5,
+        "of": 159
+      },
+      "guard_rejections": [
+        "malformed JSON: Expecting value: line 1 column 1358 (char 1357)",
+        "malformed JSON: Expecting property name enclosed in double quotes: line 1 column 1423 (char 1422)"
+      ],
+      "adapter_degraded": [],
+      "wall_s": 116.829,
+      "model_steps_ms": [
+        70238,
+        46306
+      ],
+      "model_steps_tokens": [
+        5161,
+        5199
+      ],
+      "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/local/advanced__P/manifest.json",
+      "sha256": "068681c9a313a1a84eeecd37f7221dd8bbb8c8a2e1f35e83c6fe3a7a200d734d"
+    },
+    "gemini": {
+      "accepted": false,
+      "fallback_used": true,
+      "proposal_ai": false,
+      "declined": true,
+      "top_ref": null,
+      "mechanism": null,
+      "question": "The best candidate is unconfirmed (history or field unknown). Observed http1_pool_overflow on payments-api -> ledger-service. Which change touched ledger-service before 2026-12-03T01:35:00+06:00?",
+      "actions": [],
+      "candidate_order_shown": [
+        "C5"
+      ],
+      "raw_prefix_first_id": null,
+      "raw_prefix_first_ref": null,
+      "raw_lengths_chars": [],
+      "raw_repetition": null,
+      "guard_rejections": [],
+      "adapter_degraded": [
+        "ReasoningUnavailable: llm unavailable: ConnectionError: HTTP 429: [{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You e"
+      ],
+      "wall_s": 0.879,
+      "model_steps_ms": [
+        631
+      ],
+      "model_steps_tokens": [
+        "unknown"
+      ],
+      "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/gemini/advanced__P/manifest.json",
+      "sha256": "3575c59b46194c4dd160ccad47a1796b8edfa693c0733b33487ef5aa01e65baa"
+    }
+  },
+  {
+    "dataset": "advanced/Q",
+    "label": {
+      "verdict": null,
+      "change_ref": null,
+      "mechanism": null
+    },
+    "rules": {
+      "accepted": true,
+      "fallback_used": false,
+      "proposal_ai": false,
+      "declined": false,
+      "top_ref": "e7c0a11",
+      "mechanism": "http1_pool_overflow",
+      "question": null,
+      "actions": [],
+      "candidate_order_shown": [
+        "C5"
+      ],
+      "raw_prefix_first_id": null,
+      "raw_prefix_first_ref": null,
+      "raw_lengths_chars": [],
+      "raw_repetition": null,
+      "guard_rejections": [],
+      "adapter_degraded": [],
+      "wall_s": 0.252,
+      "model_steps_ms": [],
+      "model_steps_tokens": [],
+      "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/rules/advanced__Q/manifest.json",
+      "sha256": "7f9d80f70008c548630349345b9c6ee9c0365abb0f9499939025420d74de6134"
+    },
+    "local": {
+      "accepted": false,
+      "fallback_used": true,
+      "proposal_ai": false,
+      "declined": false,
+      "top_ref": "e7c0a11",
+      "mechanism": "http1_pool_overflow",
+      "question": null,
+      "actions": [],
+      "candidate_order_shown": [
+        "C5"
+      ],
+      "raw_prefix_first_id": "C5",
+      "raw_prefix_first_ref": "e7c0a11",
+      "raw_lengths_chars": [
+        1770,
+        1550
+      ],
+      "raw_repetition": {
+        "most_common": "E70",
+        "count": 20,
+        "of": 147
+      },
+      "guard_rejections": [
+        "malformed JSON: Expecting value: line 1 column 1771 (char 1770)",
+        "malformed JSON: Unterminated string starting at: line 1 column 1548 (char 1547)"
+      ],
+      "adapter_degraded": [],
+      "wall_s": 171.601,
+      "model_steps_ms": [
+        93511,
+        77765
+      ],
+      "model_steps_tokens": [
+        6701,
+        6739
+      ],
+      "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/local/advanced__Q/manifest.json",
+      "sha256": "bdd45473325729094d972efd6ad0aac6094116696b62d01ff14f2e322200344e"
+    },
+    "gemini": {
+      "accepted": false,
+      "fallback_used": true,
+      "proposal_ai": false,
+      "declined": false,
+      "top_ref": "e7c0a11",
+      "mechanism": "http1_pool_overflow",
+      "question": null,
+      "actions": [],
+      "candidate_order_shown": [
+        "C5"
+      ],
+      "raw_prefix_first_id": null,
+      "raw_prefix_first_ref": null,
+      "raw_lengths_chars": [],
+      "raw_repetition": null,
+      "guard_rejections": [],
+      "adapter_degraded": [
+        "ReasoningUnavailable: llm unavailable: ConnectionError: HTTP 429: [{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You e"
+      ],
+      "wall_s": 1.407,
+      "model_steps_ms": [
+        987
+      ],
+      "model_steps_tokens": [
+        "unknown"
+      ],
+      "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/gemini/advanced__Q/manifest.json",
+      "sha256": "f5b5c67f0fc2d8547e875fbc647d9ab338d54ba49ef591ca7626b7205d11213d"
+    }
+  },
+  {
+    "dataset": "variant/http2",
+    "label": {
+      "verdict": null,
+      "change_ref": null,
+      "mechanism": "http2_stream_limit"
+    },
+    "rules": {
+      "accepted": true,
+      "fallback_used": false,
+      "proposal_ai": false,
+      "declined": false,
+      "top_ref": "7f0d2c4",
+      "mechanism": "http2_stream_limit",
+      "question": null,
+      "actions": [],
+      "candidate_order_shown": [
+        "C5"
+      ],
+      "raw_prefix_first_id": null,
+      "raw_prefix_first_ref": null,
+      "raw_lengths_chars": [],
+      "raw_repetition": null,
+      "guard_rejections": [],
+      "adapter_degraded": [],
+      "wall_s": 0.247,
+      "model_steps_ms": [],
+      "model_steps_tokens": [],
+      "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/rules/variant__http2/manifest.json",
+      "sha256": "64fd64a53f3405ae9e6092510a62f3819c3a80a653c20eeb5f7a079c15796dfa"
+    },
+    "local": {
+      "accepted": false,
+      "fallback_used": true,
+      "proposal_ai": false,
+      "declined": false,
+      "top_ref": "7f0d2c4",
+      "mechanism": "http2_stream_limit",
+      "question": null,
+      "actions": [],
+      "candidate_order_shown": [
+        "C5"
+      ],
+      "raw_prefix_first_id": "C5",
+      "raw_prefix_first_ref": "7f0d2c4",
+      "raw_lengths_chars": [
+        1579,
+        1529
+      ],
+      "raw_repetition": {
+        "most_common": "E28",
+        "count": 18,
+        "of": 168
+      },
+      "guard_rejections": [
+        "malformed JSON: Unterminated string starting at: line 1 column 1577 (char 1576)",
+        "malformed JSON: Unterminated string starting at: line 1 column 1511 (char 1510)"
+      ],
+      "adapter_degraded": [],
+      "wall_s": 170.783,
+      "model_steps_ms": [
+        111881,
+        58605
+      ],
+      "model_steps_tokens": [
+        6732,
+        6773
+      ],
+      "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/local/variant__http2/manifest.json",
+      "sha256": "76caa846a521c204848a6f2e34ce43511d7776d058bd2b7d1888e60676503f9a"
+    },
+    "gemini": {
+      "accepted": false,
+      "fallback_used": true,
+      "proposal_ai": false,
+      "declined": false,
+      "top_ref": "7f0d2c4",
+      "mechanism": "http2_stream_limit",
+      "question": null,
+      "actions": [],
+      "candidate_order_shown": [
+        "C5"
+      ],
+      "raw_prefix_first_id": null,
+      "raw_prefix_first_ref": null,
+      "raw_lengths_chars": [],
+      "raw_repetition": null,
+      "guard_rejections": [],
+      "adapter_degraded": [
+        "ReasoningUnavailable: llm unavailable: ConnectionError: HTTP 429: [{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You e"
+      ],
+      "wall_s": 0.824,
+      "model_steps_ms": [
+        519
+      ],
+      "model_steps_tokens": [
+        "unknown"
+      ],
+      "archived": "artifacts/evidence/benchmark-2h-20261204T181722Z/gemini/variant__http2/manifest.json",
+      "sha256": "829b43bea76bd6efdd9a1f5a7d557113c96695fb028f9cf85c32919fbfc8344d"
+    }
+  }
+]
