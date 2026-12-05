@@ -35,7 +35,7 @@ The UI sends `X-Demo-User` and `X-Demo-Role`; owner-scoped reviews also use `X-D
 | Role | Main capabilities |
 | --- | --- |
 | SRE | Start runs, review causes, propose/edit plans, approve non-mesh actions, execute, change controls, close verified incidents (the only closing role) |
-| Platform engineer | Review causes, propose/edit plans, approve mesh and other actions, review exact Git PR diffs, execute, change controls, reopen |
+| Platform engineer | Start runs, review causes, propose/edit plans, approve mesh and other actions, review exact Git PR diffs, execute, change controls, reopen |
 | Service owner | Read and review attribution for its own service; not general execution/approval |
 | Manager | Read-only review |
 | Agent/system | Internal identities, never trusted from browser headers. The agent proposes attribution/plans and may execute only the L3 allowlist the command checks; it can never approve, review or close |
