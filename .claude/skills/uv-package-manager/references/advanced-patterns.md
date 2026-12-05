@@ -127,7 +127,7 @@ uv lock
 uv sync --frozen
 
 # Update lockfile without installing
-uv lock --no-install
+uv lock
 
 # Upgrade specific package in lock
 uv lock --upgrade-package requests

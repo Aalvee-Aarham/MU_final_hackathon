@@ -1,6 +1,6 @@
-# CHA-BAGAN OPS AI — Agent Implementation Pack
+# CHA-BAGAN OPS AI
 
-**Status:** working application (streams 1–3 merged and integrated end to end; see `PROGRESS.md`) plus the original planning pack, which is not an official organizer document. Prepared for the 24-hour Grand Finale. The official 45-page statement, Part II (pp. 41–45), and official repository remain authoritative. Read `docs/00-SOURCE-OF-TRUTH.md` before coding.
+Evidence-first synthetic incident analysis and guarded remediation for fictional Kolapata Pay. Application code and the maintained handbook live here; the official statement/repository remain authoritative. Start with [the documentation index](docs/README.md) and [source precedence](docs/project/sources.md). Current readiness requires executed evidence, not the original planning pack or historical PASS counts.
 
 ## Run the app (one command)
 
@@ -10,8 +10,8 @@ Prerequisites: Git Bash (Windows) or bash (Linux), `uv`, Node 20+, PostgreSQL 17
 PostgreSQL 18 and the five telemetry/LB binaries into `tools/bin/`, then `export PATH=$PWD/tools/bin:$PATH`.
 
 ```bash
-cp .env.example .env            # then put real LLM key pools in LLM_API_KEYS / GROQ_API_KEYS / GEMINI_API_KEYS
-(cd backend && uv sync) && npm --prefix frontend install
+test -e .env || cp .env.example .env  # fresh setup only; configure server-side keys privately, never print them
+(cd backend && uv sync --frozen) && npm --prefix frontend ci
 LOAD_DATASET=I bash scripts/demo-up.sh     # PostgreSQL + Tempo/Loki/Prometheus/Collector + api-1/api-2 + worker + Traefik + UI
 # UI: http://localhost:5173 (UI_PORT=...)   API via the load balancer: http://127.0.0.1:8080
 bash scripts/demo-down.sh                  # stop everything; data stays in runtime/
@@ -21,13 +21,11 @@ bash scripts/pg-local.sh reset             # fresh demo database (scoped reset)
 
 Ports can be moved if taken: `API1_PORT`, `API2_PORT`, `LB_PORT`, `UI_PORT`, `PGPORT`. `stack-up.sh` refuses to start
 when an API or LB port is held by a process it did not start (otherwise the LB would route to that stranger).
-`config/policy.yaml` allows 3 executed actions per hour on purpose; for rehearsals, point `CHABAGAN_CONFIG` at a copy of
-`config/` with a higher `max_actions_per_hour` (never edit the checked-in policy for that).
+`config/policy.yaml` allows 3 executed actions per hour on purpose. For rehearsals only, point `CHABAGAN_CONFIG` at a scratch copy of `config/` with a higher `max_actions_per_hour`; never edit the checked-in policy.
 
 **What happens when you click Run on a scenario** (Command center): `POST /runs` stores the replay and an outbox row;
 the worker runs Observe (SLO math), Correlate (metrics, logs, spans, changes as run-scoped evidence) and Attribute (one
-schema-locked step from the LLM chain: Groq `qwen/qwen3.8-27b` → Groq `openai/gpt-oss-120b` → Gemini
-`gemini-3.5-flash`, rotating key pools, then the labelled rules adapter), validated by five guardrail layers in code. It
+schema-validated step from the configured provider chain with rotating key pools, then the explicitly labelled non-AI rules adapter), validated by five guardrail layers in code. It
 opens the incident as `system` and the agent can only *propose*. A human confirms or corrects the cause, proposes a plan
 (ladder + 9 guards), the right role approves the exact digest, an idempotent execute queues the action, the worker
 re-checks every guard, applies it (simulated plant or Git PR saga), verifies cause-removed / symptom-resolved / hold
@@ -37,10 +35,10 @@ Demo roles (header selector): SRE, Platform engineer, Service owner, Manager. Th
 
 **Scenarios E and H** (no config/deploy cause): the analyzer declines on purpose. An SRE opens **Correct the cause**
 on the incident's Next step card and enters the target, mechanism, supporting evidence IDs and ruled-out alternatives
-(or calls `POST /incidents/{id}/attribution` with `decision: "correct"`, payload in `docs/03-DATA-API-CONTRACTS.md`).
+(or calls `POST /incidents/{id}/attribution` with `decision: "correct"`, payload in `docs/architecture/contracts.md`).
 E then plans a one-replica quarantine (approval, apply, verify, human close); H escalates with the full evidence bundle.
 
-New to the UI? `docs/DEMO-SCRIPT.md` is a 3-minute click path. A locked button offers to switch to the role that can
+New to the UI? `docs/operations/demo.md` is a 3-minute click path. A locked button offers to switch to the role that can
 act; after **Run**, a banner opens the new incident. `tools/ui-walkthrough/walkthrough.cjs` drives the same UI in
 headless Chrome for every scenario and writes screenshots + `manifest.json` to `artifacts/evidence/ui-walkthrough/`.
 
@@ -64,7 +62,7 @@ are labelled as such in the API and UI.
 | **Real login (OIDC)** | `AUTH_MODE=oidc` + `OIDC_ISSUER`, `OIDC_AUDIENCE`, `OIDC_JWKS_URL`; groups → roles in `config/auth.yaml`; `GET /auth/me` | Verifies the JWT signature with the provider's keys (RS256/ES256 only), issuer, audience, expiry; demo headers ignored; a token can never grant the agent or system role. Backend only: the UI still uses the demo role selector |
 | **Overload protection** | Built in; tune `infra/lb/dynamic.yml`, `API_MAX_IN_FLIGHT`, `PG_POOL_MAX` | LB: at most 100 requests in flight, then 50 req/s per client IP (excess → 429). Each API: above 64 in flight → 503 + `Retry-After` for the excess only (health checks exempt). Measured: a 600-request flood → 350 served, 250 fast 429s; normal traffic unaffected |
 
-**Performance (measured on the dev laptop, 2026-12-05).** PostgreSQL access is pooled per process (a new connection per
+**Historical performance report (dev laptop, 2026-12-05; not rerun by documentation maintenance).** PostgreSQL access is pooled per process (a new connection per
 request cost ~40 ms and capped an API near 60 req/s): `/readyz` 41 ms → 3 ms, 59 → 187 req/s. Config files are cached
 by modification time and returned as copies: `/slo` 162 → 30 ms, `/datasets` 440 → 5 ms, `/platform/status` 76 → 19
 ms. Never cached: kill switch, shadow flag, approvals, config versions, anything a guard decides from.
@@ -82,10 +80,7 @@ ms. Never cached: kill switch, shadow flag, approvals, config versions, anything
 | `config/auth.yaml` | OIDC: user claim, groups claim, group → role (human roles only) |
 | `infra/` | Collector, Prometheus, Tempo, Loki and Traefik configs used by `scripts/stack-up.sh`; Alertmanager receiver example |
 
-**AI provider:** any OpenAI-compatible endpoint. Default chain: Groq `qwen/qwen3.8-27b` → Groq `openai/gpt-oss-120b` →
-Gemini `gemini-3.5-flash`. Keys stay server-side only (never in the UI, logs or git). `uv run python -m
-ops.entrypoints.cli llm-smoke --adapter llm` makes one real call. Without a working key the labelled rules adapter runs,
-and the UI says it is not an AI result.
+**AI provider:** configured server-side through the existing OpenAI-compatible adapter and provider/key-pool settings. Inspect the nonsecret `/agent/config` view for the active chain; names are not fixed skill constants. `uv run python -m ops.entrypoints.cli llm-smoke --adapter llm` makes one authorized real call. Without working access, rules fallback is labelled non-AI. See [configuration](docs/operations/configuration.md) and [model evaluation](docs/development/model-evaluation.md).
 
 ## Dependencies
 
@@ -95,12 +90,12 @@ and the UI says it is not an AI result.
 - Services: PostgreSQL 17/18, OpenTelemetry Collector Contrib 0.111.0, Prometheus 2.54.1, Tempo 2.6.0, Loki 3.2.0,
   Traefik 3.1.6, git ≥ 2.40 (versions and checksums in `infra/BINARIES.md`).
 
-Verification commands (all pass on the dev laptop, 2026-12-05: 610 passed, 2 skipped with `DATABASE_URL` set):
+Verification recipes (historical results are not current readiness). Use only an explicitly disposable test database: integration tests truncate tables; chaos stops owned demo processes. Configure credentials privately, not in recorded commands. See [testing](docs/development/testing.md).
 
 ```bash
 cd backend
 uv run ruff check .
-DATABASE_URL=postgresql://ops:ops@127.0.0.1:55432/ops_test uv run pytest -q      # unit/integration/acceptance/replay/contract
+uv run pytest -q  # DATABASE_URL must already target an explicitly disposable test database      # unit/integration/acceptance/replay/contract
 # tests write evidence manifests; EVIDENCE_DIR=<scratch dir> keeps the chaos ones out of artifacts/
 CHAOS_STACK=1 uv run pytest tests/chaos -q                                        # needs demo-up: kill api-2, Collector outage, ...
 uv run python -m ops.entrypoints.cli llm-smoke --adapter llm                      # real provider call
@@ -140,50 +135,20 @@ cd ../frontend && npx tsc --noEmit && npm run build
 - One confirmed cause per incident. A failure that cause cannot explain is flagged as a possible second fault for a
   human; it is not attributed or remediated automatically.
 - Live alert runs are not wired: the Observe stage reads fixtures (`pipeline.py` builds the case with
-  `source="fixture"`), so the alert webhook replays a routed dataset. Wiring it is the Stream 2 live path.
+  `source="fixture"`), so the alert webhook replays a routed dataset. That remains an integration boundary, not an assigned historical workstream.
 - Rolling restarts of `api-1`/`api-2` keep the LB serving; the LB reads a generated copy of `infra/lb/dynamic.yml`
   in `runtime/lb/`, regenerated by `stack-up.sh` (or `source scripts/_lib.sh; lb_config`), which Traefik hot-reloads.
 - Clean setup was verified from a fresh clone on Linux (`artifacts/evidence/clean-setup/`) and on Windows Git Bash
   (`artifacts/evidence/clean-setup-windows/`).
 
-## Quick start for the team leader
+## Development and documentation
 
-1. Confirm the separate official rulebook permits your intended AI-assisted development and number of agents; check the actual start and freeze times. Do not assume any external service, credit, or submission extension. The supplied repository explicitly does not contain the rulebook.
-2. Create a **new team-owned repository**. Never push into the organizer repository. Extract this pack into the root. Fetch the official materials into a temporary directory; copy the fixtures, tools, tests, starter/config, stack, statement and official docs into `reference/official/` (keep paths relative to one another). Do not overwrite this pack's docs. Record the official commit SHA. Do not copy its `.git` folder.
-3. Set the local environment, choose a real runtime LLM provider/key, and give the coding coordinator `MASTER_PROMPT.md`. All coding agents must also read `AGENTS.md`. Keep keys only in server environment or gitignored local secrets.
-4. Use `docs/04-EXECUTION-PLAN.md` to assign worktrees and integrate. Read requirement specs by ownership. Use `PROGRESS.md` as the shared status ledger; only the integrator merges and updates the ledger.
-5. Run independent application acceptance tests, collect evidence, freeze, and submit the team form within 24 hours.
+Read [AGENTS.md](AGENTS.md), then the maintained [handbook](docs/README.md), [architecture](docs/architecture/overview.md), [contracts](docs/architecture/contracts.md), [requirements](docs/requirements/README.md) and [development workflow](docs/development/contributing.md). All skill files are in [`.claude/skills/`](.claude/skills/README.md); start with the project router and load only needed specialists/helpers.
 
-Example (run from your own repository root; make sure reference/official is empty):
-```bash
-git clone https://github.com/LotifurShabbir/pset_final.git /tmp/cha-bagan-official
-git -C /tmp/cha-bagan-official rev-parse HEAD
-mkdir -p reference/official
-cp -a /tmp/cha-bagan-official/{README.md,statement,diagrams,fixtures,tools,tests,starter,stack,docs,examples,.env.example} reference/official/
-(cd reference/official && uv run python tools/check_fixtures.py && uv run python tests/check_cases.py)
-```
-On this Windows host, bare `python` is the Microsoft Store stub. Use `uv run python` or `py -3.14`.
-These organizer scripts validate **their fixtures**, not your implementation. Confirm copying/attribution complies with the contest rules; if necessary store the source separately and record a reproducible retrieval step.
+- [Setup and reset boundaries](docs/operations/setup.md), [configuration](docs/operations/configuration.md), [telemetry](docs/operations/telemetry.md), [integrations/chat/auth](docs/operations/integrations.md).
+- [Concurrency](docs/architecture/concurrency.md), [caching](docs/architecture/caching.md), [decision register](docs/architecture/decisions.md), [ADRs](docs/architecture/adr/README.md) and C4 [context](docs/architecture/c4/context.md)/[containers](docs/architecture/c4/container.md).
+- [Testing/evidence](docs/development/testing.md), [model evaluation](docs/development/model-evaluation.md), [operator workflow](docs/architecture/operator-ui.md), [demo](docs/operations/demo.md) and [limitations](docs/project/limitations.md).
 
-## Reading map
+Completed issue/task allocation documents and duplicate solution drafts are not active docs. Historical root plans/strategy/changelogs and `PROGRESS.md` remain provenance, not current onboarding instructions or proof of a fresh run. Do not edit immutable `reference/official/` or repeat its fixture-validator PASS as application validation.
 
-- `AGENTS.md`: permanent operating contract for development agents.
-- `MASTER_PROMPT.md`: initial coordinator instruction; send this first, not all docs pasted into chat.
-- `docs/00-SOURCE-OF-TRUTH.md`: source hierarchy, inspected files, known discrepancies.
-- `docs/01-PRODUCT-AND-DOMAIN.md`: user roles, topology, scope and lifecycle.
-- `docs/02-ARCHITECTURE.md`: stack, module boundaries, patterns, ports, deployment, ADR/C4 deliverables.
-- `docs/03-DATA-API-CONTRACTS.md`: shared DTOs, persistence, API and event contracts.
-- `docs/04-EXECUTION-PLAN.md`: parallel work, milestones, merge gates.
-- `docs/05-OPERATOR-UI.md`: operator UX, pages and interaction states.
-- `docs/06-TEST-AND-SCENARIO-MATRIX.md`: A–R, variants, guard/chaos tests, evidence.
-- `docs/07-JUDGING-AND-SUBMISSION.md`: demo, rubric boundaries, freeze and submission.
-- `docs/08-TRACEABILITY.md`: requirement-to-owner/test/UI crosswalk.
-- `docs/requirements/R01.md` … `R17.md`: detailed implementation specs.
-- **`plan.md`: plan of record.** Strategy, decisions, architecture, data/API contracts, algorithms, full setup, task cards, tests, scenario oracle, demo and submission.
-- **`docs/plans/stream-1…3*.md`**: the three parallel workstream plans, mirrored as GitHub issues.
-- **`backend/`, `frontend/`, `config/`, `infra/`**: the base app (see "Base app" in `plan.md` §15).
-- **`docs/AUDIT.md`: audit of every file in this pack.** Findings, fact-checks with sources, and what was fixed.
-- `STRATEGY.md`, `arkoSolution.md`, `docs/Cha-Bagan Ops AI Solution.md`: earlier strategy drafts, partly superseded (see their banners).
-- `PROGRESS.md`: requirement status (R1–R17) with commands, evidence paths and commits.
-
-All implementation choices in this pack are proposed defaults unless explicitly identified as official requirements. Implementation status, with commands and evidence, is in `PROGRESS.md`. The source documents must be reread by the agents before the build; this pack is not a replacement for them.
+The team leader must confirm the separate official rulebook, allowed methods, actual freeze and submission access. [Submission boundaries](docs/operations/submission.md) authorize neither external forms nor development after a confirmed freeze. No automatic commits, pushes, branch creation or trust/global-config changes are part of documentation maintenance.

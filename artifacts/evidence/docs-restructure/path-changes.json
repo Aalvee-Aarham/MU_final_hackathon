@@ -1,0 +1,359 @@
+{
+  "original_inventory": [
+    {
+      "old": ".agents/skills/README.md",
+      "new": ".claude/skills/README.md",
+      "status": "relocated or consolidated",
+      "target_exists": true
+    },
+    {
+      "old": ".agents/skills/chabagan-agent/SKILL.md",
+      "new": ".claude/skills/cha-bagan-guardrails/SKILL.md",
+      "status": "relocated or consolidated",
+      "target_exists": true
+    },
+    {
+      "old": ".agents/skills/chabagan-evidence/SKILL.md",
+      "new": ".claude/skills/chabagan-evidence/SKILL.md",
+      "status": "relocated or consolidated",
+      "target_exists": true
+    },
+    {
+      "old": ".agents/skills/chabagan-operator-ui/SKILL.md",
+      "new": ".claude/skills/chabagan-operator-ui/SKILL.md",
+      "status": "relocated or consolidated",
+      "target_exists": true
+    },
+    {
+      "old": ".agents/skills/chabagan-project/SKILL.md",
+      "new": ".claude/skills/chabagan-project/SKILL.md",
+      "status": "relocated or consolidated",
+      "target_exists": true
+    },
+    {
+      "old": ".agents/skills/chabagan-project/references/workflows.json",
+      "new": ".claude/skills/chabagan-project/references/workflows.json",
+      "status": "relocated or consolidated",
+      "target_exists": true
+    },
+    {
+      "old": ".agents/skills/chabagan-project/scripts/test_validate_skills.py",
+      "new": ".claude/skills/chabagan-project/scripts/test_validate_skills.py",
+      "status": "relocated or consolidated",
+      "target_exists": true
+    },
+    {
+      "old": ".agents/skills/chabagan-project/scripts/validate_skills.py",
+      "new": ".claude/skills/chabagan-project/scripts/validate_skills.py",
+      "status": "relocated or consolidated",
+      "target_exists": true
+    },
+    {
+      "old": ".agents/skills/chabagan-project/templates/task-report.md",
+      "new": ".claude/skills/chabagan-project/templates/task-report.md",
+      "status": "relocated or consolidated",
+      "target_exists": true
+    },
+    {
+      "old": ".agents/skills/chabagan-remediation/SKILL.md",
+      "new": ".claude/skills/chabagan-remediation/SKILL.md",
+      "status": "relocated or consolidated",
+      "target_exists": true
+    },
+    {
+      "old": ".agents/skills/chabagan-runtime/SKILL.md",
+      "new": ".claude/skills/chabagan-runtime/SKILL.md",
+      "status": "relocated or consolidated",
+      "target_exists": true
+    },
+    {
+      "old": ".agents/skills/chabagan-slo/SKILL.md",
+      "new": ".claude/skills/chabagan-slo/SKILL.md",
+      "status": "relocated or consolidated",
+      "target_exists": true
+    },
+    {
+      "old": ".agents/skills/chabagan-verification/SKILL.md",
+      "new": "docs/development/testing.md",
+      "status": "relocated or consolidated",
+      "target_exists": true
+    },
+    {
+      "old": ".agents/skills/chabagan-verification/references/verification.md",
+      "new": "docs/development/testing.md",
+      "status": "relocated or consolidated",
+      "target_exists": true
+    },
+    {
+      "old": "docs/00-SOURCE-OF-TRUTH.md",
+      "status": "retained",
+      "original_sha256": "5aa5a2c9d744b4cda6aa80bedeabd321cd55ed6414648111d623f01259b9d1bb"
+    },
+    {
+      "old": "docs/01-PRODUCT-AND-DOMAIN.md",
+      "status": "superseded/removed",
+      "original_sha256": "2056f65956f76a75e3897cf5cd2deea4e13f1b4401398378bc8e7f96e59ad19e"
+    },
+    {
+      "old": "docs/02-ARCHITECTURE.md",
+      "status": "retained",
+      "original_sha256": "ea51660741e3de7f11d0928044d7be9b8ed3adbbd77e9c10dc0b8585199c1512"
+    },
+    {
+      "old": "docs/03-DATA-API-CONTRACTS.md",
+      "status": "retained",
+      "original_sha256": "f5553e3d851a80341655ed38c120cd11ea3f51c23c30c25a8e84bd233d04b4d7"
+    },
+    {
+      "old": "docs/04-EXECUTION-PLAN.md",
+      "status": "superseded/removed",
+      "original_sha256": "0dac94f667f4916a3f8454a889cf1b07baaea0b21798a60290e9a6fe8f226043"
+    },
+    {
+      "old": "docs/05-OPERATOR-UI.md",
+      "new": "docs/architecture/operator-ui.md",
+      "status": "relocated or consolidated",
+      "target_exists": true
+    },
+    {
+      "old": "docs/06-TEST-AND-SCENARIO-MATRIX.md",
+      "new": "docs/requirements/scenarios.md",
+      "status": "relocated or consolidated",
+      "target_exists": true
+    },
+    {
+      "old": "docs/07-JUDGING-AND-SUBMISSION.md",
+      "status": "superseded/removed",
+      "original_sha256": "6bc735801a0e01ec8c85bd1af2710d8775a4b0e24d8d03844299c7b992e4f1d9"
+    },
+    {
+      "old": "docs/08-TRACEABILITY.md",
+      "new": "docs/requirements/README.md",
+      "status": "relocated or consolidated",
+      "target_exists": true
+    },
+    {
+      "old": "docs/09-BUILD-PLAN.md",
+      "status": "superseded/removed",
+      "original_sha256": "d23632caf50f948dc09f8628a9f41f30b9bf6f62c12b2eec76830641dc41e416"
+    },
+    {
+      "old": "docs/AUDIT.md",
+      "new": "artifacts/evidence/source-audit/planning-pack-audit.md",
+      "status": "relocated or consolidated",
+      "target_exists": true
+    },
+    {
+      "old": "docs/Arko/stream-3-issue-6-finish-and-freeze.md",
+      "status": "superseded/removed",
+      "original_sha256": "3727abf9105e96caecc7f506088a229c2174538e1a4fd8ce508731f6cdce1e8e"
+    },
+    {
+      "old": "docs/Arko/stream-3-verification-checklist.md",
+      "status": "superseded/removed",
+      "original_sha256": "165d7123e4c3d0110383a7bead26e89f47ed3da8f4f9bcc2b57d98195a410c97"
+    },
+    {
+      "old": "docs/Arko/stream-3-verification-report.md",
+      "new": "artifacts/evidence/stream3-verification/builder-report.md",
+      "status": "relocated or consolidated",
+      "target_exists": true
+    },
+    {
+      "old": "docs/Arko/stream-3A-durable-core-and-safety.md",
+      "status": "superseded/removed",
+      "original_sha256": "b5a649a3a7c9eed4978a5fc5827d70079490c3871ff423de4d37cd764a8f0b3b"
+    },
+    {
+      "old": "docs/Arko/stream-3B-execution-recovery-platform.md",
+      "status": "superseded/removed",
+      "original_sha256": "bb820596f73dad60628a84257bf28a991509a43071b54abbb0245d8d5703e7a6"
+    },
+    {
+      "old": "docs/Cha-Bagan Ops AI Solution.md",
+      "status": "superseded/removed",
+      "original_sha256": "8bb6afdc5c63f8feffae8e8923fa36da42a51fd91e58bdfffc1a0a3ea8ee93be"
+    },
+    {
+      "old": "docs/Cha-Bagan Ops AI Solution.pdf",
+      "status": "superseded/removed",
+      "original_sha256": "f3a9fa7bbc24d245c1a04b7322fe66515d0bf50b3979877c1fec01f7e7c9cf48"
+    },
+    {
+      "old": "docs/DEMO-SCRIPT.md",
+      "new": "docs/operations/demo.md",
+      "status": "relocated or consolidated",
+      "target_exists": true
+    },
+    {
+      "old": "docs/PROJECT-SKILLS.md",
+      "new": "docs/development/skills.md",
+      "status": "relocated or consolidated",
+      "target_exists": true
+    },
+    {
+      "old": "docs/adr/001-hexagonal-core.md",
+      "new": "docs/architecture/adr/001-hexagonal-core.md",
+      "status": "relocated or consolidated",
+      "target_exists": true
+    },
+    {
+      "old": "docs/adr/002-slo-math-and-errata.md",
+      "new": "docs/architecture/adr/002-slo-math-and-errata.md",
+      "status": "relocated or consolidated",
+      "target_exists": true
+    },
+    {
+      "old": "docs/adr/003-event-store-outbox-idempotency.md",
+      "new": "docs/architecture/adr/003-event-store-outbox-idempotency.md",
+      "status": "relocated or consolidated",
+      "target_exists": true
+    },
+    {
+      "old": "docs/adr/004-gitops-safe-remediation.md",
+      "new": "docs/architecture/adr/004-gitops-safe-remediation.md",
+      "status": "relocated or consolidated",
+      "target_exists": true
+    },
+    {
+      "old": "docs/adr/005-runtime-model-guardrails.md",
+      "new": "docs/architecture/adr/005-runtime-model-guardrails.md",
+      "status": "relocated or consolidated",
+      "target_exists": true
+    },
+    {
+      "old": "docs/c4/container.md",
+      "new": "docs/architecture/c4/container.md",
+      "status": "relocated or consolidated",
+      "target_exists": true
+    },
+    {
+      "old": "docs/c4/context.md",
+      "new": "docs/architecture/c4/context.md",
+      "status": "relocated or consolidated",
+      "target_exists": true
+    },
+    {
+      "old": "docs/plans/stream-1-observe-impact-ui.md",
+      "status": "superseded/removed",
+      "original_sha256": "43a34a09cb45d716698d2177f4714e5d32059fad9ff899d03e54b02064d8bdd9"
+    },
+    {
+      "old": "docs/plans/stream-2-evidence-ai.md",
+      "status": "superseded/removed",
+      "original_sha256": "ca815d13ba170a9f29e3a75443e21f17975d3085bb2ce4b88c1cee480ea37c95"
+    },
+    {
+      "old": "docs/plans/stream-3-durable-ops-platform.md",
+      "status": "superseded/removed",
+      "original_sha256": "00bba319fe0cf25bdf3b8ad3b506ecb3bab7a32c171c9abe7d3cb29a103a481a"
+    },
+    {
+      "old": "docs/reference-ideas.md",
+      "status": "retained",
+      "original_sha256": "eafab314f16f492d7ab2b3a90b68f7d27de0944399cd9557e9f020326c30c9f6"
+    },
+    {
+      "old": "docs/requirements/R01.md",
+      "status": "retained",
+      "original_sha256": "40c151116e75ef758a6685ad392f09ff7b1d396ff9ac431a0fd251eddcb146ca"
+    },
+    {
+      "old": "docs/requirements/R02.md",
+      "status": "retained",
+      "original_sha256": "2ef9badfc1fec8b0c13841bce6a497d749e2f358b8bbdcd20ba4779b163f50b4"
+    },
+    {
+      "old": "docs/requirements/R03.md",
+      "status": "retained",
+      "original_sha256": "ab81ae2596a5660aa2f03acf0f25af5936c5e22cd75a098f45075bf07d1c4eaf"
+    },
+    {
+      "old": "docs/requirements/R04.md",
+      "status": "retained",
+      "original_sha256": "5bc2c26a11f24955287f12dd84a4f8532d4c3d76253a3172e103e7f08c06d2c7"
+    },
+    {
+      "old": "docs/requirements/R05.md",
+      "status": "retained",
+      "original_sha256": "36f1a3e3a0b0728bc21e8d6fa970dd3547b27e7243906359324db5bd75178a5a"
+    },
+    {
+      "old": "docs/requirements/R06.md",
+      "status": "retained",
+      "original_sha256": "0fd1dbab0c709858cc4a19b74a3f8ca65efa3e20f6841eb9022231c1542325a7"
+    },
+    {
+      "old": "docs/requirements/R07.md",
+      "status": "retained",
+      "original_sha256": "0dfe7d11f46a8cf125022e108a0d0f5b669bb6d2c447fb6be46306529000ffa1"
+    },
+    {
+      "old": "docs/requirements/R08.md",
+      "status": "retained",
+      "original_sha256": "3c34027d9dcf8f121d27bdb7185af28577abc46e37b340945f7fe09642de0c38"
+    },
+    {
+      "old": "docs/requirements/R09.md",
+      "status": "retained",
+      "original_sha256": "8c32b130f3b46749910adf1669afd70febdd3cae51a38e92ac63a85d7c1db1b6"
+    },
+    {
+      "old": "docs/requirements/R10.md",
+      "status": "retained",
+      "original_sha256": "333bdf6d93b3c4ebd01411e20a6fb1d7e944b4fea25e328acf0e221f71cc76de"
+    },
+    {
+      "old": "docs/requirements/R11.md",
+      "status": "retained",
+      "original_sha256": "f99427b63b16bbd2636be98e85e651bc6c1e75b5975b987119640d4b5c8a7d09"
+    },
+    {
+      "old": "docs/requirements/R12.md",
+      "status": "retained",
+      "original_sha256": "880ff78f9af0400de2617208492692398c5bc9347815d9130242a8233074542c"
+    },
+    {
+      "old": "docs/requirements/R13.md",
+      "status": "retained",
+      "original_sha256": "02a57c311cd0975a1c82ef25db70bf061a035bfa847d323d27c358bbd9b13a77"
+    },
+    {
+      "old": "docs/requirements/R14.md",
+      "status": "retained",
+      "original_sha256": "aac6c6d6d29f90d999b06155378d72b75410af240281c6788b4a4b160d8cb41c"
+    },
+    {
+      "old": "docs/requirements/R15.md",
+      "status": "retained",
+      "original_sha256": "a1f8f30ef8c4001b909bc0b10646cadec7258f81e0f47dbb10ce90b1034372f5"
+    },
+    {
+      "old": "docs/requirements/R16.md",
+      "status": "retained",
+      "original_sha256": "8ce0c587ccf56e28a69d1e68949cf3fb4637bf770004575e862a9bfedaa6326b"
+    },
+    {
+      "old": "docs/requirements/R17.md",
+      "status": "retained",
+      "original_sha256": "cb888ebde6b04f2a7062132dab62e51a10a58a9bd81d2b9a3424841190eac504"
+    }
+  ],
+  "newer_documents_preserved": [
+    {
+      "old": "docs/10-CONCURRENCY.md",
+      "new": "docs/architecture/concurrency.md"
+    },
+    {
+      "old": "docs/CACHING.md",
+      "new": "docs/architecture/caching.md"
+    },
+    {
+      "old": "docs/BENCHMARK-CLOUD-OPSBENCH.md",
+      "new": "artifacts/proposals/cloud-opsbench-unverified.md",
+      "note": "Unexecuted projected claims preserved verbatim, not presented as measured benchmark results."
+    }
+  ],
+  "retained_legacy_reason": "Current protected AGENTS.md still requires the three numbered entrypoints; approval to edit it timed out.",
+  "historical_reports": "Preserved outside active handbook, not rewritten as fresh results."
+}

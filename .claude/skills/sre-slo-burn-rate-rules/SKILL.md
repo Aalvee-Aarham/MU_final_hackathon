@@ -1,39 +1,17 @@
 ---
 name: sre-slo-burn-rate-rules
-description: "Use when authoring or fixing Prometheus SLO burn-rate alert rules: generate 4-tier multiwindow rules from an SLO target and counters, then promtool lint and test. Files only, never deploys. Not for responding to a firing alert (use sre-engineer)."
+description: "Author and validate local SLO rule files; never deploy them."
 ---
 
-# SLO burn-rate rules
+# SLO burn-rate rule authoring
 
-For authoring rule files only. Not for responding to a firing alert: that is `sre-engineer`, using [Responding to a firing burn-rate alert](../sre-slo-alerting/SKILL.md#responding-to-a-firing-burn-rate-alert-reference) in `sre-slo-alerting`. Don't generate or test rules during an incident.
+Local adaptation of the upstream rule-authoring workflow. The unbundled generator/sibling dependencies have been replaced by this repo's real exporter. Follow [SLO workflow](../chabagan-slo/SKILL.md) and [safety gates](../sre-safety-gates/SKILL.md); do not use this as active-incident remediation.
 
-## Safety gates (REQUIRED)
+1. Read `config/slo.yaml`, `backend/src/ops/adapters/rules_export.py` and its tests. Establish eligible bad/all populations, exact labels, objective, period and coverage; do not substitute a generic 5xx ratio for corrected exclusions.
+2. With an already approved running local demo, read `GET /export/rules?kind=prometheus` or `kind=openslo`; retain the returned effective config version and YAML. To avoid starting services for file work, exercise the pure exporter via its existing unit tests.
+3. Do not assume `sre-prometheus-grafana` or a generator/test YAML from another pack is installed. Author any extra fixture locally and declare the prerequisite if unavailable.
+4. Validate exported YAML and, when the pinned `promtool` is installed, run `promtool check rules <rule-file>` and `promtool test rules <test-file>`. Do not claim either ran merely because Python exporter tests passed.
+5. Cover healthy, each independent long/short tier, counter reset, missing/zero population and insufficient long history. Maximum burn is `1 / (1 - objective)` for an objective strictly between zero and one; compare each threshold to that bound. A 99% objective can reach 100x, so 14.4x is possible.
+6. Report the rule/test files, actual command results, unavailable gates and routing/inhibition assumptions. Stop at files: never reload/deploy a live server, push Git changes or send alerts under this workflow.
 
-1. Read-only diagnosis first.
-2. Propose each change with risk (low/med/high) and reversibility.
-3. Wait for explicit human approval before any prod-changing command, MCP write tool, or external post.
-4. Act only as approved, verify, and stop and escalate if anything gets worse.
-
-Full rules: [sre-safety-gates](../sre-safety-gates/SKILL.md). Process and policy: `sre-slo-alerting`. Script and references: `sre-prometheus-grafana`.
-
-Requires `sre-prometheus-grafana` installed alongside (sibling folder).
-
-## Steps
-
-1. Get from the user, or ask: SLO name, objective (a ratio such as `0.999`), the **bad-events** counter selector, the **all-events** counter selector, the labels to keep (default `job`), and the SLO period (default `30d`). Check that the metric and label names exist (`promtool query series "$PROM_URL" --match='<selector>'`), and don't guess `code` vs `status`.
-2. Generate:
-   ```bash
-   python3 ../sre-prometheus-grafana/scripts/gen-burn-rate-rules.py \
-     --slo-name <name> --objective <0.999> \
-     --errors '<metric>{job="<svc>",code=~"5.."}' --total '<metric>{job="<svc>"}' \
-     --by job --runbook-url 'https://runbooks.example.com/slo/<slo-name>' --out slo-<name>.rules.yml
-   ```
-   If the script warns "can never fire", tell the user. With objectives of 99% or lower, the 14.4x tier can't trigger (SRE Workbook, "Extreme Availability Goals").
-3. Validate: `promtool check rules --lint=all --lint-fatal slo-<name>.rules.yml`.
-4. Unit-test: copy [slo-burn-rate.test.yml](../sre-prometheus-grafana/references/slo-burn-rate.test.yml). Point `rule_files` at the new file and set the series names, labels, `slo` value and annotations to match, then run `promtool test rules <test>.yml`. Keep all 7 scenarios: healthy, fast burn, slow burn, reset, 3d tier, 1h tier only, 6h tier only.
-5. Output the rule file, the test file, both promtool results, and the alert routing note: the page alert is `severity=page` and the ticket alert is `severity=ticket`, both labelled `slo`. Inhibit the ticket while the page fires (`equal: [slo]`).
-6. Stop. Changing a live Prometheus or rule repo goes through Git/CI with approval (`sre-safety-gates`). Never call `/-/reload`.
-
-## Output
-
-- Rule file, test file, `promtool check` and `promtool test` results, routing/inhibition note
+See [testing](../../../docs/development/testing.md) and [current source semantics](../../../docs/project/sources.md). Generic examples do not override measured-versus-assumed coverage or project policy.

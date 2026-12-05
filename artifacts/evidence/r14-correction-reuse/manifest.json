@@ -1,20 +1,20 @@
 {
   "label": "measured: in-memory store, worker pipeline; the model is a scripted stand-in (test) that repeats a known mistake; the real-model runs are separate evidence",
-  "generated_at": "2026-12-04T18:14:47.295887+00:00",
+  "generated_at": "2026-12-05T01:29:26.534746+00:00",
   "test": "backend/tests/integration/test_correction_reuse.py",
   "baseline_before_correction": {
     "dataset": "variant/gitops-revert-conflict",
-    "incident_id": "INC-7756bf1c",
+    "incident_id": "INC-0a4c5cfd",
     "top": "f3e8d21"
   },
   "incident_1": {
     "dataset": "advanced/J",
-    "incident_id": "INC-8b1f3c1d",
+    "incident_id": "INC-ddfc4007",
     "declined": true,
     "question": "No failure signal in 2026-12-03T01:34:00+06:00..2026-12-03T02:04:00+06:00. C5 (DestinationRule/ledger-service trafficPolicy.connectionPool.tcp.maxConnections 200->60) is on the causal path and could bind at peak load: which window holds the reported symptom?"
   },
   "correction": {
-    "id": "COR-a25e8274",
+    "id": "COR-535c4e17",
     "actor": "sre.rahim",
     "candidate": "0be7f11",
     "key": {
@@ -27,12 +27,12 @@
   },
   "incident_2": {
     "dataset": "variant/gitops-revert-conflict",
-    "incident_id": "INC-cd0b45bc",
+    "incident_id": "INC-2b2eed48",
     "prompt_context_corrections": [],
     "top": "a41f9c2",
     "corrections_applied": [
       {
-        "id": "COR-a25e8274",
+        "id": "COR-535c4e17",
         "actor": "sre.rahim",
         "rationale": "the 200->60 pool cut binds only at the evening peak; the reported symptom is the peak",
         "key": {
@@ -49,7 +49,7 @@
     ],
     "correction_reused_events": [
       {
-        "correction_id": "COR-a25e8274",
+        "correction_id": "COR-535c4e17",
         "effect": "ranking changed",
         "candidate": "C5",
         "change_ref": "a41f9c2",
@@ -59,11 +59,11 @@
   },
   "incident_3_guard_holds": {
     "dataset": "advanced/J",
-    "incident_id": "INC-80016bfc",
+    "incident_id": "INC-f8194f2f",
     "declined": true,
     "corrections_applied": [
       {
-        "id": "COR-a25e8274",
+        "id": "COR-535c4e17",
         "actor": "sre.rahim",
         "rationale": "the 200->60 pool cut binds only at the evening peak; the reported symptom is the peak",
         "key": {
@@ -81,7 +81,7 @@
   },
   "incident_4_other_context": {
     "dataset": "corrected/C",
-    "incident_id": "INC-87aa2991",
+    "incident_id": "INC-fc869883",
     "corrections_applied": []
   }
 }

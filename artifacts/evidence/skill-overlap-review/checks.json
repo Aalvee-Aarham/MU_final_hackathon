@@ -1,0 +1,62 @@
+{
+  "checks": [
+    {
+      "name": "uv_lock_flag",
+      "command": "uv lock --no-install --help",
+      "cwd": "/home/frostflux/Ahnaf_Shafin/Hackathon/MU_Final/MU_final_hackathon",
+      "exit_code": 2,
+      "output": "error: unexpected argument '--no-install' found\n\n  tip: a similar argument exists: '--no-installer-metadata'\n\nUsage: uv lock [OPTIONS]\n\nFor more information, try '--help'.",
+      "error": null
+    },
+    {
+      "name": "uv_freeze_flag",
+      "command": "uv pip freeze --require-hashes --help",
+      "cwd": "/home/frostflux/Ahnaf_Shafin/Hackathon/MU_Final/MU_final_hackathon",
+      "exit_code": 2,
+      "output": "error: unexpected argument '--require-hashes' found\n\nUsage: uv pip freeze [OPTIONS]\n\nFor more information, try '--help'.",
+      "error": null
+    },
+    {
+      "name": "uv_python_flag",
+      "command": "uv --python 3.11 run --help",
+      "cwd": "/home/frostflux/Ahnaf_Shafin/Hackathon/MU_Final/MU_final_hackathon",
+      "exit_code": 2,
+      "output": "error: unexpected argument '--python' found\n\n  tip: a similar argument exists: '--python-fetch'\n\nUsage: uv [OPTIONS] <COMMAND>\n\nFor more information, try '--help'.",
+      "error": null
+    },
+    {
+      "name": "new_pack_structure",
+      "command": "python3 docs/skills/chabagan-project/scripts/validate_skills.py",
+      "cwd": "/home/frostflux/Ahnaf_Shafin/Hackathon/MU_Final/MU_final_hackathon",
+      "exit_code": 1,
+      "output": "FAIL: chabagan-operator-ui: missing path: docs/05-OPERATOR-UI.md\nFAIL: chabagan-verification: missing path: docs/06-TEST-AND-SCENARIO-MATRIX.md",
+      "error": null
+    },
+    {
+      "name": "project_guard_slo_tests",
+      "command": "env -u DATABASE_URL -u CHAOS_STACK CHABAGAN_NO_DOTENV=1 CHABAGAN_REASONING=rules uv run --offline --frozen pytest -q tests/unit/test_guardrails.py tests/unit/test_guards.py tests/unit/test_slo.py tests/unit/test_counters.py tests/unit/test_blast_severity.py tests/architecture",
+      "cwd": "/home/frostflux/Ahnaf_Shafin/Hackathon/MU_Final/MU_final_hackathon/backend",
+      "exit_code": 1,
+      "output": "\u00d7 Failed to download `cryptography==51.0.1`\n  \u2570\u2500\u25b6 Network connectivity is disabled, but the\n      requested data wasn't found in the cache for:\n      `https://files.pythonhosted.org/packages/fa/c2/26ca25185c0c1c42b6fbb1ec514c6fdf139be1d791c9071fd36d88987503/cryptography-51.0.1-cp311-abi3-manylinux_2_34_x86_64.whl`\n\nhint: `cryptography` (v51.0.1) was included because `chabagan-ops` (v0.1.0) depends on `pyjwt[crypto]` (v2.15.1) which depends on `cryptography`",
+      "error": null
+    }
+  ],
+  "pure_probes": {
+    "skill_sli_no_traffic": 1.0,
+    "required_project_interpretation": "unknown/no-data, not 1.0",
+    "objective": 0.99,
+    "max_burn": 99.99999999999991,
+    "error_fraction_to_hit_14_4_burn": 0.14400000000000013,
+    "constant_up_changes_over_window": 0,
+    "note": "Pure arithmetic/sample probes; not live backend queries or app measurements."
+  },
+  "bundled_validator": {
+    "command": "From backend: uv run --offline --frozen python, calling the reviewed skill-creator quick_validate.validate_skill on every existing skill. No model runner invoked.",
+    "exit_code": 1,
+    "results": []
+  },
+  "limits": [
+    "No production commands, service starts, provider calls or skill-trigger behavior benchmark.",
+    "Broken new-pack references reflect interrupted documentation migration; they must be repaired before either pack is treated as ready."
+  ]
+}

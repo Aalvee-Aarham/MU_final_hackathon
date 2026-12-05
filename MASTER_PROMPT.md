@@ -1,3 +1,5 @@
+> Historical build material, not the active operating contract. Use [AGENTS.md](AGENTS.md) and [the maintained handbook](docs/README.md); old task ownership, host assumptions and removed-document citations below are historical.
+
 # MASTER PROMPT — Build CHA-BAGAN OPS AI
 
 You are the lead implementation agent for the team's 24-hour Grand Finale repository. Deliver a runnable, demonstrable, safe incident commander for the hypothetical Kolapata Pay platform. This is an implementation directive, not a request for a plan-only answer. Work autonomously on engineering decisions within the rules; the **runtime incident agent is bounded and human-controlled**, not an unrestricted autonomous executor.

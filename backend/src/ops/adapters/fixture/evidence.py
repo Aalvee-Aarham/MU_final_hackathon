@@ -1,4 +1,4 @@
-"""Anti-Corruption Layer for fixture evidence (docs/03 canonical records, D22 run-scoped IDs).
+"""Anti-Corruption Layer for fixture evidence (docs/architecture/contracts.md, D22 run-scoped IDs).
 
 Part I compact files carry `metric_series`, `log_lines`, `trace_spans` and `config_revisions` with their original
 record IDs. Each becomes an EvidenceRecord whose raw payload is kept untouched. Free text

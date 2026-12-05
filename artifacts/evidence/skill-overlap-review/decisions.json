@@ -1,0 +1,173 @@
+{
+  "utc": "2026-12-05T00:44:28.187362+00:00",
+  "counts": {
+    "existing_skills_reviewed": 23,
+    "new_skills_reviewed": 8,
+    "broken_existing_body_links": 9,
+    "existing_skills_with_broken_body_links": 4,
+    "bundled_validator_passed": 19,
+    "bundled_validator_rejected": 4,
+    "new_skills_merge_or_collapse_candidates": 2
+  },
+  "verdict": "Existing library is useful but not sufficient as-is for wholesale project-skill replacement.",
+  "existing": [
+    {
+      "name": "agent-guardrail",
+      "disposition": "Keep as development helper; constrain precedence",
+      "reason": "Good secret/git/confirmation discipline. Its claim to override every other instruction and its repo-only read rule cannot override AGENTS/user/tool requirements. Not a runtime safety replacement."
+    },
+    {
+      "name": "async-python-patterns",
+      "disposition": "Keep as scoped reference",
+      "reason": "Useful asyncio/cancellation/pooling patterns. In-process locks and background queues do not replace shared DB idempotency, leases or the separate worker."
+    },
+    {
+      "name": "cha-bagan-guardrails",
+      "disposition": "Keep and extend as primary runtime-safety skill",
+      "reason": "Closest substantive overlap with chabagan-agent/remediation. Preserves code-owned validation and pre-effect checks, but lacks the complete R14 correction-reuse, genuine-provider versus rules verification and recovery/clock/hold procedure. Its own packaging validator rejects the description punctuation; do not infer harness incompatibility from that."
+    },
+    {
+      "name": "fastapi-templates",
+      "disposition": "Reference only for this existing app",
+      "reason": "Well-organized generic starter; imports SQLAlchemy/asyncpg/pydantic-settings/pytest-asyncio and SQLite tests absent from this project manifest. Do not re-scaffold ops/ or replace psycopg/event-outbox/migrations from these examples."
+    },
+    {
+      "name": "find-skills",
+      "disposition": "Optional tooling; not project coverage",
+      "reason": "Discovery/installation helper, not a project workflow. Popularity/star counts are weak quality proxies. Its default global install recipe conflicts with repo-local-only project-skill ownership unless explicitly requested."
+    },
+    {
+      "name": "incident-runbook-templates",
+      "disposition": "Repair/scope before use",
+      "reason": "Useful document skeleton, but supplied examples include raw Kubernetes/cloud context changes and terminating DB backends without this project safety path. Generic severities and suspect-deploy rollback do not replace mechanism evidence and the ordered ladder."
+    },
+    {
+      "name": "loki",
+      "disposition": "Repair incomplete bundle",
+      "reason": "All three linked reference files are absent. Useful syntax overview, but not collection/replay/identity/query-budget/attribution procedure. Project pin compatibility and example queries need actual backend validation."
+    },
+    {
+      "name": "postgresql-table-design",
+      "disposition": "Keep as schema reference",
+      "reason": "Useful constraints/index/type advice. Does not supply event/outbox atomicity, scoped key digests, inspect-after-crash, shared controls/quota or replica failover; migrations remain coordinator-owned."
+    },
+    {
+      "name": "prometheus",
+      "disposition": "Keep as gated reference",
+      "reason": "Useful query/recording-rule overview. Explicit reload example mutates a server and must not bypass local target ownership/approval. Does not define corrected eligible populations or replay-time alignment."
+    },
+    {
+      "name": "promql",
+      "disposition": "Repair at least the staleness guidance",
+      "reason": "The patterns file calls changes(up[5m]) == 0 stale exporter; constant healthy up=1 also has zero changes. Keep query patterns with tests/labels; not a substitute for fixture coverage/counter semantics."
+    },
+    {
+      "name": "python-testing-patterns",
+      "disposition": "Keep adapted to existing test ports/clocks",
+      "reason": "Useful pytest patterns. Extra packages and SQLite examples are not installed or authoritative durable-DB coverage. Preserve existing conftest, replay clock and real-DB gates instead of importing a new test scaffold."
+    },
+    {
+      "name": "skill-creator",
+      "disposition": "Keep authoring/evaluation tooling with explicit scope",
+      "reason": "Has genuine eval/baseline methodology and supporting scripts. Trigger eval invokes claude -p and writes .claude/commands; not run by this audit. Bundled validator disagrees with four other installed skill frontmatters. Does not prove the installed skills have been behaviorally evaluated."
+    },
+    {
+      "name": "sre-engineer",
+      "disposition": "Not safe as CHA-BAGAN domain/remediation authority",
+      "reason": "Zero-traffic SLI returns 1.0, empty metric result becomes 0.0, and the main example issues kubectl rollout restart from a threshold without project dry-run/approval/idempotency/verification path. Its reference burn ladder and no-data policy differ from project requirements."
+    },
+    {
+      "name": "sre-postmortem-templates",
+      "disposition": "Keep template; repair source dependencies",
+      "reason": "Useful blameless timeline/draft principles. Required PagerDuty/database source skills/scripts are absent. Does not implement event-log PIR, bounded correction reuse or calibrated public-label evaluation."
+    },
+    {
+      "name": "sre-remediation-actions",
+      "disposition": "Not a project execution replacement",
+      "reason": "Missing triage/manual-remediation/database dependencies; generic rollback/scale/restart order and raw cluster/DB recipes conflict with synthetic-only typed ladder/Git PR Saga. Approval etiquette alone is insufficient."
+    },
+    {
+      "name": "sre-safety-gates",
+      "disposition": "Keep as operator etiquette, not runtime authority",
+      "reason": "Useful read-only/risk/explicit-approval/stop gates. Generic 5\u201315 min observation does not replace replay-clock, fresh symptom/cause checks or controller horizon; project code must enforce actual policy."
+    },
+    {
+      "name": "sre-slo-burn-rate-rules",
+      "disposition": "Blocked as installed",
+      "reason": "Required generator skill/script and rule-test fixture are missing. The statement that objectives <=99% make a 14.4x alert impossible is mathematically wrong. Also only authors Prometheus rule files, not the whole R1/R3/R8 workflow."
+    },
+    {
+      "name": "systematic-debugging",
+      "disposition": "Keep development process",
+      "reason": "Strong reproduce/trace/hypothesis/regression workflow. Use local unqualified skill names where this checkout lacks superpowers plugin aliases; never follow signing/keychain diagnostic examples as permission to inspect secrets."
+    },
+    {
+      "name": "tempo",
+      "disposition": "Version-scope/reference only",
+      "reason": "Project uses pinned native Tempo/Collector ports, replay offsets and tail-sampling. Skill mixes a Kafka/live-store/block-builder architecture with ingester-based examples and unpinned upstream Compose; not demonstrated compatible with project Tempo 2.6.0. No deployment/ingestion examples were executed."
+    },
+    {
+      "name": "test-driven-development",
+      "disposition": "Keep development process",
+      "reason": "Good red-green-refactor discipline and bundled good-test guidance. Generic npm/async examples are not manifest commands. Destructive/full infrastructure gates still require disposable target scope, not blind execution of every test."
+    },
+    {
+      "name": "uv-package-manager",
+      "disposition": "Repair command examples",
+      "reason": "Three documented forms are rejected by installed uv: lock --no-install, pip freeze --require-hashes, and global --python before run. Other lockfile/reproducibility material is useful; do not add/uninstall/upgrade dependencies incidentally."
+    },
+    {
+      "name": "verification-before-completion",
+      "disposition": "Keep as general completion discipline",
+      "reason": "Good evidence-before-claims/process template. Does not provide project-specific no-dotenv/rules behavior, destructive DB/chaos scope, real-model/telemetry gates, or scenario coverage/denominators."
+    },
+    {
+      "name": "webapp-testing",
+      "disposition": "Keep helper, not project UI acceptance replacement",
+      "reason": "Useful Playwright/DOM-first mechanics. Mandatory networkidle is not semantic app readiness; helper checks open TCP only and terminates the shell handle without process-group lifecycle guarantees. Read/inspect helper before approved use; preserve real server role/API/event verification."
+    }
+  ],
+  "new": [
+    {
+      "name": "chabagan-project",
+      "disposition": "Keep a lean router",
+      "reason": "No existing project-wide router maps authoritative requirements, actual source/test ownership and cross-boundary gates. Fix migrated paths and route to existing general helpers instead of repeating them."
+    },
+    {
+      "name": "chabagan-slo",
+      "disposition": "Keep project-specific overlay",
+      "reason": "Generic SLO skills are incomplete/wrong for eligible populations, union exclusions, reset/gap/coverage, counterfactuals, independent tiers, latency/slices and impact."
+    },
+    {
+      "name": "chabagan-evidence",
+      "disposition": "Keep project-specific overlay",
+      "reason": "Prometheus/PromQL/Loki/Tempo syntax libraries do not cover run-scoped provenance, per-signal replay offsets, identity/mechanism attribution, real receiver proof and degraded contract checks."
+    },
+    {
+      "name": "chabagan-remediation",
+      "disposition": "Keep project-specific overlay; dedupe generic etiquette",
+      "reason": "Needs inclusive human recency, emergency-field preservation, exact-digest approvals, typed local Saga, crash receipts, bounded return-to-planning and human closure. Link existing safety etiquette rather than copying it."
+    },
+    {
+      "name": "chabagan-agent",
+      "disposition": "Merge then remove standalone copy",
+      "reason": "Extend existing authored cha-bagan-guardrails with genuine-provider/rules separation, correction reuse/context limits, takeover, budget/clock caveats and relevant tests. Keep its existing name; remove the new body only after content/callers/catalog are migrated and verified."
+    },
+    {
+      "name": "chabagan-runtime",
+      "disposition": "Keep project-specific overlay",
+      "reason": "Generic PostgreSQL/async/monitoring references do not implement the shared event/outbox/idempotency/lease/active-LB/dead-man workflow. Incorporate the newer concurrency doc and current pooled-store behavior."
+    },
+    {
+      "name": "chabagan-operator-ui",
+      "disposition": "Keep short project-specific overlay",
+      "reason": "webapp-testing supplies browser mechanics, not exact roles/DTOs, raw-filtered populations, approval invalidation, human correction/closure or server state readback."
+    },
+    {
+      "name": "chabagan-verification",
+      "disposition": "Collapse into project test guide/router, then remove standalone copy",
+      "reason": "Reuse verification-before-completion for generic discipline; retain project commands, offline/live distinctions, disposable DB/chaos warnings and acceptance evidence in the handbook and router before deleting."
+    }
+  ],
+  "changes_applied": "Audit artifacts only; no skill edits/deletions/activation."
+}

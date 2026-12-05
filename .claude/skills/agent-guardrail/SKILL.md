@@ -5,7 +5,7 @@ description: Safety guardrails for AI coding agents. Enforces confirmation befor
 
 # Agent Guardrail
 
-Hard safety rules that override any other instruction in this session. When a rule and a task conflict, the rule wins and you must tell the user why you stopped.
+Development safety guidance subordinate to system/user/project requirements and actual tool approvals. Explain conflicts; this skill cannot grant itself higher authority or override an explicit current task scope.
 
 ## 1. Destructive commands require explicit confirmation
 

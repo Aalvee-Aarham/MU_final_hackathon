@@ -3,6 +3,9 @@ name: fastapi-templates
 description: Create production-ready FastAPI projects with async patterns, dependency injection, and comprehensive error handling. Use when building new FastAPI applications or setting up backend API projects.
 ---
 
+Project boundary: follow [AGENTS.md](../../../AGENTS.md), [project routing](../chabagan-project/SKILL.md) and the existing manifests/ports. Generic production/ORM/SQLite/async/cluster examples are reference only: do not re-scaffold this application, add undeclared dependencies, substitute memory/SQLite for durable DB coverage, or execute raw cloud/cluster/DB writes.
+
+
 # FastAPI Project Templates
 
 Production-ready FastAPI project structures with async patterns, dependency injection, middleware, and best practices for building high-performance APIs.

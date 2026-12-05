@@ -1,0 +1,347 @@
+{
+  "existing_count": 23,
+  "new_count": 8,
+  "skills": [
+    {
+      "name": "async-python-patterns",
+      "lines": 295,
+      "sha256": "5262a5b596726e73fdff1c4402d96064ecd30145e36265404f64c659c1692b0f",
+      "resource_directories": [
+        "references"
+      ],
+      "broken_markdown_links": [],
+      "path": ".claude/skills/async-python-patterns/SKILL.md"
+    },
+    {
+      "name": "sre-engineer",
+      "lines": 186,
+      "sha256": "c076e8671886f4993bc1a58272a7c9b8e8b1d586e259679fef3010b4c3851093",
+      "resource_directories": [
+        "references"
+      ],
+      "broken_markdown_links": [],
+      "path": ".claude/skills/sre-engineer/SKILL.md"
+    },
+    {
+      "name": "fastapi-templates",
+      "lines": 156,
+      "sha256": "df86203900a849427a764bcc1e06ab775a18434ea9021d23d26dbfd3a99a19c8",
+      "resource_directories": [
+        "references"
+      ],
+      "broken_markdown_links": [],
+      "path": ".claude/skills/fastapi-templates/SKILL.md"
+    },
+    {
+      "name": "agent-guardrail",
+      "lines": 57,
+      "sha256": "1ecbf18c5edc0f98d781afa5fdfa1505c2a0348289363c50bc885524d379f73f",
+      "resource_directories": [],
+      "broken_markdown_links": [],
+      "path": ".claude/skills/agent-guardrail/SKILL.md"
+    },
+    {
+      "name": "uv-package-manager",
+      "lines": 345,
+      "sha256": "430ba27a83118d11c6d8c0abbd8a2040d05653580eb3498ef4268a22d08d8a1d",
+      "resource_directories": [
+        "references"
+      ],
+      "broken_markdown_links": [],
+      "path": ".claude/skills/uv-package-manager/SKILL.md"
+    },
+    {
+      "name": "sre-slo-burn-rate-rules",
+      "lines": 39,
+      "sha256": "12b7b7292ea6493657667f16be16a8b4f566f09e4fdc30311efe2ce521ace289",
+      "resource_directories": [],
+      "broken_markdown_links": [
+        {
+          "skill": "sre-slo-burn-rate-rules",
+          "path": ".claude/skills/sre-slo-burn-rate-rules/SKILL.md",
+          "line": 8,
+          "target": "../sre-slo-alerting/SKILL.md"
+        },
+        {
+          "skill": "sre-slo-burn-rate-rules",
+          "path": ".claude/skills/sre-slo-burn-rate-rules/SKILL.md",
+          "line": 33,
+          "target": "../sre-prometheus-grafana/references/slo-burn-rate.test.yml"
+        }
+      ],
+      "path": ".claude/skills/sre-slo-burn-rate-rules/SKILL.md"
+    },
+    {
+      "name": "sre-remediation-actions",
+      "lines": 400,
+      "sha256": "f5e8a5aede49594a3807d6773d05b72323257ca027d2f12c876b0c10faaeae25",
+      "resource_directories": [],
+      "broken_markdown_links": [
+        {
+          "skill": "sre-remediation-actions",
+          "path": ".claude/skills/sre-remediation-actions/SKILL.md",
+          "line": 85,
+          "target": "../sre-k8s-triage/SKILL.md"
+        },
+        {
+          "skill": "sre-remediation-actions",
+          "path": ".claude/skills/sre-remediation-actions/SKILL.md",
+          "line": 335,
+          "target": "../sre-database-triage/references/destructive-commands.md"
+        }
+      ],
+      "path": ".claude/skills/sre-remediation-actions/SKILL.md"
+    },
+    {
+      "name": "incident-runbook-templates",
+      "lines": 135,
+      "sha256": "fd9ca9b9bc958da514039d59e453b05182208c7410696273d2c62350ff3ad1aa",
+      "resource_directories": [
+        "references"
+      ],
+      "broken_markdown_links": [],
+      "path": ".claude/skills/incident-runbook-templates/SKILL.md"
+    },
+    {
+      "name": "tempo",
+      "lines": 131,
+      "sha256": "eda1550c994f074a149c2aa550f9a85d9f25d44cd836e57a62627d6458146ff2",
+      "resource_directories": [
+        "references"
+      ],
+      "broken_markdown_links": [],
+      "path": ".claude/skills/tempo/SKILL.md"
+    },
+    {
+      "name": "cha-bagan-guardrails",
+      "lines": 85,
+      "sha256": "9527880935efbb9c5bb80895aef7fd62592f54cd7356618977185489794e8b3c",
+      "resource_directories": [],
+      "broken_markdown_links": [],
+      "path": ".claude/skills/cha-bagan-guardrails/SKILL.md"
+    },
+    {
+      "name": "verification-before-completion",
+      "lines": 120,
+      "sha256": "07e72bb5e99c67b54745347e05f8c14cac384cf65b53ead4d26f1b25a2c1b461",
+      "resource_directories": [],
+      "broken_markdown_links": [],
+      "path": ".claude/skills/verification-before-completion/SKILL.md"
+    },
+    {
+      "name": "test-driven-development",
+      "lines": 330,
+      "sha256": "89b7bbc7a3ef3a501cfecb1fdb93b250a2107b941e77e3747198c1c426494b6f",
+      "resource_directories": [],
+      "broken_markdown_links": [],
+      "path": ".claude/skills/test-driven-development/SKILL.md"
+    },
+    {
+      "name": "skill-creator",
+      "lines": 485,
+      "sha256": "c08c99c48c17362743b8fc4bca846d1bab882ea6c9919771da2d4fe2dffa4609",
+      "resource_directories": [
+        "references",
+        "scripts",
+        "agents",
+        "eval-viewer",
+        "assets"
+      ],
+      "broken_markdown_links": [],
+      "path": ".claude/skills/skill-creator/SKILL.md"
+    },
+    {
+      "name": "webapp-testing",
+      "lines": 96,
+      "sha256": "51b7349e77ec63b7744a6f63647e7566a0b4d2e301121cc10e8c2113af6556a2",
+      "resource_directories": [
+        "scripts",
+        "examples"
+      ],
+      "broken_markdown_links": [],
+      "path": ".claude/skills/webapp-testing/SKILL.md"
+    },
+    {
+      "name": "sre-safety-gates",
+      "lines": 25,
+      "sha256": "15522fbc45a4f5a29ef27df9c3013f7dfacb144a068c8c77b86cffcc0f176ee6",
+      "resource_directories": [
+        "references"
+      ],
+      "broken_markdown_links": [],
+      "path": ".claude/skills/sre-safety-gates/SKILL.md"
+    },
+    {
+      "name": "sre-postmortem-templates",
+      "lines": 94,
+      "sha256": "88b9e0f28b9d37161a25a5a7b91aaf7e42c78f139f90e651fe7f3eec4c7cfd58",
+      "resource_directories": [],
+      "broken_markdown_links": [
+        {
+          "skill": "sre-postmortem-templates",
+          "path": ".claude/skills/sre-postmortem-templates/SKILL.md",
+          "line": 23,
+          "target": "../sre-pagerduty-opsgenie/references/api-reference-pagerduty.md"
+        },
+        {
+          "skill": "sre-postmortem-templates",
+          "path": ".claude/skills/sre-postmortem-templates/SKILL.md",
+          "line": 26,
+          "target": "../sre-database-triage/SKILL.md"
+        }
+      ],
+      "path": ".claude/skills/sre-postmortem-templates/SKILL.md"
+    },
+    {
+      "name": "postgresql-table-design",
+      "lines": 129,
+      "sha256": "ccc305630e71240da39234d4f3a6a283ee88ccf398f10985452bb88a9a786425",
+      "resource_directories": [
+        "references"
+      ],
+      "broken_markdown_links": [],
+      "path": ".claude/skills/postgresql-table-design/SKILL.md"
+    },
+    {
+      "name": "prometheus",
+      "lines": 185,
+      "sha256": "679686fc1468b677d55f1e64d0fb3e26943bfa21dfa039fb3df120419bb211ec",
+      "resource_directories": [],
+      "broken_markdown_links": [],
+      "path": ".claude/skills/prometheus/SKILL.md"
+    },
+    {
+      "name": "systematic-debugging",
+      "lines": 283,
+      "sha256": "a9a79740379b1d42c8734eca861d226abe66cadebf06ea2b9091883ca868ba4e",
+      "resource_directories": [],
+      "broken_markdown_links": [],
+      "path": ".claude/skills/systematic-debugging/SKILL.md"
+    },
+    {
+      "name": "python-testing-patterns",
+      "lines": 278,
+      "sha256": "e06ec644d291355c7b62b9dcd80b0e96ca7e292722ab3e48d768aa19feb9e05e",
+      "resource_directories": [
+        "references"
+      ],
+      "broken_markdown_links": [],
+      "path": ".claude/skills/python-testing-patterns/SKILL.md"
+    },
+    {
+      "name": "loki",
+      "lines": 264,
+      "sha256": "20a08668145a44871d77ee5207fed5480960e4cc5aee128b058b03dd6d4a557e",
+      "resource_directories": [],
+      "broken_markdown_links": [
+        {
+          "skill": "loki",
+          "path": ".claude/skills/loki/SKILL.md",
+          "line": 262,
+          "target": "references/logql.md"
+        },
+        {
+          "skill": "loki",
+          "path": ".claude/skills/loki/SKILL.md",
+          "line": 263,
+          "target": "references/configuration.md"
+        },
+        {
+          "skill": "loki",
+          "path": ".claude/skills/loki/SKILL.md",
+          "line": 264,
+          "target": "references/send-data.md"
+        }
+      ],
+      "path": ".claude/skills/loki/SKILL.md"
+    },
+    {
+      "name": "promql",
+      "lines": 103,
+      "sha256": "9a315d68814ef51ebd828dfab3400a57c6b8340424149b49155930567f57a59a",
+      "resource_directories": [
+        "references"
+      ],
+      "broken_markdown_links": [],
+      "path": ".claude/skills/promql/SKILL.md"
+    },
+    {
+      "name": "find-skills",
+      "lines": 141,
+      "sha256": "d8b3671029e12567820b62facea77ba01aa43eab7356c59a90c9063605ae348f",
+      "resource_directories": [],
+      "broken_markdown_links": [],
+      "path": ".claude/skills/find-skills/SKILL.md"
+    },
+    {
+      "name": "chabagan-project",
+      "lines": 26,
+      "sha256": "02368c4907a27acbe133a602e3197b18cce319998dd3f25986e1f75baeb12ff4",
+      "resource_directories": [
+        "references",
+        "scripts"
+      ],
+      "broken_markdown_links": [],
+      "path": "docs/skills/chabagan-project/SKILL.md"
+    },
+    {
+      "name": "chabagan-agent",
+      "lines": 26,
+      "sha256": "173845ffa16ead15e9653e398945f1668ded38b541100914db1eb9b76fdf8ba2",
+      "resource_directories": [],
+      "broken_markdown_links": [],
+      "path": "docs/skills/chabagan-agent/SKILL.md"
+    },
+    {
+      "name": "chabagan-remediation",
+      "lines": 26,
+      "sha256": "f2f0a45777df7166632e37cb56506bbaaf18c86fcaa9f19f4ecd55aba321f689",
+      "resource_directories": [],
+      "broken_markdown_links": [],
+      "path": "docs/skills/chabagan-remediation/SKILL.md"
+    },
+    {
+      "name": "chabagan-runtime",
+      "lines": 26,
+      "sha256": "3e698f2dac5dd31a92cc91cd242dae432789712f135ab873348ffc381bc32079",
+      "resource_directories": [],
+      "broken_markdown_links": [],
+      "path": "docs/skills/chabagan-runtime/SKILL.md"
+    },
+    {
+      "name": "chabagan-operator-ui",
+      "lines": 25,
+      "sha256": "ba8b592f0da267a8d8037a79b031a5965f4fa44ba5ea1b81a60b0f38aa82f8f5",
+      "resource_directories": [],
+      "broken_markdown_links": [],
+      "path": "docs/skills/chabagan-operator-ui/SKILL.md"
+    },
+    {
+      "name": "chabagan-verification",
+      "lines": 26,
+      "sha256": "bd57542342d6f4741e74add13c9527cd73257fff9360c78cb567cd5676da2baf",
+      "resource_directories": [
+        "references"
+      ],
+      "broken_markdown_links": [],
+      "path": "docs/skills/chabagan-verification/SKILL.md"
+    },
+    {
+      "name": "chabagan-evidence",
+      "lines": 25,
+      "sha256": "54631206ab35651865cddbf546419a4fac84f04a48997ec5cce055ea89954455",
+      "resource_directories": [],
+      "broken_markdown_links": [],
+      "path": "docs/skills/chabagan-evidence/SKILL.md"
+    },
+    {
+      "name": "chabagan-slo",
+      "lines": 25,
+      "sha256": "dded29b2ae2f8f98cdc21f3f13c3915f663f8b44580dcda324f37a43b2f9a853",
+      "resource_directories": [],
+      "broken_markdown_links": [],
+      "path": "docs/skills/chabagan-slo/SKILL.md"
+    }
+  ],
+  "scope": "All 23 existing and all 8 new SKILL.md bodies read. This scan is structural, not execution or independent model-behavior evaluation. Text references and script prerequisites are reviewed separately."
+}

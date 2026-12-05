@@ -17,7 +17,7 @@ def calculate_availability_sli(metrics):
     total_requests = metrics['total_requests']
 
     if total_requests == 0:
-        return 1.0  # No traffic = 100% available
+        return None  # No traffic = unknown/no-data, never healthy
 
     return successful_requests / total_requests
 
@@ -44,7 +44,7 @@ def calculate_latency_sli(latency_histogram, threshold_ms=500):
     )
     total_requests = sum(latency_histogram.values())
 
-    return fast_requests / total_requests if total_requests > 0 else 1.0
+    return fast_requests / total_requests if total_requests > 0 else None
 
 # Example: 99% of requests complete in <500ms
 # SLI = requests_under_500ms / total_requests

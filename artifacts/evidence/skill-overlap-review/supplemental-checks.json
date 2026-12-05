@@ -1,0 +1,19 @@
+{
+  "bundled_validator_results": [],
+  "interpretation": "Only the bundled validator convention is tested; rejects of user-invocable do not prove Claude Code incompatibility.",
+  "declared_dependencies": {
+    ".claude/skills/sre-prometheus-grafana/scripts/gen-burn-rate-rules.py": false,
+    ".claude/skills/sre-slo-alerting/SKILL.md": false,
+    ".claude/skills/sre-k8s-safe-remediation/SKILL.md": false,
+    ".claude/skills/sre-database-triage/scripts/db-snapshot.sh": false,
+    ".claude/skills/loki/references/logql.md": false
+  },
+  "existing_env_test": {
+    "command": "env -u DATABASE_URL -u CHAOS_STACK CHABAGAN_NO_DOTENV=1 CHABAGAN_REASONING=rules uv run --no-sync pytest -q tests/unit/test_guardrails.py tests/unit/test_guards.py tests/unit/test_slo.py tests/unit/test_counters.py tests/unit/test_blast_severity.py tests/architecture",
+    "result": {
+      "output": "........................................................................ [ 54%]\n............................................................             [100%]\n132 passed in 6.61s",
+      "exit_code": 0,
+      "error": null
+    }
+  }
+}

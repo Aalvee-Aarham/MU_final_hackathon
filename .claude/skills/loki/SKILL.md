@@ -144,7 +144,7 @@ quantile_over_time(0.95, {app="api"} | logfmt | unwrap duration [5m]) by (app)
 sum_over_time({app="api"} | json | unwrap bytes [5m])
 
 # With conversion (duration string → seconds)
-avg_over_time({app="api"} | logfmt | unwrap duration | duration_seconds [5m])
+avg_over_time({app="api"} | logfmt | unwrap duration_seconds(duration) | __error__="" [5m])
 ```
 
 ### Offset Modifier
@@ -176,7 +176,7 @@ sum(rate({env="prod"}[5m])) by (service)
 
 ### Credential leak detection
 ```logql
-{namespace="prod"} |~ `https?://\w+:\w+@`
+{namespace="prod"} |~ `https?://\w+:***@`
 ```
 
 ## Sending Logs to Loki
@@ -259,6 +259,6 @@ Read path:  Query → Query Frontend → Querier → Ingester + Store (chunks)
 
 ## References
 
-- [LogQL Reference](references/logql.md)
-- [Configuration](references/configuration.md)
-- [Sending Data](references/send-data.md)
+- [Project telemetry workflow](../chabagan-evidence/SKILL.md)
+- [Pinned local Collector/Loki setup](../../../docs/operations/telemetry.md)
+- [Local setup](../../../docs/operations/setup.md)

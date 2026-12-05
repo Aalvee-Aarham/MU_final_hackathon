@@ -239,7 +239,7 @@ uv lock
 uv lock --upgrade
 
 # Lock without installing
-uv lock --no-install
+uv lock
 
 # Lock specific package
 uv lock --upgrade-package requests
@@ -275,7 +275,7 @@ uv python pin 3.12
 # This creates/updates .python-version file
 
 # Use specific Python version for command
-uv --python 3.11 run python script.py
+uv run --python 3.11 python script.py
 
 # Create venv with specific version
 uv venv --python 3.12
@@ -339,7 +339,7 @@ uv sync
 uv pip freeze > requirements.txt
 
 # Export with hashes
-uv pip freeze --require-hashes > requirements.txt
+uv export --format requirements-txt --output-file requirements.txt
 ```
 
 For advanced workflows including Docker integration, lockfile management, performance optimization, tool comparison, common workflows, tool integration, troubleshooting, best practices, migration guides, and command reference, see [references/advanced-patterns.md](references/advanced-patterns.md)

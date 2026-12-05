@@ -81,7 +81,7 @@ sum(rate(errors_total[5m]))
 
 ```promql
 absent(up{job="api"})                  # metric disappeared
-changes(up{job="api"}[5m]) == 0        # value not changing → stale exporter
+absent_over_time(up{job="api"}[5m])   # no samples in the window; not the same as steady up=1
 count_over_time(up{job="api"}[5m]) > 0 # at least one sample in window
 ```
 
@@ -149,15 +149,7 @@ count(http_requests_total)
 count(count by (user_id)(http_requests_total))
 ```
 
-Drop a high-cardinality label at scrape time (Alloy):
-
-```alloy
-prometheus.scrape "api" {
-  targets = [...]
-  rule { source_labels = ["user_id"]
-         action        = "labeldrop" }
-}
-```
+Relabel only after inspecting the actual Collector/Prometheus configuration and the pinned runtime's syntax. Do not paste an unverified Alloy scrape block here. Never drop identity/join labels that the incident evidence needs; add a query/coverage regression before changing cardinality controls.
 
 ## Other common patterns
 

@@ -3,6 +3,9 @@ name: incident-runbook-templates
 description: Create structured incident response runbooks with step-by-step procedures, escalation paths, and recovery actions. Use this skill when building a service outage runbook for a payment processing system; creating database incident procedures covering connection pool exhaustion, replication lag, and disk space alerts; onboarding new on-call engineers who need step-by-step recovery guides written for a 3 AM brain; or standardizing escalation matrices across multiple engineering teams.
 ---
 
+Project boundary: follow [AGENTS.md](../../../AGENTS.md), [project routing](../chabagan-project/SKILL.md) and the existing manifests/ports. Generic production/ORM/SQLite/async/cluster examples are reference only: do not re-scaffold this application, add undeclared dependencies, substitute memory/SQLite for durable DB coverage, or execute raw cloud/cluster/DB writes.
+
+
 # Incident Runbook Templates
 
 Production-ready templates for incident response runbooks covering detection, triage, mitigation, resolution, and communication.
