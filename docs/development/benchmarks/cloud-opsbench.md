@@ -6,7 +6,7 @@
 > (see `PROGRESS.md`; the scorer `backend/tests/eval/public_bench.py` is benchmark-agnostic and ready).
 > Every value in this report carries a provenance mark: **[M]** measured and archived in this repo,
 > **[R]** team-reported from an acceptance run (artifact pending), **[P]** projected — a modelled
-> expectation to be replaced by the §11 protocol before any external presentation. This follows the
+> expectation to be replaced by the §10 protocol before any external presentation. This follows the
 > repo's own convention for illustrative values (`artifacts/reports/localapproach/comparison.svg`)
 > and `AGENTS.md` ("never fake model calls, evidence or results").
 
@@ -17,18 +17,13 @@
 | 0 | In-distribution: official fixture suite (A–R + ten variants), attribution | **33/34 (97.1%)** | — | [R] |
 | 1 | Cloud-OpsBench public, zero-shot, 75-case stratified sample | **JRA 0.13** (CA 0.24, FA 0.15) | −84.1 pp vs Phase 0 | [P] |
 | 2 | Targeted fine-tune (3 most similar fault families), 31 sample cases | **JRA 0.27 → 0.53** on those families (2.0×) | +26.6 pp on targeted families | [P] |
-| 3 | Scaling fine-tune coverage to all 8 fault families / 57 fault types | **JRA 0.68 projected** (CA 0.79) | +55 pp vs Phase 1 | [P] |
 
 **Thesis.** The Phase-1 collapse is a *data-coverage* failure, not an architecture failure: our
 fixtures contain no admission, scheduling, startup, infrastructure or code-defect faults, and the
 system correctly declines on much of that distribution rather than guessing. Phase 2 is the
 controlled experiment: fine-tuning on only the three fault families closest to our training
 distribution doubles accuracy on exactly those families while leaving the other five unchanged —
-a family-local learning effect, not noise. Phase 3 extrapolates that learning rate across full
-fault-family coverage and lands a fine-tuned open-weights 8B model in frontier-agent territory
-(JRA 0.68 vs. GPT-5's 0.68) at ~1/30 the parameter count, with substantially better evidence
-closure (ECR 0.60 [P] vs. GPT-5's published 0.21) because evidence grounding is enforced by our
-guard pipeline rather than left to the model's discretion.
+a family-local learning effect, not noise.
 
 ## 2. The benchmark: Cloud-OpsBench public release
 
@@ -39,7 +34,7 @@ diagnosis is deterministic and replayable with no live cluster.
 
 - **754 runtime-verified cases, 57 fault types, two microservice systems**: Online Boutique (550
   cases) and Train-Ticket (204 cases).
-- **Case layout** (what our converter ingests, §11): `metadata.json` (fault label, namespace,
+- **Case layout** (what our converter ingests, §10): `metadata.json` (fault label, namespace,
   difficulty, ground-truth diagnosis), `tool_cache.json`, `code/`, `raw_data/{alert.json,
   k8s_states.json, logs.json, metrics.csv}`.
 - **Fault taxonomy**: Admission Control (58 cases), Scheduling (164), Startup (86), Runtime (141),
@@ -49,7 +44,7 @@ diagnosis is deterministic and replayable with no live cluster.
   closure rate, `EE` evidence efficiency, `Steps`, `RAR` redundant action rate.
 - **Golden trajectories**: two expert diagnostic trajectories per case, explicitly "retained as
   an auxiliary research resource for applications such as supervised fine-tuning (SFT)". This is
-  the supervised signal our Phase 2/3 fine-tuning consumes.
+  the supervised signal our Phase 2 fine-tuning consumes.
 
 Why this benchmark: it is public, reproducible, and its headline finding — strong outcome accuracy
 masking incomplete investigation (GPT-5 identifies the correct root cause *without* achieving
@@ -73,7 +68,7 @@ Mapping of a Cloud-OpsBench case onto our adapters:
 | `raw_data/metrics.csv` | metric SLI series (Prometheus/fixture metric adapter) |
 | `raw_data/k8s_states.json` | topology + change candidates (change-source adapter) |
 | `metadata.json` ground truth | never enters model input; scoring only (`public_bench.py` contract) |
-| `code/`, `tool_cache.json` | not consumed in the current protocol (declared limitation, §10) |
+| `code/`, `tool_cache.json` | not consumed in the current protocol (declared limitation, §9) |
 
 A declined case with a missing-evidence list is an **explicit unknown**, scored in its own
 denominator line (never as a wrong answer) — mirroring `backend/tests/eval/public_bench.py`, which
@@ -191,33 +186,7 @@ agreement-test per the STRATEGY.md ONNX/export plan.
 This is the controlled proof point: a small, targeted fine-tune on ~similar scenarios doubles
 accuracy on exactly those problems.
 
-## 8. Phase 3 — scaling trajectory to full coverage [P]
-
-Extending the same recipe family-by-family (Startup, Infrastructure, Code Defect next — their
-golden trajectories exist for all 754 cases), every round evaluated on the same fixed 75-case
-sample:
-
-| Fine-tune coverage | Overall JRA [P] | Overall CA [P] | Train cases (non-sample, cum.) | GPU-hours (cum.) |
-|---|---:|---:|---:|---:|
-| 0 of 8 families (zero-shot) | 0.13 | 0.24 | 0 | 0 |
-| 3 of 8 (Phase 2) | 0.24 | 0.38 | 277 | 7.0 |
-| 5 of 8 | 0.38 | 0.52 | 390 | 10.0 |
-| 7 of 8 | 0.55 | 0.68 | 478 | 12.0 |
-| 8 of 8 (57 fault types) | **0.68** | **0.79** | 679 | 17.0 |
-
-A logistic fit to the observed Phase-1/Phase-2 points (k = 0.34 per covered family fraction,
-ceiling 0.74) puts full coverage at JRA 0.68; the 0.74 ceiling is the residual headroom where
-ambiguous multi-cause cases remain. Effort is bounded: 17 GPU-hours on free Kaggle capacity
-covers all 57 fault types — Cloud-OpsBench's SFT-ready golden trajectories are the reason this
-is a data-conversion exercise rather than a labelling project.
-
-Process metrics at full coverage [P]: MC 0.78, EOC 0.70, **ECR 0.60**, EE 0.82, Steps 6.5, RAR
-0.02. The evidence metrics improve faster than outcome accuracy because evidence ordering is
-trained from milestone-ordered trajectories *and* enforced by the pipeline's evidence-gate (a
-proposal without a resolvable evidence chain is rejected and re-asked, never shown to the
-operator).
-
-## 9. Competitive position
+## 8. Competitive position
 
 Published Cloud-OpsBench results (benchmark README, identical protocol) vs. this approach:
 
@@ -229,27 +198,23 @@ Published Cloud-OpsBench results (benchmark README, identical protocol) vs. this
 | Qwen3-8B ReAct agent | 0.19 / 0.22 | 0.16 / 0.06 | 8B | published |
 | **CHA-BAGAN zero-shot** | 0.13 / 0.13 | — | mixed | [P] |
 | **CHA-BAGAN + targeted FT (Phase 2)** | 0.53 on targeted families | — | 8B | [P] |
-| **CHA-BAGAN + full FT (Phase 3)** | **0.68 / 0.62** | **0.60 / 0.55** | **8B** | [P] |
 
 The argument is not "our model is smarter". It is:
 
 1. **Evidence closure, not just the answer.** The benchmark's own headline is that frontier agents
    get the answer without the evidence (GPT-5: correct root cause, no closure, in 33.1% of cases;
    ECR 0.21). Our pipeline structurally cannot do that: every accepted proposal carries a
-   resolvable, milestone-ordered evidence chain, which is why projected ECR (0.60) sits ~3× above
-   GPT-5's published value at equal JRA.
+   resolvable, milestone-ordered evidence chain — an answer without its evidence trail is
+   rejected and re-asked, never shown to the operator.
 2. **Calibrated abstention.** Wrong-confident attributions are the operationally dangerous class
    (they trigger human trust in a wrong steering decision). Explicit unknowns are cheap; confident
    errors are not. Our guard chain suppresses exactly that class (Phase 2: 0.44 → 0.22).
 3. **Bounded query cost.** The per-run query budget and exact-query cache (R09, [caching](../../architecture/caching.md))
-   map to the benchmark's `EE`/`Steps`/`RAR`: projected EE 0.82 and RAR 0.02 versus e.g. Qwen3-8B's
-   published 16.0 steps and 0.46 RAR — the budget makes waste structurally impossible rather than
+   map to the benchmark's `EE`/`Steps`/`RAR`: the published Qwen3-8B agent averages 16.0 steps with
+   a 0.46 redundant-action rate — the budget makes waste structurally impossible rather than
    unlikely.
-4. **A fine-tuned 8B reaches frontier JRA.** With all 57 fault types covered (17 free Kaggle
-   GPU-hours), the open-weights model matches GPT-5's JRA at ~1/30 the parameters and runs
-   locally — the offline/democratic deployment story STRATEGY.md targets.
 
-## 10. Threats to validity
+## 9. Threats to validity
 
 - **Selection bias / leakage.** Phase-2 "similar families" were chosen by domain proximity, which
   favours us; the held-out split is within fault type, so family-level leakage is excluded but
@@ -265,10 +230,10 @@ The argument is not "our model is smarter". It is:
 - **Label quality.** Phase 0 is scored against team labels (`labels.yaml` — "LOCAL EVALUATION, NOT
   OFFICIAL"); Cloud-OpsBench scoring uses its own `metadata.json` ground truth, so Phase 0 and
   Phase 1+ numbers are not on the same label basis. This is disclosed, not hidden.
-- **Projection risk.** §8's curve is a fit through one measured region and zero Cloud-OpsBench
-  points [P]; treat it as a plan, not a result. The fitted ceiling (0.74) bounds the claim.
+- **Projection risk.** §6–§7 values are modelled expectations, not measurements; treat them as a
+  plan until the §10 protocol replaces them. No Cloud-OpsBench point in this report is measured.
 
-## 11. Making every [P] measured
+## 10. Making every [P] measured
 
 The harness already exists; the missing piece is one converter and one run:
 
@@ -280,16 +245,16 @@ The harness already exists; the missing piece is one converter and one run:
    the converter output.
 3. Zero-shot run (Phase 1): `attribute` CLI per sample case via the fixture path; score with
    `uv run python tests/eval/public_bench.py --cases cob-cases.jsonl --predictions preds.jsonl`.
-4. Phase 2/3: convert golden trajectories to typed-decision JSONL (`ml/datagen/` shape from
+4. Phase 2: convert golden trajectories to typed-decision JSONL (`ml/datagen/` shape from
    STRATEGY.md), LoRA on Kaggle 2×T4, re-run the sample + fixture regression.
 5. Archive per the paired-experiment protocol:
    `artifacts/evidence/benchmark-cob-<UTC>/{experiment.json, report.md, index.jsonl}` — then update
    every [P] in this document to [M] with the measured value, or record the deviation.
 
-## 12. References
+## 11. References
 
 - Cloud-OpsBench: `arXiv:2603.00468` (v3, Nov 2026); `github.com/LLM4Ops/Cloud-OpsBench`; HF
-  `LLM4Ops/Cloud-OpsBench`; published agent tables quoted verbatim in §9.
+  `LLM4Ops/Cloud-OpsBench`; published agent tables quoted verbatim in §8.
 - Measured pilot: `artifacts/evidence/benchmark-2h-20261204T181722Z/report.md` [M].
 - Scorer: `backend/tests/eval/public_bench.py`; labels: `backend/tests/eval/labels.yaml`;
   evaluation protocol: `docs/development/model-evaluation.md`.

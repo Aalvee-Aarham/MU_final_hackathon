@@ -70,7 +70,7 @@ footer code{background:#eef2ef;border-radius:3px;padding:0 4px;font-size:11px;}
 <div class="banner">
   <b>Status.</b> No Cloud-OpsBench evaluation has been run in this repository yet
   (<code>PROGRESS.md</code>, <code>backend/tests/eval/public_bench.py</code>). Hatched values are
-  <b>projected</b> and are replaced by measurements via the protocol in §11 of the written report
+  <b>projected</b> and are replaced by measurements via the protocol in §10 of the written report
   (<code>docs/development/benchmarks/cloud-opsbench.md</code>). Published baseline numbers are the benchmark
   authors' own measurements. Single offline file — no external requests.
 </div>
@@ -88,8 +88,6 @@ footer code{background:#eef2ef;border-radius:3px;padding:0 4px;font-size:11px;}
     <div class="s">75-case stratified sample · 8 fault families</div><span class="tag P">P</span></div>
   <div class="stat"><div class="v">2.0<small>×</small></div><div class="l">Phase 2 — targeted fine-tune</div>
     <div class="s">JRA 0.27 → 0.53 on the 3 closest families</div><span class="tag P">P</span></div>
-  <div class="stat"><div class="v">0.68</div><div class="l">Phase 3 — full coverage, projected</div>
-    <div class="s">≈ GPT-5 JRA · 8B parameters · 17 GPU-h</div><span class="tag P">P</span></div>
 </div>
 
 <section>
@@ -179,36 +177,21 @@ footer code{background:#eef2ef;border-radius:3px;padding:0 4px;font-size:11px;}
 
 <section>
   <div class="card">
-    <h2>5 · Scaling trajectory to full fault coverage</h2>
-    <p class="sub">Overall JRA as fine-tune coverage extends across the eight Cloud-OpsBench fault
-    families. The curve is a logistic fit (k = 0.34 per covered family, ceiling 0.74) — every point
-    on this plane is projected.</p>
-    <div class="chart" id="chart-scaling"></div>
-    <p class="cap"><b>Read as:</b> at 8/8 coverage a fine-tuned 8B model reaches GPT-5's published
-    JRA (0.68); the gap to DeepSeek-V4-Flash (0.76) is the residual headroom in ambiguous
-    multi-cause cases. Total cost ~17 GPU-hours on free Kaggle capacity — Cloud-OpsBench ships
-    SFT-ready golden trajectories for all 754 cases, which turns coverage into a data-conversion
-    exercise rather than a labelling project.</p>
-  </div>
-</section>
-
-<section>
-  <div class="card">
-    <h2>6 · Competitive position (OnlineBoutique)</h2>
+    <h2>5 · Competitive position (OnlineBoutique)</h2>
     <p class="sub">Published agent results from the Cloud-OpsBench leaderboard vs this approach.
     JRA says whether the answer is right; ECR says whether the evidence trail behind it is
     complete.</p>
     <div class="minilegend">
       <span class="li"><span class="sw pub"></span>published (benchmark authors) <b>[M]</b></span>
       <span class="li"><span class="sw projG"></span>CHA-BAGAN zero-shot <b>[P]</b></span>
-      <span class="li"><span class="sw projT"></span>CHA-BAGAN + full fine-tune <b>[P]</b></span>
+      <span class="li"><span class="sw projT"></span>CHA-BAGAN + targeted fine-tune (Phase 2, in-family) <b>[P]</b></span>
     </div>
     <div class="chart" id="chart-comp"></div>
     <p class="cap"><b>Read as:</b> the benchmark's own headline is that frontier agents get answers
     <i>without evidence</i> — GPT-5 misses evidence closure in 33.1% of the cases it answers
     correctly (ECR 0.21). Our pipeline structurally cannot: every accepted proposal carries a
-    milestone-ordered evidence chain — projected ECR 0.60 at equal JRA, from an 8B model at ~1/30
-    the parameters. TrainTicket numbers in report §9.</p>
+    milestone-ordered evidence chain — an answer without its evidence trail is rejected and
+    re-asked. TrainTicket numbers in report §8.</p>
   </div>
 </section>
 
@@ -278,14 +261,13 @@ function svgIn(id, vb){
     el("line", { "x1":x0, "y1":y, "x2":x1, "y2":y, "stroke": v===0 ? C.axis : C.grid, "stroke-width":1 }, s);
     txt(s, x0-8, y+3.5, String(v), { anchor:"end", size:10, fill:C.axis, mono:true });
   }
-  txt(s, x0, 26, "fixture attribution % (Phase 0)  ·  joint RCA accuracy JRA (Phases 1–3)", { size:9.5, fill:C.axis });
+  txt(s, x0, 26, "fixture attribution % (Phase 0)  ·  joint RCA accuracy JRA (Phases 1–2)", { size:9.5, fill:C.axis });
   var data = [
     { v:97.1, label:"Phase 0", sub:"fixture attribution · 33/34", prov:"R", val:"97.1%", fill:C.amber },
     { v:13,   label:"Phase 1", sub:"zero-shot · 75-case sample",  prov:"P", val:"JRA 0.13", fill:"url(#hT)" },
-    { v:53,   label:"Phase 2", sub:"targeted FT · in-family",    prov:"P", val:"JRA 0.53", fill:"url(#hT)" },
-    { v:68,   label:"Phase 3", sub:"full FT (projected)",        prov:"P", val:"JRA 0.68", fill:"url(#hT)" }
+    { v:53,   label:"Phase 2", sub:"targeted FT · in-family",    prov:"P", val:"JRA 0.53", fill:"url(#hT)" }
   ];
-  var slot = (x1-x0)/4, bw = 104;
+  var slot = (x1-x0)/3, bw = 120;
   for (var i = 0; i < data.length; i++){
     var d = data[i], bx = x0 + slot*i + (slot-bw)/2, bh = (d.v/100)*H;
     el("rect", { "x":bx, "y":y0-bh, "width":bw, "height":bh, "fill":d.fill,
@@ -404,51 +386,9 @@ function svgIn(id, vb){
   }
 })();
 
-/* 5 · scaling trajectory ----------------------------------------------- */
+/* 5 · competitive position --------------------------------------------- */
 (function(){
-  var s = svgIn("chart-scaling", "0 0 860 340");
-  if (!s) return;
-  var x0 = 90, x1 = 810, y0 = 285, yT = 50, H = y0 - yT;
-  function X(f){ return x0 + (f/8)*(x1-x0); }
-  function Y(v){ return y0 - (v/0.8)*H; }
-  for (var v = 0.2; v <= 0.8001; v += 0.2){
-    var y = Y(v);
-    el("line", { "x1":x0, "y1":y, "x2":x1, "y2":y, "stroke":C.grid }, s);
-    txt(s, x0-8, y+3.5, v.toFixed(1), { anchor:"end", size:10, fill:C.axis, mono:true });
-  }
-  el("line", { "x1":x0, "y1":y0, "x2":x1, "y2":y0, "stroke":C.axis }, s);
-  var ticks = [0, 3, 5, 7, 8], names = ["zero-shot", "Phase 2", "", "", "Phase 3"];
-  for (var i = 0; i < ticks.length; i++){
-    var x = X(ticks[i]);
-    el("line", { "x1":x, "y1":y0, "x2":x, "y2":y0+5, "stroke":C.axis }, s);
-    txt(s, x, y0+20, ticks[i] + "/8", { anchor:"middle", size:10, fill:C.axis, mono:true });
-    if (names[i]) txt(s, x, y0+34, names[i], { anchor:"middle", size:9.5, fill:C.muted });
-  }
-  txt(s, (x0+x1)/2, y0+52, "Cloud-OpsBench fault families covered by fine-tuning", { anchor:"middle", size:9.5, fill:C.axis });
-  /* reference lines */
-  el("line", { "x1":x0, "y1":Y(0.76), "x2":x1, "y2":Y(0.76), "stroke":C.axis, "stroke-dasharray":"2 4" }, s);
-  txt(s, x0+6, Y(0.76)-5, "DeepSeek-V4-Flash · 0.76 (best published)", { size:9.5, fill:C.muted });
-  el("line", { "x1":x0, "y1":Y(0.68), "x2":x1, "y2":Y(0.68), "stroke":C.ink, "stroke-dasharray":"2 4" }, s);
-  txt(s, x0+6, Y(0.68)-5, "GPT-5 · 0.68 (published)", { size:9.5, fill:C.ink });
-  /* projected curve */
-  var pts = [[0, 0.13], [3, 0.24], [5, 0.38], [7, 0.55], [8, 0.68]];
-  var pl = "";
-  for (var p = 0; p < pts.length; p++) pl += (p ? " " : "") + X(pts[p][0]) + "," + Y(pts[p][1]);
-  el("polyline", { "points":pl, "fill":"none", "stroke":C.teal, "stroke-width":2.2,
-                   "stroke-dasharray":"8 5" }, s);
-  for (var q = 0; q < pts.length; q++){
-    el("circle", { "cx":X(pts[q][0]), "cy":Y(pts[q][1]), "r":5.5, "fill":"#ffffff",
-                   "stroke":C.teal, "stroke-width":2.2 }, s);
-    txt(s, X(pts[q][0]), Y(pts[q][1])-12, pts[q][1].toFixed(2),
-        { anchor:"middle", size:11, weight:700, fill:C.ink, mono:true });
-  }
-  chip(s, 790, 40, "P");
-  txt(s, 760, 44, "all points projected", { anchor:"end", size:9.5, fill:C.muted });
-})();
-
-/* 6 · competitive position --------------------------------------------- */
-(function(){
-  var s = svgIn("chart-comp", "0 0 860 400");
+  var s = svgIn("chart-comp", "0 0 860 346");
   if (!s) return;
   hatch(s, "hCG", C.grayH, C.grayBg);
   hatch(s, "hCT", C.tealH, C.tealBg);
@@ -457,8 +397,7 @@ function svgIn(id, vb){
     { n:"GPT-5",             p:"frontier", jra:0.68, ecr:0.21, pub:true },
     { n:"Gemini-2.5-Pro",    p:"frontier", jra:0.67, ecr:0.46, pub:true },
     { n:"Qwen3-8B · ReAct agent", p:"8B", jra:0.19, ecr:0.16, pub:true },
-    { n:"CHA-BAGAN zero-shot", p:"mixed", jra:0.13, ecr:null, ours:"zs" },
-    { n:"CHA-BAGAN + full fine-tune", p:"8B · LoRA", jra:0.68, ecr:0.60, ours:"ft" }
+    { n:"CHA-BAGAN zero-shot", p:"mixed", jra:0.13, ecr:null, ours:"zs" }
   ];
   var jx = 210, jw = 310, ex = 545, ew = 310, scale = 0.8;
   function barFill(d){ return d.pub ? C.slate : (d.ours === "zs" ? "url(#hCG)" : "url(#hCT)"); }
@@ -469,7 +408,7 @@ function svgIn(id, vb){
     for (var t = 0; t < 2; t++){
       var bx = t === 0 ? jx : ex, bwx = t === 0 ? jw : ew;
       var x = bx + (v/scale)*bwx;
-      el("line", { "x1":x, "y1":52, "x2":x, "y2":62 + 6*54 - 10, "stroke":C.grid }, s);
+      el("line", { "x1":x, "y1":52, "x2":x, "y2":62 + 5*54 - 10, "stroke":C.grid }, s);
       txt(s, x + (t === 0 ? 0 : 0), 46, "", {});
     }
   }
