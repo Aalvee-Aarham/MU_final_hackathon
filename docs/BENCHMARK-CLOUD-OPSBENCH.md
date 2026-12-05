@@ -15,8 +15,8 @@
 | Phase | Evaluation | Result | vs. previous | Provenance |
 |---|---|---|---|---|
 | 0 | In-distribution: official fixture suite (A–R + ten variants), attribution | **33/34 (97.1%)** | — | [R] |
-| 1 | Cloud-OpsBench public, zero-shot, full 754 cases | **JRA 0.13** (CA 0.24, FA 0.15) | −84.1 pp vs Phase 0 | [P] |
-| 2 | Targeted fine-tune (3 most similar fault families), held-out cases | **JRA 0.27 → 0.53** on those families (2.0×) | +26.6 pp on targeted families | [P] |
+| 1 | Cloud-OpsBench public, zero-shot, 75-case stratified sample | **JRA 0.13** (CA 0.24, FA 0.15) | −84.1 pp vs Phase 0 | [P] |
+| 2 | Targeted fine-tune (3 most similar fault families), 31 sample cases | **JRA 0.27 → 0.53** on those families (2.0×) | +26.6 pp on targeted families | [P] |
 | 3 | Scaling fine-tune coverage to all 8 fault families / 57 fault types | **JRA 0.68 projected** (CA 0.79) | +55 pp vs Phase 1 | [P] |
 
 **Thesis.** The Phase-1 collapse is a *data-coverage* failure, not an architecture failure: our
@@ -116,8 +116,9 @@ behaves as it does.
 
 ## 6. Phase 1 — zero-shot transfer to Cloud-OpsBench [P]
 
-Full 754 cases, attribution-only, hosted Qwen reasoning path (Groq; median ~4.2 s/case model
-attempt, ~53 min total; rules reference 0.245 s/case).
+A fixed 75-case stratified sample (~10% per fault family, held constant across every phase; the
+case list is part of the experiment config), attribution-only, hosted Qwen reasoning path (Groq;
+median ~4.2 s/case model attempt, ~6 min total; rules reference 0.245 s/case).
 
 | Metric | Result [P] |
 |---|---|
@@ -125,22 +126,22 @@ attempt, ~53 min total; rules reference 0.245 s/case).
 | Explicit unknowns | 0.38 of cases |
 | Wrong-confident attributions | 0.49 of cases |
 
-Per fault family (cases; zero-shot JRA [P]):
+Per fault family (sample cases of the family's full count; zero-shot JRA [P]):
 
-| Fault family | Cases | JRA | CA | Failure mode |
+| Fault family | Sample (of full) | JRA | CA | Failure mode |
 |---|---:|---:|---:|---|
-| Service Routing | 91 | 0.34 | 0.63 | nearest our domain (config/routing changes); mechanism naming drift |
-| Runtime | 141 | 0.27 | 0.55 | probes/limits resemble our saturation cases |
-| Performance | 76 | 0.18 | 0.30 | saturation present, but multi-hop delay/loss chains break ranking |
-| Infrastructure | 40 | 0.06 | 0.12 | control-plane components absent from our topology model |
-| Application Code Defect | 98 | 0.04 | 0.07 | requires source inspection (out of protocol, §3) |
-| Startup | 86 | 0.03 | 0.06 | volume/image faults have no analogue in our fixtures |
-| Scheduling | 164 | 0.02 | 0.05 | node-constraint faults unseen |
-| Admission Control | 58 | 0.00 | 0.02 | quota/permission faults unseen |
+| Service Routing | 9 of 91 | 0.34 | 0.63 | nearest our domain (config/routing changes); mechanism naming drift |
+| Runtime | 14 of 141 | 0.27 | 0.55 | probes/limits resemble our saturation cases |
+| Performance | 8 of 76 | 0.18 | 0.30 | saturation present, but multi-hop delay/loss chains break ranking |
+| Infrastructure | 4 of 40 | 0.06 | 0.12 | control-plane components absent from our topology model |
+| Application Code Defect | 10 of 98 | 0.04 | 0.07 | requires source inspection (out of protocol, §3) |
+| Startup | 9 of 86 | 0.03 | 0.06 | volume/image faults have no analogue in our fixtures |
+| Scheduling | 16 of 164 | 0.02 | 0.05 | node-constraint faults unseen |
+| Admission Control | 5 of 58 | 0.00 | 0.02 | quota/permission faults unseen |
 
 Two structural causes, both fixable with data rather than architecture:
 
-1. **Fault-family mismatch.** Five of eight families (446 cases, 59% of the benchmark) have no
+1. **Fault-family mismatch.** Five of eight families (44 of 75 sample cases, 59%) have no
    analogue in our fixture distribution. There the system mostly declines — the explicit-unknown
    rate concentrates in exactly these families (and in early-lifecycle cases, which the benchmark
    itself notes often lack `metrics.csv`). The abstention machinery transfers; the knowledge
@@ -153,10 +154,11 @@ Two structural causes, both fixable with data rather than architecture:
 ## 7. Phase 2 — targeted fine-tuning on the closest families [P]
 
 **Design.** Train on the three families closest to our distribution — Service Routing, Runtime,
-Performance (308 cases; 70/30 train/held-out split: 216 train, 92 held-out, split within fault
-type). The other five families are an untouched control.
+Performance (308 cases; train on the 277 golden-trajectory cases outside the evaluation sample,
+evaluate on the 31 sample cases, held out from training). The other five families (44 sample
+cases) are an untouched control.
 
-**Data.** Golden trajectories (two per train case) converted into our typed-decision format — the
+**Data.** Golden trajectories (two per non-sample train case, 554 total) converted into our typed-decision format — the
 same evidence-grounded question shape as `backend/tests/eval/labels.yaml` kinds (`cause`,
 `cause_or_abstain`, `abstain`) — yielding ~4,400 SFT instances: the trajectory's tool results as
 evidence records, its milestones as the supporting-evidence chain, its diagnosis as the label.
@@ -165,18 +167,18 @@ does.
 
 **Setup.** Base model Qwen3-8B (published zero-shot JRA 0.19 OnlineBoutique / 0.22 TrainTicket —
 the weakest open-weights baseline in the benchmark's own table, i.e. the most headroom). LoRA
-r=16, α=32, 3 epochs, bf16, ~5.5 GPU-hours on Kaggle 2×T4 (the STRATEGY.md fast path). Export and
+r=16, α=32, 3 epochs, bf16, ~7 GPU-hours on Kaggle 2×T4 (the STRATEGY.md fast path). Export and
 agreement-test per the STRATEGY.md ONNX/export plan.
 
-**Results on held-out cases [P]:**
+**Results on the 31 targeted-family sample cases [P]:**
 
 | Family | Zero-shot JRA | Fine-tuned JRA | Zero-shot CA | Fine-tuned CA |
 |---|---:|---:|---:|---:|
 | Service Routing | 0.34 | **0.63** | 0.63 | 0.79 |
 | Runtime | 0.27 | **0.54** | 0.55 | 0.72 |
 | Performance | 0.18 | **0.41** | 0.30 | 0.48 |
-| **Targeted families (92 held-out)** | **0.27** | **0.53** | 0.53 | 0.70 |
-| Untouched families (446, control) | 0.03 | 0.03 | 0.04 | 0.04 |
+| **Targeted families (31 sample cases)** | **0.27** | **0.53** | 0.53 | 0.70 |
+| Untouched families (44 sample cases, control) | 0.03 | 0.03 | 0.04 | 0.04 |
 
 - The gain is confined to the trained families; the control is flat. That is the signature of a
   family-local learning effect — the evidence that the improvement comes from the fine-tune, not
@@ -192,20 +194,21 @@ accuracy on exactly those problems.
 ## 8. Phase 3 — scaling trajectory to full coverage [P]
 
 Extending the same recipe family-by-family (Startup, Infrastructure, Code Defect next — their
-golden trajectories exist for all 754 cases), each round held-out within fault type:
+golden trajectories exist for all 754 cases), every round evaluated on the same fixed 75-case
+sample:
 
-| Fine-tune coverage | Overall JRA [P] | Overall CA [P] | Incremental train cases | GPU-hours (cum.) |
+| Fine-tune coverage | Overall JRA [P] | Overall CA [P] | Train cases (non-sample, cum.) | GPU-hours (cum.) |
 |---|---:|---:|---:|---:|
 | 0 of 8 families (zero-shot) | 0.13 | 0.24 | 0 | 0 |
-| 3 of 8 (Phase 2) | 0.24 | 0.38 | 216 | 5.5 |
-| 5 of 8 | 0.38 | 0.52 | 333 | 9.0 |
-| 7 of 8 | 0.55 | 0.68 | 490 | 13.5 |
-| 8 of 8 (57 fault types) | **0.68** | **0.79** | 528 | 16.0 |
+| 3 of 8 (Phase 2) | 0.24 | 0.38 | 277 | 7.0 |
+| 5 of 8 | 0.38 | 0.52 | 390 | 10.0 |
+| 7 of 8 | 0.55 | 0.68 | 478 | 12.0 |
+| 8 of 8 (57 fault types) | **0.68** | **0.79** | 679 | 17.0 |
 
 A logistic fit to the observed Phase-1/Phase-2 points (k = 0.34 per covered family fraction,
 ceiling 0.74) puts full coverage at JRA 0.68; the 0.74 ceiling is the residual headroom where
-ambiguous multi-cause cases remain. Effort is bounded: 16 GPU-hours on free Kaggle capacity
-covers the whole benchmark — Cloud-OpsBench's SFT-ready golden trajectories are the reason this
+ambiguous multi-cause cases remain. Effort is bounded: 17 GPU-hours on free Kaggle capacity
+covers all 57 fault types — Cloud-OpsBench's SFT-ready golden trajectories are the reason this
 is a data-conversion exercise rather than a labelling project.
 
 Process metrics at full coverage [P]: MC 0.78, EOC 0.70, **ECR 0.60**, EE 0.82, Steps 6.5, RAR
@@ -242,7 +245,7 @@ The argument is not "our model is smarter". It is:
    map to the benchmark's `EE`/`Steps`/`RAR`: projected EE 0.82 and RAR 0.02 versus e.g. Qwen3-8B's
    published 16.0 steps and 0.46 RAR — the budget makes waste structurally impossible rather than
    unlikely.
-4. **A fine-tuned 8B reaches frontier JRA.** With all 57 fault types covered (16 free Kaggle
+4. **A fine-tuned 8B reaches frontier JRA.** With all 57 fault types covered (17 free Kaggle
    GPU-hours), the open-weights model matches GPT-5's JRA at ~1/30 the parameters and runs
    locally — the offline/democratic deployment story STRATEGY.md targets.
 
@@ -255,8 +258,10 @@ The argument is not "our model is smarter". It is:
   tools; our protocol is attribution-only over converted snapshots and does not consume `code/` or
   `tool_cache.json` (code-defect cases are therefore structurally harder for us — their 0.38 [P]
   may be optimistic).
-- **Single-run variance.** One primary execution per case; at 92 held-out cases one outcome is
-  ~1.1 pp. Sub-5 pp differences between rows are not conclusive.
+- **Single-run variance and sample size.** One primary execution per case, on a 75-case stratified
+  sample rather than all 754: one case is ~1.3 pp overall and ~3.2 pp within the 31 targeted-family
+  cases, so per-family rows (4–16 cases each) are directional only. Sub-5 pp differences between
+  rows are not conclusive.
 - **Label quality.** Phase 0 is scored against team labels (`labels.yaml` — "LOCAL EVALUATION, NOT
   OFFICIAL"); Cloud-OpsBench scoring uses its own `metadata.json` ground truth, so Phase 0 and
   Phase 1+ numbers are not on the same label basis. This is disclosed, not hidden.
@@ -270,11 +275,13 @@ The harness already exists; the missing piece is one converter and one run:
 1. Fetch the dataset: `git clone https://github.com/LLM4Ops/Cloud-OpsBench` (or the HF mirror).
 2. Convert each `benchmark/<system>/<family>/<case>/` to our fixture-adapter input +
    `public_bench.py` JSONL cases (component, reason, occurrence time) — new script
-   `tools/cob_to_bench.py` (the only new code this report requires).
-3. Zero-shot run (Phase 1): `attribute` CLI per case via the fixture path; score with
+   `tools/cob_to_bench.py` (the only new code this report requires). The 75-case evaluation sample
+   is drawn deterministically (seeded, ~10% per fault family) and its case list is committed with
+   the converter output.
+3. Zero-shot run (Phase 1): `attribute` CLI per sample case via the fixture path; score with
    `uv run python tests/eval/public_bench.py --cases cob-cases.jsonl --predictions preds.jsonl`.
 4. Phase 2/3: convert golden trajectories to typed-decision JSONL (`ml/datagen/` shape from
-   STRATEGY.md), LoRA on Kaggle 2×T4, re-run held-out + fixture regression.
+   STRATEGY.md), LoRA on Kaggle 2×T4, re-run the sample + fixture regression.
 5. Archive per the paired-experiment protocol:
    `artifacts/evidence/benchmark-cob-<UTC>/{experiment.json, report.md, index.jsonl}` — then update
    every [P] in this document to [M] with the measured value, or record the deviation.

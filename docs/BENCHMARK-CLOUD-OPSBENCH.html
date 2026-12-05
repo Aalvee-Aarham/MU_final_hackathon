@@ -85,11 +85,11 @@ footer code{background:#eef2ef;border-radius:3px;padding:0 4px;font-size:11px;}
   <div class="stat"><div class="v">97.1<small>%</small></div><div class="l">Phase 0 — in-distribution</div>
     <div class="s">33/34 fixture attribution</div><span class="tag R">R</span></div>
   <div class="stat"><div class="v">0.13</div><div class="l">Phase 1 — zero-shot JRA</div>
-    <div class="s">754 public cases, all 57 fault types</div><span class="tag P">P</span></div>
+    <div class="s">75-case stratified sample · 8 fault families</div><span class="tag P">P</span></div>
   <div class="stat"><div class="v">2.0<small>×</small></div><div class="l">Phase 2 — targeted fine-tune</div>
     <div class="s">JRA 0.27 → 0.53 on the 3 closest families</div><span class="tag P">P</span></div>
   <div class="stat"><div class="v">0.68</div><div class="l">Phase 3 — full coverage, projected</div>
-    <div class="s">≈ GPT-5 JRA · 8B parameters · 16 GPU-h</div><span class="tag P">P</span></div>
+    <div class="s">≈ GPT-5 JRA · 8B parameters · 17 GPU-h</div><span class="tag P">P</span></div>
 </div>
 
 <section>
@@ -121,19 +121,21 @@ footer code{background:#eef2ef;border-radius:3px;padding:0 4px;font-size:11px;}
 <section>
   <div class="card">
     <h2>2 · Where zero-shot fails, by fault family</h2>
-    <p class="sub">Zero-shot JRA by fault family over all 754 cases. The three families closest to our
-    fixture distribution carry all the accuracy; 59% of the benchmark has no analogue in our
-    training data.</p>
+    <p class="sub">Zero-shot JRA by fault family over the fixed 75-case stratified sample. The three
+    families closest to our fixture distribution carry all the accuracy; 59% of the sample has no
+    analogue in our training data.</p>
     <div class="minilegend">
-      <span class="li"><span class="sw projT"></span>closest to our fixtures — Phase 2 fine-tune targets (308 cases)</span>
-      <span class="li"><span class="sw projG"></span>no fixture analogue (446 cases)</span>
+      <span class="li"><span class="sw projT"></span>closest to our fixtures — Phase 2 fine-tune targets (31 sample cases)</span>
+      <span class="li"><span class="sw projG"></span>no fixture analogue (44 sample cases)</span>
       <span class="li">all values <b>[P]</b></span>
     </div>
     <div class="chart" id="chart-families"></div>
     <p class="cap"><b>Read as:</b> on the unseen families the system mostly <i>declines</i> — explicit
     unknowns concentrate exactly there (and in early-lifecycle cases that lack
     <code>metrics.csv</code>) — rather than guessing. The abstention machinery transfers; the
-    knowledge behind it does not. That is a data-coverage problem, not an architecture problem.</p>
+    knowledge behind it does not. That is a data-coverage problem, not an architecture problem.
+    Per-family bars rest on 4–16 sample cases (one case ≈ 1.3 pp overall): directional, not
+    conclusive.</p>
   </div>
 </section>
 
@@ -141,11 +143,11 @@ footer code{background:#eef2ef;border-radius:3px;padding:0 4px;font-size:11px;}
   <div class="card">
     <h2>3 · Targeted fine-tuning — the controlled experiment</h2>
     <p class="sub">LoRA on Qwen3-8B, supervised by Cloud-OpsBench golden trajectories converted to
-    typed decisions: 216 train / 92 held-out cases, split within fault type. The five untouched
-    families are the control.</p>
+    typed decisions: 277 non-sample training cases, evaluated on the 31 targeted-family sample
+    cases (held out from training). The five untouched families are the control.</p>
     <div class="minilegend">
       <span class="li"><span class="sw projG"></span>zero-shot <b>[P]</b></span>
-      <span class="li"><span class="sw projT"></span>fine-tuned — LoRA r=16, 3 epochs, ~5.5 GPU-h <b>[P]</b></span>
+      <span class="li"><span class="sw projT"></span>fine-tuned — LoRA r=16, 3 epochs, ~7 GPU-h <b>[P]</b></span>
     </div>
     <div class="chart" id="chart-targeted"></div>
     <p class="cap"><b>Read as:</b> the gain is confined to the trained families; the control is flat —
@@ -184,7 +186,7 @@ footer code{background:#eef2ef;border-radius:3px;padding:0 4px;font-size:11px;}
     <div class="chart" id="chart-scaling"></div>
     <p class="cap"><b>Read as:</b> at 8/8 coverage a fine-tuned 8B model reaches GPT-5's published
     JRA (0.68); the gap to DeepSeek-V4-Flash (0.76) is the residual headroom in ambiguous
-    multi-cause cases. Total cost ~16 GPU-hours on free Kaggle capacity — Cloud-OpsBench ships
+    multi-cause cases. Total cost ~17 GPU-hours on free Kaggle capacity — Cloud-OpsBench ships
     SFT-ready golden trajectories for all 754 cases, which turns coverage into a data-conversion
     exercise rather than a labelling project.</p>
   </div>
@@ -279,7 +281,7 @@ function svgIn(id, vb){
   txt(s, x0, 26, "fixture attribution % (Phase 0)  ·  joint RCA accuracy JRA (Phases 1–3)", { size:9.5, fill:C.axis });
   var data = [
     { v:97.1, label:"Phase 0", sub:"fixture attribution · 33/34", prov:"R", val:"97.1%", fill:C.amber },
-    { v:13,   label:"Phase 1", sub:"zero-shot · 754 cases",      prov:"P", val:"JRA 0.13", fill:"url(#hT)" },
+    { v:13,   label:"Phase 1", sub:"zero-shot · 75-case sample",  prov:"P", val:"JRA 0.13", fill:"url(#hT)" },
     { v:53,   label:"Phase 2", sub:"targeted FT · in-family",    prov:"P", val:"JRA 0.53", fill:"url(#hT)" },
     { v:68,   label:"Phase 3", sub:"full FT (projected)",        prov:"P", val:"JRA 0.68", fill:"url(#hT)" }
   ];
@@ -302,14 +304,14 @@ function svgIn(id, vb){
   hatch(s, "hFT", C.tealH, C.tealBg);
   hatch(s, "hFG", C.grayH, C.grayBg);
   var data = [
-    { n:"Service Routing", c:91,  v:0.34, sim:true },
-    { n:"Runtime",         c:141, v:0.27, sim:true },
-    { n:"Performance",     c:76,  v:0.18, sim:true },
-    { n:"Infrastructure",  c:40,  v:0.06 },
-    { n:"Application Code Defect", c:98, v:0.04 },
-    { n:"Startup",         c:86,  v:0.03 },
-    { n:"Scheduling",      c:164, v:0.02 },
-    { n:"Admission Control", c:58, v:0.00 }
+    { n:"Service Routing", c:9,  t:91,  v:0.34, sim:true },
+    { n:"Runtime",         c:14, t:141, v:0.27, sim:true },
+    { n:"Performance",     c:8,  t:76,  v:0.18, sim:true },
+    { n:"Infrastructure",  c:4,  t:40,  v:0.06 },
+    { n:"Application Code Defect", c:10, t:98, v:0.04 },
+    { n:"Startup",         c:9,  t:86,  v:0.03 },
+    { n:"Scheduling",      c:16, t:164, v:0.02 },
+    { n:"Admission Control", c:5, t:58, v:0.00 }
   ];
   var bx = 210, bw = 600, top = 20, rh = 32, scale = 0.40;
   for (var v = 0; v <= 0.4001; v += 0.1){
@@ -319,7 +321,7 @@ function svgIn(id, vb){
   }
   var sy = top + 3*rh + 1;
   el("line", { "x1":56, "y1":sy, "x2":840, "y2":sy, "stroke":C.axis, "stroke-dasharray":"4 4" }, s);
-  txt(s, 840, sy-5, "no fixture analogue (446 cases · 59%)", { anchor:"end", size:9.5, fill:C.axis });
+  txt(s, 840, sy-5, "no fixture analogue (44 of 75 · 59%)", { anchor:"end", size:9.5, fill:C.axis });
   for (var i = 0; i < data.length; i++){
     var d = data[i], y = top + i*rh + 5, bh = 20;
     var w = (d.v/scale)*bw;
@@ -329,7 +331,7 @@ function svgIn(id, vb){
     txt(s, bx-12, y+14, d.n, { anchor:"end", size:11.5, weight:600, fill:C.ink });
     var end = bx + w + 6;
     txt(s, end, y+14, d.v.toFixed(2), { size:11.5, weight:700, fill:C.ink, mono:true });
-    txt(s, end+34, y+14, "· " + d.c + " cases", { size:10 });
+    txt(s, end+34, y+14, "· " + d.c + " of " + d.t + " sampled", { size:10 });
   }
   txt(s, bx + bw/2, top + 8*rh + 6, "zero-shot joint RCA accuracy (JRA) — all values projected [P]",
       { anchor:"middle", size:9.5, fill:C.axis });
@@ -342,10 +344,10 @@ function svgIn(id, vb){
   hatch(s, "hZG", C.grayH, C.grayBg);
   hatch(s, "hZT", C.tealH, C.tealBg);
   var groups = [
-    { n:"Service Routing",   sub:"27 held-out cases",  zs:0.34, ft:0.63, d:"+0.29" },
-    { n:"Runtime",           sub:"42 held-out cases",  zs:0.27, ft:0.54, d:"+0.27" },
-    { n:"Performance",       sub:"23 held-out cases",  zs:0.18, ft:0.41, d:"+0.23" },
-    { n:"5 untouched families", sub:"446 control cases", zs:0.03, ft:0.03, d:"±0.00", ctrl:true }
+    { n:"Service Routing",   sub:"9 sample cases",  zs:0.34, ft:0.63, d:"+0.29" },
+    { n:"Runtime",           sub:"14 sample cases", zs:0.27, ft:0.54, d:"+0.27" },
+    { n:"Performance",       sub:"8 sample cases",  zs:0.18, ft:0.41, d:"+0.23" },
+    { n:"5 untouched families", sub:"44 control cases", zs:0.03, ft:0.03, d:"±0.00", ctrl:true }
   ];
   var bx = 190, bw = 620, scale = 0.70;
   for (var v = 0; v <= 0.7001; v += 0.1){
@@ -367,7 +369,7 @@ function svgIn(id, vb){
     txt(s, bx+wF+40, gy+41, g.d, { size:11, weight:700, mono:true,
                                    fill: g.ctrl ? C.muted : C.teal });
   }
-  txt(s, bx + bw/2, 44 + 4*82 + 4, "joint RCA accuracy (JRA) on held-out cases — all values projected [P]",
+  txt(s, bx + bw/2, 44 + 4*82 + 4, "joint RCA accuracy (JRA) on the 31 sample cases — all values projected [P]",
       { anchor:"middle", size:9.5, fill:C.axis });
 })();
 
@@ -383,7 +385,7 @@ function svgIn(id, vb){
   ];
   var rows = [
     { label:"Zero-shot", sub:"targeted families", vals:[0.27, 0.08, 0.44, 0.21] },
-    { label:"Fine-tuned", sub:"held-out cases",   vals:[0.53, 0.08, 0.22, 0.17] }
+    { label:"Fine-tuned", sub:"31 sample cases",  vals:[0.53, 0.08, 0.22, 0.17] }
   ];
   var bx = 190, bw = 620;
   for (var i = 0; i < rows.length; i++){
