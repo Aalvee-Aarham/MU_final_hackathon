@@ -1,0 +1,65 @@
+{
+  "task": "Repository-local CHA-BAGAN development skill pack",
+  "utc": "2026-12-04T21:35:56.643177+00:00",
+  "bst": "2026-12-05T03:35:56.643177+06:00",
+  "requirement_scope": "Development workflow routing for R01\u2013R17; no application implementation or readiness claim",
+  "code_revision": "83f50b0f1860e174bbdec01dab8e3e7fc9e908f6",
+  "worktree": "New skill pack and guide; not committed",
+  "workflow_count": 8,
+  "checks": [
+    {
+      "name": "skill_structure",
+      "command": "python3 .agents/skills/chabagan-project/scripts/validate_skills.py",
+      "cwd": "/home/frostflux/Ahnaf_Shafin/Hackathon/MU_Final/MU_final_hackathon",
+      "exit_code": 0,
+      "output": "PASS: project skill frontmatter, sections, catalog, requirement associations, paths and links",
+      "error": null
+    },
+    {
+      "name": "validator_tests",
+      "command": "python3 -m unittest discover -s .agents/skills/chabagan-project/scripts -p 'test_*.py' -v",
+      "cwd": "/home/frostflux/Ahnaf_Shafin/Hackathon/MU_Final/MU_final_hackathon",
+      "exit_code": 0,
+      "output": "test_absolute_path_is_rejected (test_validate_skills.SkillValidationTests.test_absolute_path_is_rejected) ... ok\ntest_broken_relative_link_is_rejected (test_validate_skills.SkillValidationTests.test_broken_relative_link_is_rejected) ... ok\ntest_duplicate_catalog_entry_is_rejected (test_validate_skills.SkillValidationTests.test_duplicate_catalog_entry_is_rejected) ... ok\ntest_duplicate_frontmatter_scalar_is_rejected (test_validate_skills.SkillValidationTests.test_duplicate_frontmatter_scalar_is_rejected) ... ok\ntest_escaping_repo_path_is_rejected (test_validate_skills.SkillValidationTests.test_escaping_repo_path_is_rejected) ... ok\ntest_frontmatter_name_must_match (test_validate_skills.SkillValidationTests.test_frontmatter_name_must_match) ... ok\ntest_invalid_catalog_shape_is_reported (test_validate_skills.SkillValidationTests.test_invalid_catalog_shape_is_reported) ... ok\ntest_long_description_is_rejected (test_validate_skills.SkillValidationTests.test_long_description_is_rejected) ... ok\ntest_missing_catalog_is_reported (test_validate_skills.SkillValidationTests.test_missing_catalog_is_reported) ... ok\ntest_missing_repo_path_is_rejected (test_validate_skills.SkillValidationTests.test_missing_repo_path_is_rejected) ... ok\ntest_missing_requirement_association_is_rejected (test_validate_skills.SkillValidationTests.test_missing_requirement_association_is_rejected) ... ok\ntest_missing_section_is_rejected (test_validate_skills.SkillValidationTests.test_missing_section_is_rejected) ... ok\ntest_symlinked_skill_outside_repo_is_rejected (test_validate_skills.SkillValidationTests.test_symlinked_skill_outside_repo_is_rejected) ... ok\ntest_uncatalogued_skill_is_rejected (test_validate_skills.SkillValidationTests.test_uncatalogued_skill_is_rejected) ... ok\ntest_unknown_requirement_is_rejected (test_validate_skills.SkillValidationTests.test_unknown_requirement_is_rejected) ... ok\ntest_valid_pack (test_validate_skills.SkillValidationTests.test_valid_pack) ... ok\n\n----------------------------------------------------------------------\nRan 16 tests in 0.048s\n\nOK",
+      "error": null
+    },
+    {
+      "name": "skill_lint_and_format",
+      "command": "uv run --offline --frozen ruff check ../.agents/skills/chabagan-project/scripts && uv run --offline --frozen ruff format --check ../.agents/skills/chabagan-project/scripts",
+      "cwd": "/home/frostflux/Ahnaf_Shafin/Hackathon/MU_Final/MU_final_hackathon/backend",
+      "exit_code": 0,
+      "output": "All checks passed!\n2 files already formatted",
+      "error": null
+    },
+    {
+      "name": "architecture_tests",
+      "command": "env -u DATABASE_URL -u CHAOS_STACK CHABAGAN_NO_DOTENV=1 CHABAGAN_REASONING=rules uv run --offline --frozen pytest tests/architecture -q",
+      "cwd": "/home/frostflux/Ahnaf_Shafin/Hackathon/MU_Final/MU_final_hackathon/backend",
+      "exit_code": 0,
+      "output": "........                                                                 [100%]\n8 passed in 2.24s",
+      "error": null
+    },
+    {
+      "name": "diff_whitespace",
+      "command": "git diff --check",
+      "cwd": "/home/frostflux/Ahnaf_Shafin/Hackathon/MU_Final/MU_final_hackathon",
+      "exit_code": 0,
+      "output": "",
+      "error": null
+    }
+  ],
+  "hermes_cli_probe": {
+    "command": "hermes skills list --source local",
+    "exit_code": 0,
+    "project_lines": [
+      "\u2503 Name                     \u2503 Category             \u2503 Source   \u2503 Trust \u2503 Status  \u2503"
+    ]
+  },
+  "configuration_changes": "None: project trust and global profile not changed",
+  "label": "measured structural/validator/architecture checks only",
+  "limitations": [
+    "No full application suite, real database, telemetry, model, browser or live chaos gates run for this skills-only change.",
+    "No behavioral evaluation of agent skill-following performed.",
+    "Trust/activation must be reviewed by the user; no trust mutation performed."
+  ]
+}

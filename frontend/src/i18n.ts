@@ -1,4 +1,4 @@
-// Optional Bangla (docs/01: English mandatory, Bangla optional). Static UI labels only: numbers, IDs, enum values,
+// Optional Bangla (docs/project/overview.md: English mandatory, Bangla optional). Static UI labels: numbers, IDs, enums,
 // evidence text and API messages are never translated, so nothing the evidence shows can be altered by the toggle.
 // A key missing here falls back to the English string.
 export const bn: Record<string, string> = {

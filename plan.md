@@ -1,3 +1,5 @@
+> Historical build material, not the active operating contract. Use [AGENTS.md](AGENTS.md) and [the maintained handbook](docs/README.md); old task ownership, host assumptions and removed-document citations below are historical.
+
 # CHA-BAGAN OPS AI — Master Plan
 
 **For:** the 3–4 team members and their coding agents.
@@ -1002,7 +1004,7 @@ endpoints:
 **`.env.example`** (copy to `.env`; never commit `.env`)
 
 ```dotenv
-DATABASE_URL=postgresql://chabagan:change-me@127.0.0.1:5432/chabagan
+DATABASE_URL=postgresql://chabagan:***@127.0.0.1:5432/chabagan
 LLM_BASE_URL=https://api.groq.com/openai/v1      # or http://127.0.0.1:11434/v1 for Ollama
 LLM_MODEL=openai/gpt-oss-20b                     # or qwen/qwen3.8-27b, or a local model tag
 LLM_API_KEY=CHANGE_ME

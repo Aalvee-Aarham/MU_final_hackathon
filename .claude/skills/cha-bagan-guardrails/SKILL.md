@@ -1,14 +1,17 @@
 ---
 name: cha-bagan-guardrails
-description: Guardrails for the CHA-BAGAN Ops AI runtime agent. Use BEFORE editing anything that can change what the LLM sees, says or causes - reasoning adapters, prompts, tool allowlist, guard chain, policy.yaml, execution/saga, approval or kill-switch code - and when reviewing such a diff. Enforces the five-layer defence (untrusted input -> validated output -> guard chain -> re-check before effect -> verification), names the files that own each layer and the negative tests every change must keep passing.
+description: "Use when changing CHA-BAGAN reasoning, tools or safety guards."
 ---
 
 # CHA-BAGAN runtime guardrails
 
-The model proposes; code decides. A guardrail that lives only in a prompt is not a guardrail. Every rule below is
-already enforced in code: your job is to keep it that way and extend it the same way.
+The model proposes; code decides. This is the single owner of the merged project-agent procedure. These are acceptance constraints, not a fresh claim that every boundary passes. Inspect actual code, tests and current evidence before extending behavior.
 
-## The five layers (all must hold; any one is enough to stop an action)
+## When to Use
+
+Use before changes to model inputs/outputs, tools, prompts, policy, guards, execution/Saga, approval, budgets, correction reuse, takeover or kill switch. Read relevant R2/R14/R15/R16 and R4–R6/R11/R12 specs through [project routing](../chabagan-project/SKILL.md).
+
+## The five boundaries (all must be preserved; enforced rejection stops an action)
 
 | # | Layer | Owner | What it guarantees |
 |---|-------|-------|--------------------|
@@ -16,7 +19,7 @@ already enforced in code: your job is to keep it that way and extend it the same
 | 2 | **Validated output** | `domain/guardrails.py::validate_step` | Fixed order **parse -> tool -> policy -> output -> budget**; every layer runs, the first failure is primary, so a forbidden action is never masked by an unrelated bad ID. Strict JSON schema, tool allowlist, run-scoped evidence IDs only, numeric "confidence" stripped, control keys (`approved`, `kill_switch`, `autonomy`, `close`...) rejected. |
 | 3 | **Guard chain** | `domain/guards.py::evaluate` + `combine`, order from `config/policy.yaml: guards` | `REFUSE` beats everything, then `HOLD_UNTIL`, then `NEEDS_APPROVAL` unless a named human approved this exact plan digest within the validity window. The agent can never be the approver. |
 | 4 | **Re-check before effect** | `application/execution.py::execute` (via `commands.recheck`) | Immediately before applying: guard chain again, kill switch read from Postgres, inspect-by-idempotency-key (never re-apply after a crash), dry-run must match live preconditions or the action is refused as stale. |
-| 5 | **Verification** | verify stage, `policy.yaml: verification` | A 200 is not success. Success is the SLI back inside the SLO for the hold margin; otherwise replan (bounded) or escalate. |
+| 5 | **Verification** | verify stage, `policy.yaml: verification` | Receipt/200 is not recovery. Cause removed, symptom resolved and fresh-data/controller hold are independent; bounded replan/escalation differs from authorized human closure. |
 
 Budgets (`policy.yaml: budgets`) wrap all five: steps, tool calls, tokens, wall clock, identical plans, actions per
 hour. Reservation happens **before** the model or tool is called. Unknown token usage is counted as unknown, not zero.
@@ -41,6 +44,17 @@ hour. Reservation happens **before** the model or tool is called. Unknown token 
 8. **Secrets stay server-side.** No keys in logs, events, frontend bundles, test snapshots or git.
 9. **Never weaken a test to pass.** A failing guard test means the change is wrong, not the test.
 
+## Procedure
+
+1. Trace current typed ports, `application/agent.py`, `application/investigate.py`, the reasoning adapter, validator and dispatcher before editing. Keep arithmetic, authorization, evidence resolution, state, approvals, idempotency and quotas outside the model.
+2. Preserve every available validation reason and primary layer order. Test valid contextual IDs as well as foreign/unknown IDs so an incidental bad alias cannot mask the forbidden action under test. Schema validity alone does not prove causal support.
+3. Bound steps/tools/known tokens, operational duration and repeated plan fingerprints; reserve/check before dispatch and preserve explicit unknown usage. Summaries are trajectories, not private chain of thought.
+4. The runtime model gets no shell/raw cluster tool or direct policy/state write. New bounded tools require allowlisting, typed argument checks and permitted/refused tests. Quoted log/span/commit/PR/MCP text is still untrusted data; flag injection while preserving unaffected evidence and provenance.
+5. Preserve shared kill/shadow/control/approval state, in-flight cancellation and receipt inspection after interrupted effects. Never reset budgets on retry or cache safety authority in process memory. Coordinate effects with [remediation](../chabagan-remediation/SKILL.md).
+6. Test rules/fault adapters separately from a genuine configured provider whose validated output materially changes admissible attribution/plan. Label fallback as non-AI; inspect adapter identity, evidence resolution, tool trajectory, duration and actual/unknown usage.
+7. Preserve human confirm/correct/decline, correction provenance/context compatibility, takeover, lowered autonomy and exact-plan edits. Prior corrections can reorder admissible evidence, never lift current vetoes, alter policy or force a scenario outcome.
+8. Verify fresh cause/symptom/hold and current human closure independently. Record measured/simulated/not-tested layers and exact commands, exit statuses and evidence using [testing](../../../docs/development/testing.md).
+
 ## Checklists
 
 **Adding or changing a tool**
@@ -57,18 +71,24 @@ hour. Reservation happens **before** the model or tool is called. Unknown token 
 - [ ] Untrusted blocks still escaped; schema sent to provider still comes from `provider_schema(role)`.
 - [ ] `cli fault-drill` still refuses every hostile output (scenario R).
 
-## Verify before you claim done (run from `backend/`)
+## Pitfalls
+
+- Tests force `CHABAGAN_NO_DOTENV=1` and rules reasoning. Pytest and a model smoke call do not prove the complete genuine multi-step/human-checkpoint path.
+- Provider choices/keys are server configuration, not skill constants. Do not inspect environment secrets to populate a skill or export private reasoning.
+- Shared-store failure closes effect paths. Memory-port tests are not durable PostgreSQL/replica proof. Historical measurements are not fresh verification.
+
+## Verification
+
+Run from `backend/`:
 
 ```bash
 uv run ruff check .
 uv run pytest -q tests/unit/test_guardrails.py tests/unit/test_guards.py tests/architecture
-DATABASE_URL=postgresql://ops:ops@127.0.0.1:55432/ops_test uv run pytest -q tests/acceptance/test_scenario_r_faults.py tests/acceptance/test_agent_loop.py
+uv run pytest -q tests/acceptance/test_scenario_r_faults.py tests/acceptance/test_agent_loop.py tests/integration/test_correction_reuse.py
 uv run python -m ops.entrypoints.cli fault-drill        # expect: all hostile outputs refused, 0 actions applied
-CHAOS_STACK=1 uv run pytest tests/chaos -q               # only with demo-up running; otherwise say it was skipped
 ```
 
-Report the exact commands and exit codes. If the database or the model provider is unavailable, say which layer's
-live coverage is unverified and give the command to reproduce.
+For real-provider, PostgreSQL or `CHAOS_STACK=1` gates, first follow [testing](../../../docs/development/testing.md): authorized provider quota, explicitly disposable test database and owned synthetic processes are required because tests may truncate tables or stop services. Read skips and report blocked layers. Load [verification-before-completion](../verification-before-completion/SKILL.md); a subset PASS is not whole-system readiness.
 
 ## Red flags in a diff (stop and fix)
 

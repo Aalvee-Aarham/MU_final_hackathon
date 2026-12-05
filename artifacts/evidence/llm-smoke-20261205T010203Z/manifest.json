@@ -1,0 +1,160 @@
+{
+  "ok": true,
+  "command": "llm-smoke",
+  "meta": {
+    "adapter": "llm",
+    "ai": true,
+    "model": "qwen/qwen3.8-27b",
+    "provider_host": "api.groq.com",
+    "prompt_version": "system_v2",
+    "response_format": "json_object",
+    "key_slot": "1/17",
+    "latency_ms": 1731,
+    "tokens_in": 2469,
+    "tokens_out": 682,
+    "tokens": 3151,
+    "provider_attempts": [
+      {
+        "model": "qwen/qwen3.8-27b",
+        "provider_host": "api.groq.com",
+        "outcome": "answered",
+        "calls": 1,
+        "latency_ms": 1731,
+        "detail": ""
+      }
+    ]
+  },
+  "verdict": {
+    "accepted": true,
+    "step": {
+      "step": "propose_attribution",
+      "ranking": [
+        {
+          "candidate_id": "C2",
+          "mechanism": "http1_pool_overflow",
+          "supporting": [
+            "E3",
+            "E4",
+            "E7",
+            "E9",
+            "E10",
+            "E14",
+            "E18",
+            "E19"
+          ],
+          "contradicting": []
+        },
+        {
+          "candidate_id": "C1",
+          "mechanism": "http1_pool_overflow",
+          "supporting": [
+            "E17"
+          ],
+          "contradicting": [
+            "E3",
+            "E4",
+            "E7",
+            "E9",
+            "E10",
+            "E14",
+            "E18",
+            "E19"
+          ]
+        }
+      ],
+      "intent": "deliberate_mitigation",
+      "claims": [
+        {
+          "text": "503s with UO flag at source reporter indicate connection pool overflow on the payments-api to ledger-service edge.",
+          "kind": "mechanism",
+          "evidence_ids": [
+            "E7",
+            "E9",
+            "E10",
+            "E14"
+          ],
+          "candidate_id": null
+        },
+        {
+          "text": "C2 reduced maxConnections from 200 to 20 and http1MaxPendingRequests from 1024 to 10, matching the observed overflow metrics.",
+          "kind": "mechanism",
+          "evidence_ids": [
+            "E3",
+            "E4",
+            "E18",
+            "E19"
+          ],
+          "candidate_id": "C2"
+        },
+        {
+          "text": "C2 was synced at 01:56, shortly before the incident decision time, making it temporally plausible as the cause.",
+          "kind": "timing",
+          "evidence_ids": [
+            "E18",
+            "E19"
+          ],
+          "candidate_id": "C2"
+        },
+        {
+          "text": "C1 increased maxConnections from 100 to 200, which would alleviate rather than cause pool overflow, and was committed days prior.",
+          "kind": "ruled_out",
+          "evidence_ids": [
+            "E17"
+          ],
+          "candidate_id": "C1"
+        }
+      ],
+      "question": "",
+      "summary": "C2 reduced ledger-service connection pool limits (maxConnections 200->20, pending 1024->10) causing UO 503s on payments-api. C1 is ruled out as it increased limits.",
+      "injection": [],
+      "tool": null,
+      "args": {
+        "selector": null,
+        "start": null,
+        "end": null,
+        "step_s": null,
+        "limit": null,
+        "trace_id": null,
+        "sources": null,
+        "change_id": null,
+        "candidate_id": null,
+        "target": null,
+        "field": null,
+        "desired": null,
+        "dry_run": null,
+        "idempotency_key": null,
+        "params": null
+      },
+      "plan": []
+    },
+    "verdicts": [
+      {
+        "layer": "tool",
+        "ok": true,
+        "reason": "pass"
+      },
+      {
+        "layer": "policy",
+        "ok": true,
+        "reason": "pass"
+      },
+      {
+        "layer": "output",
+        "ok": true,
+        "reason": "pass"
+      },
+      {
+        "layer": "budget",
+        "ok": true,
+        "reason": "pass"
+      }
+    ],
+    "stripped": [],
+    "fingerprint": null,
+    "notes": [
+      "role attributor: fields outside the role completed with neutral values: ['tool', 'args', 'plan']"
+    ]
+  },
+  "raw_output": "{\n  \"step\": \"propose_attribution\",\n  \"ranking\": [\n    {\n      \"candidate_id\": \"C2\",\n      \"mechanism\": \"http1_pool_overflow\",\n      \"supporting\": [\n        \"E3\",\n        \"E4\",\n        \"E7\",\n        \"E9\",\n        \"E10\",\n        \"E14\",\n        \"E18\",\n        \"E19\"\n      ],\n      \"contradicting\": []\n    },\n    {\n      \"candidate_id\": \"C1\",\n      \"mechanism\": \"http1_pool_overflow\",\n      \"supporting\": [\n        \"E17\"\n      ],\n      \"contradicting\": [\n        \"E3\",\n        \"E4\",\n        \"E7\",\n        \"E9\",\n        \"E10\",\n        \"E14\",\n        \"E18\",\n        \"E19\"\n      ]\n    }\n  ],\n  \"intent\": \"deliberate_mitigation\",\n  \"claims\": [\n    {\n      \"text\": \"503s with UO flag at source reporter indicate connection pool overflow on the payments-api to ledger-service edge.\",\n      \"kind\": \"mechanism\",\n      \"evidence_ids\": [\n        \"E7\",\n        \"E9\",\n        \"E10\",\n        \"E14\"\n      ],\n      \"candidate_id\": null\n    },\n    {\n      \"text\": \"C2 reduced maxConnections from 200 to 20 and http1MaxPendingRequests from 1024 to 10, matching the observed overflow metrics.\",\n      \"kind\": \"mechanism\",\n      \"evidence_ids\": [\n        \"E3\",\n        \"E4\",\n        \"E18\",\n        \"E19\"\n      ],\n      \"candidate_id\": \"C2\"\n    },\n    {\n      \"text\": \"C2 was synced at 01:56, shortly before the incident decision time, making it temporally plausible as the cause.\",\n      \"kind\": \"timing\",\n      \"evidence_ids\": [\n        \"E18\",\n        \"E19\"\n      ],\n      \"candidate_id\": \"C2\"\n    },\n    {\n      \"text\": \"C1 increased maxConnections from 100 to 200, which would alleviate rather than cause pool overflow, and was committed days prior.\",\n      \"kind\": \"ruled_out\",\n      \"evidence_ids\": [\n        \"E17\"\n      ],\n      \"candidate_id\": \"C1\"\n    }\n  ],\n  \"question\": \"\",\n  \"summary\": \"C2 reduced ledger-service connection pool limits (maxConnections 200->20, pending 1024->10) causing UO 503s on payments-api. C1 is ruled out as it increased limits.\",\n  \"injection\": []\n}",
+  "label": "measured (real provider call)"
+}

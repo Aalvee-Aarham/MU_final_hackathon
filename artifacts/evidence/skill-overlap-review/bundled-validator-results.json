@@ -1,0 +1,122 @@
+{
+  "command": "uv run --no-sync python (reviewed quick_validate.validate_skill over every .claude skill directory)",
+  "exit_code": 0,
+  "results": [
+    {
+      "name": "agent-guardrail",
+      "valid": true,
+      "message": "Skill is valid!"
+    },
+    {
+      "name": "async-python-patterns",
+      "valid": true,
+      "message": "Skill is valid!"
+    },
+    {
+      "name": "cha-bagan-guardrails",
+      "valid": false,
+      "message": "Description cannot contain angle brackets (< or >)"
+    },
+    {
+      "name": "fastapi-templates",
+      "valid": true,
+      "message": "Skill is valid!"
+    },
+    {
+      "name": "find-skills",
+      "valid": true,
+      "message": "Skill is valid!"
+    },
+    {
+      "name": "incident-runbook-templates",
+      "valid": true,
+      "message": "Skill is valid!"
+    },
+    {
+      "name": "loki",
+      "valid": true,
+      "message": "Skill is valid!"
+    },
+    {
+      "name": "postgresql-table-design",
+      "valid": true,
+      "message": "Skill is valid!"
+    },
+    {
+      "name": "prometheus",
+      "valid": true,
+      "message": "Skill is valid!"
+    },
+    {
+      "name": "promql",
+      "valid": true,
+      "message": "Skill is valid!"
+    },
+    {
+      "name": "python-testing-patterns",
+      "valid": true,
+      "message": "Skill is valid!"
+    },
+    {
+      "name": "skill-creator",
+      "valid": true,
+      "message": "Skill is valid!"
+    },
+    {
+      "name": "sre-engineer",
+      "valid": true,
+      "message": "Skill is valid!"
+    },
+    {
+      "name": "sre-postmortem-templates",
+      "valid": true,
+      "message": "Skill is valid!"
+    },
+    {
+      "name": "sre-remediation-actions",
+      "valid": false,
+      "message": "Unexpected key(s) in SKILL.md frontmatter: user-invocable. Allowed properties are: allowed-tools, compatibility, description, license, metadata, name"
+    },
+    {
+      "name": "sre-safety-gates",
+      "valid": false,
+      "message": "Unexpected key(s) in SKILL.md frontmatter: user-invocable. Allowed properties are: allowed-tools, compatibility, description, license, metadata, name"
+    },
+    {
+      "name": "sre-slo-burn-rate-rules",
+      "valid": true,
+      "message": "Skill is valid!"
+    },
+    {
+      "name": "systematic-debugging",
+      "valid": true,
+      "message": "Skill is valid!"
+    },
+    {
+      "name": "tempo",
+      "valid": false,
+      "message": "Description cannot contain angle brackets (< or >)"
+    },
+    {
+      "name": "test-driven-development",
+      "valid": true,
+      "message": "Skill is valid!"
+    },
+    {
+      "name": "uv-package-manager",
+      "valid": true,
+      "message": "Skill is valid!"
+    },
+    {
+      "name": "verification-before-completion",
+      "valid": true,
+      "message": "Skill is valid!"
+    },
+    {
+      "name": "webapp-testing",
+      "valid": true,
+      "message": "Skill is valid!"
+    }
+  ],
+  "caveat": "This tests only the bundled packaging convention, not actual Claude/harness discovery or behavior."
+}

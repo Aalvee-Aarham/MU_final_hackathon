@@ -11,7 +11,7 @@ To test local web applications, write native Python Playwright scripts.
 **Helper Scripts Available**:
 - `scripts/with_server.py` - Manages server lifecycle (supports multiple servers)
 
-**Always run scripts with `--help` first** to see usage. DO NOT read the source until you try running the script first and find that a customized solution is abslutely necessary. These scripts can be very large and thus pollute your context window. They exist to be called directly as black-box scripts rather than ingested into your context window.
+Inspect helper source and ownership/side effects before use, then run `--help` for arguments. The bundled launcher tests TCP availability, not API readiness, and terminates its shell handle rather than guaranteeing process-group cleanup. Prefer this project's owned startup/walkthrough scripts; do not start another stack on occupied ports.
 
 ## Decision Tree: Choosing Your Approach
 
@@ -26,7 +26,7 @@ User task → Is it static HTML?
         │        Then use the helper + write simplified Playwright script
         │
         └─ Yes → Reconnaissance-then-action:
-            1. Navigate and wait for networkidle
+            1. Navigate and wait for the required DOM/API state
             2. Take screenshot or inspect DOM
             3. Identify selectors from rendered state
             4. Execute actions with discovered selectors
@@ -57,7 +57,7 @@ with sync_playwright() as p:
     browser = p.chromium.launch(headless=True) # Always launch chromium in headless mode
     page = browser.new_page()
     page.goto('http://localhost:5173') # Server already running and ready
-    page.wait_for_load_state('networkidle') # CRITICAL: Wait for JS to execute
+    page.get_by_role('main').wait_for() # Then assert the workflow-specific API/DOM state
     # ... your automation logic
     browser.close()
 ```
@@ -77,8 +77,7 @@ with sync_playwright() as p:
 
 ## Common Pitfall
 
-❌ **Don't** inspect the DOM before waiting for `networkidle` on dynamic apps
-✅ **Do** wait for `page.wait_for_load_state('networkidle')` before inspection
+Use observable DOM/API readiness assertions; network idle alone is not application correctness and is unsuitable as a universal requirement for polling/streaming interfaces.
 
 ## Best Practices
 

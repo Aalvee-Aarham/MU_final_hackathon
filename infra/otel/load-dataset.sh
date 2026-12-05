@@ -22,7 +22,7 @@ curl -sf -X POST "$PROM/api/v1/admin/tsdb/clean_tombstones" >/dev/null
 echo "[2/4] counters -> OpenMetrics -> promtool blocks (offset 0)"
 if python3 -c '' >/dev/null 2>&1; then PY=(python3); else PY=(uv run --no-project python); fi
 "${PY[@]}" "$ROOT/reference/official/tools/counters_to_openmetrics.py" "$DS" | tr -d '\r' > "$WORK/counters.om"  # Windows CRLF
-if command -v docker >/dev/null 2>&1 && "${COMPOSE[@]}" ps prometheus >/dev/null 2>&1; then
+if command -v docker >/dev/null 2>&1 && [ -n "$("${COMPOSE[@]}" ps -q --status running prometheus 2>/dev/null)" ]; then
   "${COMPOSE[@]}" cp "$WORK/counters.om" prometheus:/tmp/counters.om
   "${COMPOSE[@]}" exec -T prometheus sh -c 'rm -rf /tmp/blocks && promtool tsdb create-blocks-from openmetrics /tmp/counters.om /tmp/blocks >/dev/null && cp -r /tmp/blocks/* /prometheus/ && rm -rf /tmp/blocks /tmp/counters.om'
   "${COMPOSE[@]}" restart prometheus >/dev/null

@@ -3,6 +3,9 @@ name: async-python-patterns
 description: Master Python asyncio, concurrent programming, and async/await patterns for high-performance applications. Use when building async APIs, concurrent systems, or I/O-bound applications requiring non-blocking operations.
 ---
 
+Project boundary: follow [AGENTS.md](../../../AGENTS.md), [project routing](../chabagan-project/SKILL.md) and the existing manifests/ports. Generic production/ORM/SQLite/async/cluster examples are reference only: do not re-scaffold this application, add undeclared dependencies, substitute memory/SQLite for durable DB coverage, or execute raw cloud/cluster/DB writes.
+
+
 # Async Python Patterns
 
 Comprehensive guidance for implementing asynchronous Python applications using asyncio, concurrent programming patterns, and async/await for building high-performance, non-blocking systems.

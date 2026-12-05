@@ -1,0 +1,227 @@
+{
+  "schema_version": 1,
+  "note": "Routing and source locations only; requirement associations are not implementation or test-pass claims. Read all common sources and the assigned requirement files before editing.",
+  "common_sources": [
+    "AGENTS.md",
+    "docs/README.md",
+    "docs/project/sources.md",
+    "docs/architecture/overview.md",
+    "docs/architecture/contracts.md"
+  ],
+  "workflows": [
+    {
+      "name": "chabagan-project",
+      "requirements": [
+        "R01",
+        "R02",
+        "R03",
+        "R04",
+        "R05",
+        "R06",
+        "R07",
+        "R08",
+        "R09",
+        "R10",
+        "R11",
+        "R12",
+        "R13",
+        "R14",
+        "R15",
+        "R16",
+        "R17"
+      ],
+      "repo_paths": [
+        "AGENTS.md",
+        "docs/project/sources.md",
+        "docs/architecture/overview.md",
+        "docs/architecture/contracts.md",
+        "docs/requirements/README.md"
+      ],
+      "tests": [
+        "backend/tests/architecture"
+      ]
+    },
+    {
+      "name": "chabagan-slo",
+      "requirements": [
+        "R01",
+        "R03",
+        "R08"
+      ],
+      "repo_paths": [
+        "backend/src/ops/domain/slo.py",
+        "backend/src/ops/domain/counters.py",
+        "backend/src/ops/domain/blast.py",
+        "backend/src/ops/domain/severity.py",
+        "backend/src/ops/application/observe.py",
+        "config/slo.yaml"
+      ],
+      "tests": [
+        "backend/tests/unit/test_slo.py",
+        "backend/tests/unit/test_counters.py",
+        "backend/tests/unit/test_blast_severity.py"
+      ]
+    },
+    {
+      "name": "chabagan-evidence",
+      "requirements": [
+        "R02",
+        "R07",
+        "R09",
+        "R10"
+      ],
+      "repo_paths": [
+        "backend/src/ops/domain/signals.py",
+        "backend/src/ops/domain/candidates.py",
+        "backend/src/ops/domain/attribution.py",
+        "backend/src/ops/adapters/telemetry",
+        "backend/src/ops/application/investigate.py",
+        "infra/otel"
+      ],
+      "tests": [
+        "backend/tests/unit/test_signals.py",
+        "backend/tests/unit/test_live_adapters.py",
+        "backend/tests/acceptance/test_attribution.py",
+        "backend/tests/acceptance/test_mechanisms_fixtures.py",
+        "backend/tests/contract/test_live_contract.py"
+      ]
+    },
+    {
+      "name": "chabagan-remediation",
+      "requirements": [
+        "R04",
+        "R05",
+        "R06",
+        "R11",
+        "R12"
+      ],
+      "repo_paths": [
+        "backend/src/ops/domain/guards.py",
+        "backend/src/ops/domain/ladder.py",
+        "backend/src/ops/domain/plan.py",
+        "backend/src/ops/domain/verification.py",
+        "backend/src/ops/application/commands.py",
+        "backend/src/ops/application/execution.py",
+        "backend/src/ops/application/saga.py",
+        "backend/src/ops/adapters/remediation",
+        "config/policy.yaml"
+      ],
+      "tests": [
+        "backend/tests/unit/test_guards.py",
+        "backend/tests/unit/test_commands.py",
+        "backend/tests/unit/test_verification.py",
+        "backend/tests/unit/test_plan_ladder.py",
+        "backend/tests/integration/test_saga.py",
+        "backend/tests/integration/test_plant.py"
+      ]
+    },
+    {
+      "name": "cha-bagan-guardrails",
+      "requirements": [
+        "R02",
+        "R14",
+        "R15",
+        "R16"
+      ],
+      "repo_paths": [
+        "backend/src/ops/application/agent.py",
+        "backend/src/ops/domain/guardrails.py",
+        "backend/src/ops/adapters/reasoning",
+        "backend/src/ops/entrypoints/cli.py",
+        "config/policy.yaml"
+      ],
+      "tests": [
+        "backend/tests/unit/test_guardrails.py",
+        "backend/tests/unit/test_reasoning_adapters.py",
+        "backend/tests/acceptance/test_agent_loop.py",
+        "backend/tests/acceptance/test_scenario_r_faults.py",
+        "backend/tests/integration/test_correction_reuse.py"
+      ]
+    },
+    {
+      "name": "chabagan-runtime",
+      "requirements": [
+        "R05",
+        "R13",
+        "R17"
+      ],
+      "repo_paths": [
+        "backend/src/ops/domain/ports.py",
+        "backend/src/ops/adapters/store/postgres.py",
+        "backend/src/ops/application/projections.py",
+        "backend/src/ops/application/alerts.py",
+        "backend/src/ops/entrypoints/api.py",
+        "backend/src/ops/entrypoints/worker.py",
+        "backend/migrations",
+        "infra/lb",
+        "scripts/stack-up.sh"
+      ],
+      "tests": [
+        "backend/tests/integration/test_postgres_store.py",
+        "backend/tests/integration/test_worker.py",
+        "backend/tests/integration/test_alerts.py",
+        "backend/tests/replay/test_rebuild.py",
+        "backend/tests/chaos"
+      ]
+    },
+    {
+      "name": "chabagan-operator-ui",
+      "requirements": [
+        "R04",
+        "R05",
+        "R06",
+        "R13",
+        "R14",
+        "R15",
+        "R17"
+      ],
+      "repo_paths": [
+        "docs/architecture/operator-ui.md",
+        "frontend/package.json",
+        "frontend/src/api.ts",
+        "frontend/src/session.tsx",
+        "frontend/src/pages",
+        "backend/src/ops/entrypoints/routes.py"
+      ],
+      "tests": [
+        "backend/tests/api/test_incidents_api.py",
+        "backend/tests/api/test_platform_api.py"
+      ]
+    }
+  ],
+  "support_files": [
+    ".claude/skills/README.md",
+    "docs/development/skills.md",
+    "docs/development/testing.md",
+    ".claude/skills/chabagan-project/templates/task-report.md",
+    ".claude/skills/chabagan-project/scripts/validate_skills.py",
+    ".claude/skills/chabagan-project/scripts/test_validate_skills.py",
+    "scripts/check_docs.py",
+    "scripts/tests/test_check_docs.py"
+  ],
+  "library_skills": [
+    "agent-guardrail",
+    "async-python-patterns",
+    "fastapi-templates",
+    "find-skills",
+    "incident-runbook-templates",
+    "loki",
+    "postgresql-table-design",
+    "prometheus",
+    "promql",
+    "python-testing-patterns",
+    "skill-creator",
+    "sre-engineer",
+    "sre-postmortem-templates",
+    "sre-remediation-actions",
+    "sre-safety-gates",
+    "sre-slo-burn-rate-rules",
+    "systematic-debugging",
+    "tempo",
+    "test-driven-development",
+    "uv-package-manager",
+    "verification-before-completion",
+    "webapp-testing"
+  ]
+}
+

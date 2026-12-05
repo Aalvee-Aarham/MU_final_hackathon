@@ -3,6 +3,9 @@ name: postgresql-table-design
 description: Use this skill when designing or reviewing a PostgreSQL-specific schema. Covers best-practices, data types, indexing, constraints, performance patterns, and advanced features
 ---
 
+Project boundary: follow [AGENTS.md](../../../AGENTS.md), [project routing](../chabagan-project/SKILL.md) and the existing manifests/ports. Generic production/ORM/SQLite/async/cluster examples are reference only: do not re-scaffold this application, add undeclared dependencies, substitute memory/SQLite for durable DB coverage, or execute raw cloud/cluster/DB writes.
+
+
 # PostgreSQL Table Design
 
 ## When to Use

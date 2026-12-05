@@ -80,6 +80,10 @@ class LiveTelemetry:
     def queries(self) -> list[dict[str, Any]]:
         return self.prom.backend.queries + self.loki.backend.queries + self.tempo.backend.queries
 
+    def cache_status(self) -> dict[str, dict[str, int]]:
+        """Per-run exact-query cache counters per backend (R9 "record counters"), recorded with the run's evidence."""
+        return {q.name: q.backend.cache_status() for q in (self.prom, self.loki, self.tempo)}
+
     def load(self, dataset: str) -> TelemetryBundle:
         state = replay.loaded()
         if not state or state.get("dataset") != dataset:

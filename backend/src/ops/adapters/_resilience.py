@@ -1,4 +1,4 @@
-"""Outbound adapter isolation (plan.md §5.2, docs/02): timeout (set by each client), 3-state circuit breaker, semaphore
+"""Outbound adapter isolation (docs/architecture/overview.md): timeout (set by each client), 3-state circuit breaker, semaphore
 bulkhead and a per-incident retry budget. No retries on permanent errors or on ambiguous non-idempotent effects;
 callers mark those by raising PermanentError (or by passing retryable=False)."""
 

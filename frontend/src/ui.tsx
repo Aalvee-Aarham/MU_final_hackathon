@@ -18,7 +18,8 @@ export function Time({ iso }: { iso: string | Date }) {
   return <time dateTime={d.toISOString()} title={`UTC ${d.toISOString()}`}>{bst.format(d)} BST</time>;
 }
 
-// Palette per docs/05: red failure, amber held, green verified, cyan active, neutral unknown. Never green for missing.
+// Palette per docs/architecture/operator-ui.md: red failure, amber held, green verified, cyan active, neutral unknown.
+// Never green for missing telemetry.
 const TONE: Record<string, string> = {
   "SEV-1": "red", page: "red", provisional_page: "red", ON: "red", fail: "red", failed: "red", refused: "red", deny: "red",
   "SEV-2": "amber", watch: "amber", DEGRADED: "amber", PROVISIONAL: "amber", hold: "amber", held: "amber",

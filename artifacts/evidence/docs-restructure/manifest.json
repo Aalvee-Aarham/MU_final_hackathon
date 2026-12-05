@@ -1,0 +1,183 @@
+{
+  "overall_status": "Complete. Skills consolidated in .claude/skills; handbook finalized; AGENTS.md now points at the maintained handbook, so the three legacy entrypoints were migrated and removed.",
+  "latest_documentation_check_exit_code": 0,
+  "latest_skill_check_exit_code": 0,
+  "final_concurrency_evidence": "artifacts/evidence/docs-restructure/concurrent-state.json",
+  "task": "Canonical .claude/skills consolidation and maintained documentation restructuring",
+  "scope": "Development procedures/source routing for R01–R17; application behavior unchanged except explanatory comments",
+  "utc": "2026-12-05T01:14:22.108671+00:00",
+  "bst": "2026-12-05T07:14:22.108671+06:00",
+  "code_revision": "47cf39d6a963ff2ba1792184e1ffd5baad3a925e",
+  "canonical_skill_root": ".claude/skills",
+  "skill_count": 29,
+  "project_workflow_count": 7,
+  "general_helper_count": 22,
+  "skill_paths": [
+    ".claude/skills/agent-guardrail/SKILL.md",
+    ".claude/skills/async-python-patterns/SKILL.md",
+    ".claude/skills/cha-bagan-guardrails/SKILL.md",
+    ".claude/skills/chabagan-evidence/SKILL.md",
+    ".claude/skills/chabagan-operator-ui/SKILL.md",
+    ".claude/skills/chabagan-project/SKILL.md",
+    ".claude/skills/chabagan-remediation/SKILL.md",
+    ".claude/skills/chabagan-runtime/SKILL.md",
+    ".claude/skills/chabagan-slo/SKILL.md",
+    ".claude/skills/fastapi-templates/SKILL.md",
+    ".claude/skills/find-skills/SKILL.md",
+    ".claude/skills/incident-runbook-templates/SKILL.md",
+    ".claude/skills/loki/SKILL.md",
+    ".claude/skills/postgresql-table-design/SKILL.md",
+    ".claude/skills/prometheus/SKILL.md",
+    ".claude/skills/promql/SKILL.md",
+    ".claude/skills/python-testing-patterns/SKILL.md",
+    ".claude/skills/skill-creator/SKILL.md",
+    ".claude/skills/sre-engineer/SKILL.md",
+    ".claude/skills/sre-postmortem-templates/SKILL.md",
+    ".claude/skills/sre-remediation-actions/SKILL.md",
+    ".claude/skills/sre-safety-gates/SKILL.md",
+    ".claude/skills/sre-slo-burn-rate-rules/SKILL.md",
+    ".claude/skills/systematic-debugging/SKILL.md",
+    ".claude/skills/tempo/SKILL.md",
+    ".claude/skills/test-driven-development/SKILL.md",
+    ".claude/skills/uv-package-manager/SKILL.md",
+    ".claude/skills/verification-before-completion/SKILL.md",
+    ".claude/skills/webapp-testing/SKILL.md"
+  ],
+  "alternate_skill_roots_present": false,
+  "merges": {
+    "chabagan-agent": "cha-bagan-guardrails",
+    "chabagan-verification": "verification-before-completion + docs/development/testing.md + project router"
+  },
+  "preserved_legacy_entrypoints": [],
+  "blocked": [],
+  "checks": [
+    {
+      "name": "docs_and_skill_structure",
+      "command": "python3 scripts/check_docs.py && python3 .claude/skills/chabagan-project/scripts/validate_skills.py",
+      "cwd": "/home/frostflux/Ahnaf_Shafin/Hackathon/MU_Final/MU_final_hackathon",
+      "exit_code": 0,
+      "output": "PASS: handbook/skill links, anchors, required docs, reachability, canonical skill root and source API inventory\nPASS: project skill frontmatter, sections, catalog, requirement associations, paths and links",
+      "error": null
+    },
+    {
+      "name": "documentation_checker_tests",
+      "command": "python3 -m unittest discover -s scripts/tests -p 'test_*.py' -v",
+      "cwd": "/home/frostflux/Ahnaf_Shafin/Hackathon/MU_Final/MU_final_hackathon",
+      "exit_code": 0,
+      "output": "test_code_fence_example_links_are_ignored (test_check_docs.DocumentationTests.test_code_fence_example_links_are_ignored) ... ok\ntest_complete_handbook (test_check_docs.DocumentationTests.test_complete_handbook) ... ok\ntest_duplicate_documented_route_is_rejected (test_check_docs.DocumentationTests.test_duplicate_documented_route_is_rejected) ... ok\ntest_duplicate_skill_tree_is_rejected (test_check_docs.DocumentationTests.test_duplicate_skill_tree_is_rejected) ... ok\ntest_existing_anchor (test_check_docs.DocumentationTests.test_existing_anchor) ... ok\ntest_external_links_are_not_requested (test_check_docs.DocumentationTests.test_external_links_are_not_requested) ... ok\ntest_inline_repo_doc_paths_are_checked (test_check_docs.DocumentationTests.test_inline_repo_doc_paths_are_checked) ... ok\ntest_invalid_anchor (test_check_docs.DocumentationTests.test_invalid_anchor) ... ok\ntest_legacy_entrypoint_only_allowed_when_contract_requires_it (test_check_docs.DocumentationTests.test_legacy_entrypoint_only_allowed_when_contract_requires_it) ... ok\ntest_missing_link_target (test_check_docs.DocumentationTests.test_missing_link_target) ... ok\ntest_missing_required_page (test_check_docs.DocumentationTests.test_missing_required_page) ... ok\ntest_new_route_requires_documentation (test_check_docs.DocumentationTests.test_new_route_requires_documentation) ... ok\ntest_path_escape_is_rejected (test_check_docs.DocumentationTests.test_path_escape_is_rejected) ... ok\ntest_removed_route_is_detected (test_check_docs.DocumentationTests.test_removed_route_is_detected) ... ok\ntest_root_entrypoint_links_are_checked (test_check_docs.DocumentationTests.test_root_entrypoint_links_are_checked) ... ok\ntest_unhandled_router_prefix_fails_closed (test_check_docs.DocumentationTests.test_unhandled_router_prefix_fails_closed) ... ok\ntest_unindexed_document (test_check_docs.DocumentationTests.test_unindexed_document) ... ok\n\n----------------------------------------------------------------------\nRan 17 tests in 0.119s\n\nOK",
+      "error": null
+    },
+    {
+      "name": "skill_checker_tests",
+      "command": "python3 -m unittest discover -s .claude/skills/chabagan-project/scripts -p 'test_*.py' -v",
+      "cwd": "/home/frostflux/Ahnaf_Shafin/Hackathon/MU_Final/MU_final_hackathon",
+      "exit_code": 0,
+      "output": "test_absolute_path_is_rejected (test_validate_skills.SkillValidationTests.test_absolute_path_is_rejected) ... ok\ntest_alternative_skill_root_is_rejected (test_validate_skills.SkillValidationTests.test_alternative_skill_root_is_rejected) ... ok\ntest_broken_relative_link_is_rejected (test_validate_skills.SkillValidationTests.test_broken_relative_link_is_rejected) ... ok\ntest_duplicate_catalog_entry_is_rejected (test_validate_skills.SkillValidationTests.test_duplicate_catalog_entry_is_rejected) ... ok\ntest_duplicate_frontmatter_scalar_is_rejected (test_validate_skills.SkillValidationTests.test_duplicate_frontmatter_scalar_is_rejected) ... ok\ntest_duplicate_general_library_entry_is_rejected (test_validate_skills.SkillValidationTests.test_duplicate_general_library_entry_is_rejected) ... ok\ntest_escaping_repo_path_is_rejected (test_validate_skills.SkillValidationTests.test_escaping_repo_path_is_rejected) ... ok\ntest_folded_description_and_metadata_are_supported (test_validate_skills.SkillValidationTests.test_folded_description_and_metadata_are_supported) ... ok\ntest_frontmatter_name_must_match (test_validate_skills.SkillValidationTests.test_frontmatter_name_must_match) ... ok\ntest_general_library_does_not_need_project_sections (test_validate_skills.SkillValidationTests.test_general_library_does_not_need_project_sections) ... ok\ntest_invalid_catalog_shape_is_reported (test_validate_skills.SkillValidationTests.test_invalid_catalog_shape_is_reported) ... ok\ntest_long_description_is_rejected (test_validate_skills.SkillValidationTests.test_long_description_is_rejected) ... ok\ntest_missing_catalog_is_reported (test_validate_skills.SkillValidationTests.test_missing_catalog_is_reported) ... ok\ntest_missing_general_library_skill_is_rejected (test_validate_skills.SkillValidationTests.test_missing_general_library_skill_is_rejected) ... ok\ntest_missing_repo_path_is_rejected (test_validate_skills.SkillValidationTests.test_missing_repo_path_is_rejected) ... ok\ntest_missing_requirement_association_is_rejected (test_validate_skills.SkillValidationTests.test_missing_requirement_association_is_rejected) ... ok\ntest_missing_section_is_rejected (test_validate_skills.SkillValidationTests.test_missing_section_is_rejected) ... ok\ntest_symlinked_skill_outside_repo_is_rejected (test_validate_skills.SkillValidationTests.test_symlinked_skill_outside_repo_is_rejected) ... ok\ntest_uncatalogued_skill_is_rejected (test_validate_skills.SkillValidationTests.test_uncatalogued_skill_is_rejected) ... ok\ntest_unknown_requirement_is_rejected (test_validate_skills.SkillValidationTests.test_unknown_requirement_is_rejected) ... ok\ntest_valid_pack (test_validate_skills.SkillValidationTests.test_valid_pack) ... ok\n\n----------------------------------------------------------------------\nRan 21 tests in 0.054s\n\nOK",
+      "error": null
+    },
+    {
+      "name": "packaging_validator",
+      "command": "uv run --no-sync python -c 'import json,runpy,sys,tempfile,os\nfrom pathlib import Path\nsys.dont_write_bytecode=True\nroot=Path.cwd().parent\nf=runpy.run_path(str(root/'\"'\"'.claude/skills/skill-creator/scripts/quick_validate.py'\"'\"'))['\"'\"'validate_skill'\"'\"']\nrows=[]\nfor p in sorted((root/'\"'\"'.claude/skills'\"'\"').glob('\"'\"'*/SKILL.md'\"'\"')):\n    ok,msg=f(p.parent);rows.append({'\"'\"'name'\"'\"':p.parent.name,'\"'\"'valid'\"'\"':ok,'\"'\"'message'\"'\"':msg})\nassert len(rows)==29 and all(r['\"'\"'valid'\"'\"'] for r in rows), rows\nwith tempfile.TemporaryDirectory(dir=os.environ['\"'\"'TMPDIR'\"'\"']) as d:\n    p=Path(d)/'\"'\"'SKILL.md'\"'\"'\n    p.write_text(chr(10).join(['\"'\"'---'\"'\"','\"'\"'name: sample'\"'\"','\"'\"'description: Sample.'\"'\"','\"'\"'user-invocable: \"false\"'\"'\"','\"'\"'---'\"'\"','\"'\"''\"'\"']))\n    ok,msg=f(Path(d));assert not ok and '\"'\"'boolean'\"'\"' in msg,(ok,msg)\nprint(json.dumps({'\"'\"'validated_count'\"'\"':len(rows),'\"'\"'all_valid'\"'\"':True,'\"'\"'negative_boolean_case'\"'\"':'\"'\"'rejected'\"'\"','\"'\"'skills'\"'\"':rows}))'",
+      "cwd": "/home/frostflux/Ahnaf_Shafin/Hackathon/MU_Final/MU_final_hackathon/backend",
+      "exit_code": 0,
+      "output": "{\"validated_count\": 29, \"all_valid\": true, \"negative_boolean_case\": \"rejected\", \"skills\": [{\"name\": \"agent-guardrail\", \"valid\": true, \"message\": \"Skill is valid!\"}, {\"name\": \"async-python-patterns\", \"valid\": true, \"message\": \"Skill is valid!\"}, {\"name\": \"cha-bagan-guardrails\", \"valid\": true, \"message\": \"Skill is valid!\"}, {\"name\": \"chabagan-evidence\", \"valid\": true, \"message\": \"Skill is valid!\"}, {\"name\": \"chabagan-operator-ui\", \"valid\": true, \"message\": \"Skill is valid!\"}, {\"name\": \"chabagan-project\", \"valid\": true, \"message\": \"Skill is valid!\"}, {\"name\": \"chabagan-remediation\", \"valid\": true, \"message\": \"Skill is valid!\"}, {\"name\": \"chabagan-runtime\", \"valid\": true, \"message\": \"Skill is valid!\"}, {\"name\": \"chabagan-slo\", \"valid\": true, \"message\": \"Skill is valid!\"}, {\"name\": \"fastapi-templates\", \"valid\": true, \"message\": \"Skill is valid!\"}, {\"name\": \"find-skills\", \"valid\": true, \"message\": \"Skill is valid!\"}, {\"name\": \"incident-runbook-templates\", \"valid\": true, \"message\": \"Skill is valid!\"}, {\"name\": \"loki\", \"valid\": true, \"message\": \"Skill is valid!\"}, {\"name\": \"postgresql-table-design\", \"valid\": true, \"message\": \"Skill is valid!\"}, {\"name\": \"prometheus\", \"valid\": true, \"message\": \"Skill is valid!\"}, {\"name\": \"promql\", \"valid\": true, \"message\": \"Skill is valid!\"}, {\"name\": \"python-testing-patterns\", \"valid\": true, \"message\": \"Skill is valid!\"}, {\"name\": \"skill-creator\", \"valid\": true, \"message\": \"Skill is valid!\"}, {\"name\": \"sre-engineer\", \"valid\": true, \"message\": \"Skill is valid!\"}, {\"name\": \"sre-postmortem-templates\", \"valid\": true, \"message\": \"Skill is valid!\"}, {\"name\": \"sre-remediation-actions\", \"valid\": true, \"message\": \"Skill is valid!\"}, {\"name\": \"sre-safety-gates\", \"valid\": true, \"message\": \"Skill is valid!\"}, {\"name\": \"sre-slo-burn-rate-rules\", \"valid\": true, \"message\": \"Skill is valid!\"}, {\"name\": \"systematic-debugging\", \"valid\": true, \"message\": \"Skill is valid!\"}, {\"name\": \"tempo\", \"valid\": true, \"message\": \"Skill is valid!\"}, {\"name\": \"test-driven-development\", \"valid\": true, \"message\": \"Skill is valid!\"}, {\"name\": \"uv-package-manager\", \"valid\": true, \"message\": \"Skill is valid!\"}, {\"name\": \"verification-before-completion\", \"valid\": true, \"message\": \"Skill is valid!\"}, {\"name\": \"webapp-testing\", \"valid\": true, \"message\": \"Skill is valid!\"}]}",
+      "error": null
+    },
+    {
+      "name": "lint_and_format",
+      "command": "uv run --no-sync ruff check --config pyproject.toml ../scripts/check_docs.py ../scripts/tests ../.claude/skills/chabagan-project/scripts ../.claude/skills/skill-creator/scripts/quick_validate.py src/ops/adapters/_resilience.py src/ops/domain/evidence.py src/ops/adapters/fixture/evidence.py && uv run --no-sync ruff format --check --config pyproject.toml ../scripts/check_docs.py ../scripts/tests ../.claude/skills/chabagan-project/scripts ../.claude/skills/skill-creator/scripts/quick_validate.py src/ops/adapters/_resilience.py src/ops/domain/evidence.py src/ops/adapters/fixture/evidence.py",
+      "cwd": "/home/frostflux/Ahnaf_Shafin/Hackathon/MU_Final/MU_final_hackathon/backend",
+      "exit_code": 0,
+      "output": "All checks passed!\n8 files already formatted",
+      "error": null
+    },
+    {
+      "name": "application_regressions",
+      "command": "env -u DATABASE_URL -u CHAOS_STACK CHABAGAN_NO_DOTENV=1 CHABAGAN_REASONING=rules uv run --no-sync pytest -q tests/unit/test_guardrails.py tests/unit/test_guards.py tests/unit/test_slo.py tests/unit/test_counters.py tests/unit/test_blast_severity.py tests/unit/test_resilience.py tests/unit/test_live_adapters.py tests/architecture",
+      "cwd": "/home/frostflux/Ahnaf_Shafin/Hackathon/MU_Final/MU_final_hackathon/backend",
+      "exit_code": 0,
+      "output": "........................................................................ [ 48%]\n........................................................................ [ 97%]\n....                                                                     [100%]\n148 passed in 6.37s",
+      "error": null
+    },
+    {
+      "name": "frontend_typecheck_build",
+      "command": "npm --prefix frontend run typecheck && npm --prefix frontend run build",
+      "cwd": "/home/frostflux/Ahnaf_Shafin/Hackathon/MU_Final/MU_final_hackathon",
+      "exit_code": 0,
+      "output": "> chabagan-ops-ui@0.1.0 typecheck\n> tsc --noEmit\n\n\n> chabagan-ops-ui@0.1.0 build\n> vite build\n\nvite v5.4.21 building for production...\ntransforming...\n✓ 88 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                   0.52 kB │ gzip:   0.32 kB\ndist/assets/index-Ck_izyC8.css   44.81 kB │ gzip:   9.83 kB\ndist/assets/index-Bl2mNgfV.js   340.13 kB │ gzip: 104.64 kB\n✓ built in 968ms",
+      "error": null
+    },
+    {
+      "name": "tracked_diff_whitespace",
+      "command": "git diff --check",
+      "cwd": "/home/frostflux/Ahnaf_Shafin/Hackathon/MU_Final/MU_final_hackathon",
+      "exit_code": 0,
+      "output": "",
+      "error": null
+    },
+    {
+      "name": "official_source_unchanged",
+      "command": "git diff --exit-code -- reference/official '[Final]CHA-BAGAN OPS AI - AI Builders Hackathon 2026.pdf' AGENTS.md",
+      "cwd": "/home/frostflux/Ahnaf_Shafin/Hackathon/MU_Final/MU_final_hackathon",
+      "exit_code": 0,
+      "output": "",
+      "error": null
+    }
+  ],
+  "earlier_attempts": [
+    {
+      "name": "packaging_validator",
+      "exit_code": 1,
+      "output": "File \"<string>\", line 12\n    p.write_text('---\\nname: sample\\ndescription: Sample.\\nuser-invocable: \"false\"\\n---\\n'.replace('\\n','\n                                                                                                        ^\nSyntaxError: unterminated string literal (detected at line 12)",
+      "resolution": "Corrected the audit command string quoting; final real packaging check passed."
+    },
+    {
+      "name": "initial_documentation_checker_red",
+      "exit_code": 1,
+      "resolution": "Expected pre-implementation test failure; implemented checker and ran positive/negative tests."
+    },
+    {
+      "name": "cross_directory_formatter_configuration",
+      "resolution": "Pinned backend/pyproject.toml explicitly to avoid inherited root-88 versus backend-120 formatting disagreement; final lint/format passed."
+    }
+  ],
+  "pure_reference_probe": {
+    "zero_traffic_sli": null,
+    "normal_case": 0.99,
+    "scope": "Extracted function AST only; no backend requests"
+  },
+  "limits": [
+    "Full app suite, real DB/live telemetry/model/browser/chaos not rerun.",
+    "Backend checks used existing --no-sync environment; fresh lock sync was previously blocked by an uncached cryptography wheel.",
+    "No live third-party integrations or automatic harness-trigger/with-skill behavior benchmark claimed.",
+    "No commits/pushes/trust/global config changes; unrelated R14 artifact change preserved."
+  ],
+  "git_state": "47cf39d6a963ff2ba1792184e1ffd5baad3a925e\nmain\nM\t.claude/skills/README.md\nM\t.claude/skills/agent-guardrail/SKILL.md\nM\t.claude/skills/async-python-patterns/SKILL.md\nM\t.claude/skills/cha-bagan-guardrails/SKILL.md\nM\t.claude/skills/fastapi-templates/SKILL.md\nM\t.claude/skills/incident-runbook-templates/SKILL.md\nM\t.claude/skills/loki/SKILL.md\nM\t.claude/skills/postgresql-table-design/SKILL.md\nM\t.claude/skills/promql/references/patterns.md\nM\t.claude/skills/skill-creator/scripts/quick_validate.py\nM\t.claude/skills/sre-engineer/SKILL.md\nM\t.claude/skills/sre-engineer/references/error-budget-policy.md\nM\t.claude/skills/sre-engineer/references/slo-sli-management.md\nM\t.claude/skills/sre-postmortem-templates/SKILL.md\nM\t.claude/skills/sre-remediation-actions/SKILL.md\nM\t.claude/skills/sre-safety-gates/SKILL.md\nM\t.claude/skills/sre-safety-gates/references/mcp.md\nM\t.claude/skills/sre-slo-burn-rate-rules/SKILL.md\nM\t.claude/skills/tempo/SKILL.md\nM\t.claude/skills/uv-package-manager/SKILL.md\nM\t.claude/skills/uv-package-manager/references/advanced-patterns.md\nM\t.claude/skills/webapp-testing/SKILL.md\nM\tMASTER_PROMPT.md\nM\tREADME.md\nM\tartifacts/evidence/r14-correction-reuse/manifest.json\nM\tbackend/src/ops/adapters/_resilience.py\nM\tbackend/src/ops/adapters/fixture/evidence.py\nM\tbackend/src/ops/domain/evidence.py\nD\tdocs/01-PRODUCT-AND-DOMAIN.md\nD\tdocs/04-EXECUTION-PLAN.md\nD\tdocs/05-OPERATOR-UI.md\nD\tdocs/06-TEST-AND-SCENARIO-MATRIX.md\nD\tdocs/07-JUDGING-AND-SUBMISSION.md\nD\tdocs/08-TRACEABILITY.md\nD\tdocs/09-BUILD-PLAN.md\nD\tdocs/AUDIT.md\nD\tdocs/Arko/stream-3-issue-6-finish-and-freeze.md\nD\tdocs/Arko/stream-3-verification-checklist.md\nD\tdocs/Arko/stream-3-verification-report.md\nD\tdocs/Arko/stream-3A-durable-core-and-safety.md\nD\tdocs/Arko/stream-3B-execution-recovery-platform.md\nD\tdocs/CACHING.md\nD\tdocs/Cha-Bagan Ops AI Solution.md\nD\tdocs/Cha-Bagan Ops AI Solution.pdf\nD\tdocs/DEMO-SCRIPT.md\nD\tdocs/adr/001-hexagonal-core.md\nD\tdocs/adr/002-slo-math-and-errata.md\nD\tdocs/adr/003-event-store-outbox-idempotency.md\nD\tdocs/adr/004-gitops-safe-remediation.md\nD\tdocs/adr/005-runtime-model-guardrails.md\nD\tdocs/c4/container.md\nD\tdocs/c4/context.md\nD\tdocs/plans/stream-1-observe-impact-ui.md\nD\tdocs/plans/stream-2-evidence-ai.md\nD\tdocs/plans/stream-3-durable-ops-platform.md\nD\tdocs/reference-ideas.md\nM\tdocs/requirements/R01.md\nM\tdocs/requirements/R04.md\nM\tdocs/requirements/R06.md\nM\tdocs/requirements/R07.md\nM\tfrontend/package-lock.json\nM\tfrontend/src/i18n.ts\nM\tfrontend/src/ui.tsx\nM\tplan.md\n M .claude/skills/README.md\n M .claude/skills/agent-guardrail/SKILL.md\n M .claude/skills/async-python-patterns/SKILL.md\n M .claude/skills/cha-bagan-guardrails/SKILL.md\n M .claude/skills/fastapi-templates/SKILL.md\n M .claude/skills/incident-runbook-templates/SKILL.md\n M .claude/skills/loki/SKILL.md\n M .claude/skills/postgresql-table-design/SKILL.md\n M .claude/skills/promql/references/patterns.md\n M .claude/skills/skill-creator/scripts/quick_validate.py\n M .claude/skills/sre-engineer/SKILL.md\n M .claude/skills/sre-engineer/references/error-budget-policy.md\n M .claude/skills/sre-engineer/references/slo-sli-management.md\n M .claude/skills/sre-postmortem-templates/SKILL.md\n M .claude/skills/sre-remediation-actions/SKILL.md\n M .claude/skills/sre-safety-gates/SKILL.md\n M .claude/skills/sre-safety-gates/references/mcp.md\n M .claude/skills/sre-slo-burn-rate-rules/SKILL.md\n M .claude/skills/tempo/SKILL.md\n M .claude/skills/uv-package-manager/SKILL.md\n M .claude/skills/uv-package-manager/references/advanced-patterns.md\n M .claude/skills/webapp-testing/SKILL.md\n M MASTER_PROMPT.md\n M README.md\n M artifacts/evidence/r14-correction-reuse/manifest.json\n M backend/src/ops/adapters/_resilience.py\n M backend/src/ops/adapters/fixture/evidence.py\n M backend/src/ops/domain/evidence.py\n D docs/01-PRODUCT-AND-DOMAIN.md\n D docs/04-EXECUTION-PLAN.md\n D docs/05-OPERATOR-UI.md\n D docs/06-TEST-AND-SCENARIO-MATRIX.md\n D docs/07-JUDGING-AND-SUBMISSION.md\n D docs/08-TRACEABILITY.md\n D docs/09-BUILD-PLAN.md\n D docs/AUDIT.md\n D docs/Arko/stream-3-issue-6-finish-and-freeze.md\n D docs/Arko/stream-3-verification-checklist.md\n D docs/Arko/stream-3-verification-report.md\n D docs/Arko/stream-3A-durable-core-and-safety.md\n D docs/Arko/stream-3B-execution-recovery-platform.md\n D docs/CACHING.md\n D \"docs/Cha-Bagan Ops AI Solution.md\"\n D \"docs/Cha-Bagan Ops AI Solution.pdf\"\n D docs/DEMO-SCRIPT.md\n D docs/adr/001-hexagonal-core.md\n D docs/adr/002-slo-math-and-errata.md\n D docs/adr/003-event-store-outbox-idempotency.md\n D docs/adr/004-gitops-safe-remediation.md\n D docs/adr/005-runtime-model-guardrails.md\n D docs/c4/container.md\n D docs/c4/context.md\n D docs/plans/stream-1-observe-impact-ui.md\n D docs/plans/stream-2-evidence-ai.md\n D docs/plans/stream-3-durable-ops-platform.md\n D docs/reference-ideas.md\n M docs/requirements/R01.md\n M docs/requirements/R04.md\n M docs/requirements/R06.md\n M docs/requirements/R07.md\n M frontend/package-lock.json\n M frontend/src/i18n.ts\n M frontend/src/ui.tsx\n M plan.md\n?? .claude/skills/_licenses/LOCAL-OVERRIDES.md\n?? .claude/skills/chabagan-evidence/\n?? .claude/skills/chabagan-operator-ui/\n?? .claude/skills/chabagan-project/\n?? .claude/skills/chabagan-remediation/\n?? .claude/skills/chabagan-runtime/\n?? .claude/skills/chabagan-slo/\n?? artifacts/evidence/docs-restructure/\n?? artifacts/evidence/llm-smoke-20261205T010203Z/\n?? artifacts/evidence/project-skills/\n?? artifacts/evidence/skill-overlap-review/\n?? artifacts/evidence/source-audit/\n?? artifacts/evidence/stream3-verification/builder-report.md\n?? artifacts/proposals/\n?? artifacts/reports/localapproach/report.md\n?? docs/BENCHMARK-CLOUD-OPSBENCH.html\n?? docs/README.md\n?? docs/architecture/\n?? docs/development/\n?? docs/operations/\n?? docs/project/\n?? docs/requirements/README.md\n?? docs/requirements/scenarios.md\n?? scripts/check_docs.py\n?? scripts/tests/",
+  "final_pass": {
+    "utc": "2026-12-05T01:31:39+00:00",
+    "bst": "2026-12-05T07:31:39+06:00",
+    "changes": [
+      "AGENTS.md read list -> docs/README.md, project/sources.md, architecture/overview.md, architecture/contracts.md",
+      "docs/00,02,03 unique content migrated to project/sources.md, architecture/contracts.md, requirements/scenarios.md, then removed",
+      "BENCHMARK-CLOUD-OPSBENCH.{md,html} -> docs/development/benchmarks/cloud-opsbench.{md,html}; reference-ideas.md removed (research-notes.md covers it)",
+      "stale Stream/plan.md references removed from ADRs, C4, caching; configuration env vars completed from source; role table aligned with capabilities.py",
+      "check_docs.py now validates inline repo paths in docs, root md and project skills (+5 tests)",
+      ".playwright-mcp/ gitignored"
+    ],
+    "commands": {
+      "python3 scripts/check_docs.py": 0,
+      "python3 .claude/skills/chabagan-project/scripts/validate_skills.py": 0,
+      "python3 -m unittest discover -s scripts/tests": "21 OK",
+      "python3 -m unittest discover -s .claude/skills/chabagan-project/scripts": "OK",
+      "scoped pytest (guardrails, guards, reasoning adapters, architecture, R faults, agent loop, correction reuse, slo, counters, blast, resilience, live adapters)": "176 passed",
+      "ops.entrypoints.cli fault-drill": "exit 0, all refused, 0 actions",
+      "ruff check/format": "pass",
+      "npm run typecheck": "pass"
+    },
+    "not_tested": [
+      "chaos suite (needs CHAOS_STACK=1 and owned stack)",
+      "PostgreSQL acceptance with DATABASE_URL",
+      "live LLM calls"
+    ]
+  }
+}

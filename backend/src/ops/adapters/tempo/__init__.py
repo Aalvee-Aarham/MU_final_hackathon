@@ -20,7 +20,9 @@ class TempoQuery:
     def __init__(self, backend: LiveBackend, *, max_traces: int = 50, max_range_s: float = 72 * 3600):
         self.backend, self.max_traces, self.max_range_s = backend, max_traces, max_range_s
 
-    def search(self, query: str, start: datetime, end: datetime, limit: int) -> Sequence[dict[str, Any]]:
+    def search(
+        self, query: str, start: datetime, end: datetime, limit: int, *, refresh: bool = False
+    ) -> Sequence[dict[str, Any]]:
         if (end - start).total_seconds() > self.max_range_s:
             raise ValueError(f"trace query range exceeds {self.max_range_s / 3600:.0f} h")
         data = self.backend.get_json(
@@ -33,6 +35,7 @@ class TempoQuery:
                 "spss": 100,
             },
             what=f"traceql {query}",
+            refresh=refresh,
         )
         return [
             {
@@ -47,7 +50,7 @@ class TempoQuery:
             for t in data.get("traces") or []
         ]
 
-    def get(self, trace_id: str) -> Sequence[dict[str, Any]]:
-        data = self.backend.get_json(f"/api/traces/{trace_id}", None, what=f"trace {trace_id}")
+    def get(self, trace_id: str, *, refresh: bool = False) -> Sequence[dict[str, Any]]:
+        data = self.backend.get_json(f"/api/traces/{trace_id}", None, what=f"trace {trace_id}", refresh=refresh)
         batches = data.get("batches") or data.get("resourceSpans") or (data.get("trace") or {}).get("resourceSpans")
         return spans_from_otlp({"resourceSpans": batches or []})

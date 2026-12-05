@@ -217,9 +217,8 @@ class ErrorBudgetCalculator:
             dict: Budget status including remaining budget, burn rate, etc.
         """
         if total_events == 0:
-            sli = 1.0
-        else:
-            sli = good_events / total_events
+            return {"sli": None, "compliant": None, "reason": "no_data", "total_events": 0}
+        sli = good_events / total_events
 
         budget_used = 1 - sli
         budget_remaining = self.total_budget - budget_used

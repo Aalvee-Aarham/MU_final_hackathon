@@ -1,4 +1,4 @@
-"""Evidence records and run scope (plan.md D22, docs/03 EvidenceRef). Stdlib only.
+"""Evidence records and run scope (D22, docs/architecture/contracts.md). Stdlib only.
 
 Every stored record has a run-scoped ID `run:<run_id>:<source>:<original id or fingerprint>`. The model only ever
 sees short aliases (`E12` for evidence, `C3` for candidates); the registry maps them back server-side. A token that

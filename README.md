@@ -1,289 +1,443 @@
 # CHA-BAGAN OPS AI
 
-**An evidence-first AI incident commander for a payments platform. The AI investigates, code enforces the rules, and humans make every decision that matters.**
+**Evidence-first incident analysis and guarded remediation for a synthetic payments platform.**
 
-When the fictional Kolapata Pay platform starts burning its error budget, CHA-BAGAN measures the real user impact,
-collects metrics, logs, traces and change records, and asks a real LLM to name the change that caused it, with
-citations. It then proposes the least invasive safe fix, waits for the right human to approve the exact plan, applies
-it, and **proves** the recovery before a human may close the incident.
+![Python](https://img.shields.io/badge/python-%E2%89%A53.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688?logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React_18-Vite_5-61DAFB?logo=react&logoColor=black)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17%2F18-4169E1?logo=postgresql&logoColor=white)
+![OpenTelemetry](https://img.shields.io/badge/OpenTelemetry-Collector-425CC7?logo=opentelemetry&logoColor=white)
+![Status](https://img.shields.io/badge/status-hackathon_build-orange)
 
-![Incident view: confirmed cause with evidence, ranked candidates and ruled-out alternatives](artifacts/evidence/ui-walkthrough/advanced-I/03-attributed.jpg)
+CHA-BAGAN OPS AI watches the SLOs of *Kolapata Pay*, a fictional payments system. When reliability degrades it computes
+the error-budget impact, correlates metrics, logs, traces and change events into run-scoped evidence, and asks a real
+LLM to attribute a cause. Code validates every model output. The agent can only **propose**; humans approve the exact
+plan, a separate worker executes it exactly once against a simulated plant or a local Git PR saga, recovery is
+verified independently, and **only a human closes** the incident.
 
-<sub>Scenario I, recorded from the real UI: a real LLM traced 503s on `payments-api` to a one-line `DestinationRule`
-change (`http1MaxPendingRequests 1024 → 10`), cited 10 evidence records, and ruled out a deploy and a feature flag.</sub>
+> Built for the AI Builders Hackathon 2026 (MU final). The official problem statement and fixtures are authoritative;
+> see [source precedence](docs/project/sources.md). All targets are local and synthetic; there are no writes to a real
+> cluster and no customer data.
 
----
+## Contents
 
-## Why it stands out
+- [Highlights](#highlights)
+- [Architecture](#architecture)
+- [Incident lifecycle](#incident-lifecycle)
+- [Safety model](#safety-model)
+- [Tech stack](#tech-stack)
+- [Getting started](#getting-started)
+- [Using the app](#using-the-app)
+- [Configuration](#configuration)
+- [API overview](#api-overview)
+- [Integrations](#integrations)
+- [Testing](#testing)
+- [Project structure](#project-structure)
+- [Documentation](#documentation)
+- [Known limitations](#known-limitations)
+- [Contributing](#contributing)
+- [Attribution and license](#attribution-and-license)
 
-| | |
-|---|---|
-| **Real AI, honestly bounded** | Every attribution is a real LLM call (Groq Qwen3 → Groq GPT-OSS-120B → Gemini, rotating key pools). The model only *proposes*. Its output is schema-locked, and every claim must cite evidence IDs that exist. If the model is unavailable, a deterministic rules adapter takes over and the UI labels the result "not an AI result". |
-| **Five layers of defence in code, not in a prompt** | Untrusted input → validated output → 9-guard policy chain → re-check right before the effect → independent verification. Scenario R's fault drill feeds 9 malicious or broken model outputs: **9/9 refused, 0 actions executed**. |
-| **Verification is real** | "Request returned 200" never counts as success. Cause removed, symptom resolved and hold period are checked separately. Scenario M (cause reverted but symptom persists) is caught and escalated, not closed. |
-| **Production-shaped platform** | Event-sourced store + transactional outbox on PostgreSQL, a separate worker, two independent APIs behind an active health-checking load balancer, idempotent commands. Kill an API or the worker mid-action and the effect still happens exactly once (9 chaos drills pass). |
-| **Real telemetry stack** | The organizer's data is replayed through a real OpenTelemetry Collector into Prometheus, Loki and Tempo, and read back through typed live adapters. The platform observes itself too: it has its own SLO, alerts and a dead-man switch. |
-| **Every scenario, end to end** | All 17 requirements (R1–R17), scenarios A–R and the 10 published variants. Each scenario was driven through the real UI in headless Chrome, with screenshots as evidence. |
-| **Measured, not claimed** | 658 backend tests pass. 150+ evidence manifests record the command, commit and outcome. We also ran a public benchmark (Cloud-OpsBench) and published a negative result. |
+## Highlights
 
-## How it works
+- **Honest SLO math.** Error budgets and multi-window burn rates are computed in pure Python. Values that cannot be
+  derived from the data are `unknown` (`null`), never zero.
+- **Evidence-bound reasoning.** A real model chooses bounded reads and proposes a cause. It must cite evidence the run
+  collected, and the system declines rather than guesses when evidence is missing.
+- **Five guardrail layers in code**: untrusted-input scanning, schema validation, per-step validation, a nine-guard
+  chain, and a re-check at execution time.
+- **Durable execution.** An append-only event store, a transactional outbox, idempotency keys and a leased worker
+  ensure an interrupted effect is never blindly repeated.
+- **High availability by design.** Two independently startable APIs sit behind a Traefik load balancer with active
+  `/readyz` checks. All state, approvals and quotas live in shared PostgreSQL, never in process memory.
+- **Real telemetry pipeline.** Organizer fixtures are replayed through the OpenTelemetry Collector into Prometheus,
+  Loki and Tempo (R7).
+- **Explicit fallback.** Without provider access, a rules adapter runs and is labelled non-AI. Model results are never
+  fabricated.
+
+## Architecture
+
+The backend is a hexagonal ("ports and adapters") Python core. The domain is framework-free; adapters perform all I/O.
 
 ```mermaid
 flowchart LR
-    A[Alert / Run] --> O[Observe<br/>SLO + burn-rate math]
-    O --> C[Correlate<br/>metrics · logs · spans · changes]
-    C --> AT[Attribute<br/>real LLM, schema-locked]
-    AT -->|propose only| H1{{Human confirms<br/>or corrects cause}}
-    H1 --> P[Plan<br/>least-invasive rung + 9 guards]
-    P --> H2{{Right role approves<br/>exact plan digest}}
-    H2 --> X[Execute<br/>worker re-checks every guard]
-    X --> V[Verify<br/>cause removed · symptom gone · hold]
-    V -->|failed, bounded| P
-    V --> H3{{Human closes}}
+    op(["Operator<br/>SRE / Platform / Owner / Manager"])
+
+    subgraph client["Client"]
+        ui["Operator UI<br/>React 18 + Vite :5173"]
+    end
+
+    subgraph edge["Edge"]
+        lb["Traefik LB :8080<br/>active /readyz every 2 s<br/>rate limit + in-flight cap"]
+    end
+
+    subgraph app["Application tier"]
+        api1["api-1 :8001<br/>FastAPI"]
+        api2["api-2 :8002<br/>FastAPI"]
+        worker["Worker<br/>leased outbox consumer<br/>plant exporter :9464"]
+    end
+
+    pg[("PostgreSQL<br/>events · outbox · idempotency<br/>projections · control · heartbeats")]
+
+    subgraph targets["Remediation targets (local)"]
+        plant["Simulated mesh plant<br/>labelled simulated"]
+        git["Local bare Git repo<br/>PR saga"]
+    end
+
+    llm["LLM provider chain<br/>OpenAI-compatible + key pools<br/>labelled rules fallback"]
+
+    subgraph obs["Observability"]
+        col["OTel Collector<br/>:4318 OTLP · :13133 health"]
+        prom["Prometheus :9090"]
+        loki["Loki :3100"]
+        tempo["Tempo :3200"]
+    end
+
+    fix[/"Organizer fixtures<br/>read-only replay"/]
+
+    op --> ui --> lb
+    lb --> api1 & api2
+    api1 & api2 -- "events + outbox<br/>one transaction" --> pg
+    worker -- "claim lease / record" --> pg
+    worker --> llm
+    worker --> plant & git
+    api1 & api2 & worker -. OTLP .-> col
+    fix -. replay .-> col
+    plant -. scrape .-> col
+    col --> prom & loki & tempo
+    worker -- "PromQL / LogQL / TraceQL" --> prom & loki & tempo
 ```
 
-Every arrow is a command against an append-only event log. Approvals bind to the SHA digest of the exact plan, so a
-plan edited after approval needs approval again. Remediations run on a labelled simulated plant or through a Git PR
-saga (local bare repo, or GitHub + Argo CD). Nothing writes to a real cluster.
-
-**Architecture** (details: [C4 context](docs/c4/context.md), [C4 container](docs/c4/container.md)):
+**Layering inside the backend**
 
 ```mermaid
 flowchart TB
-    UI[React operator UI] --> LB[Traefik LB<br/>active health checks, rate limits]
-    MCP[Claude / MCP clients] --> LB
-    LB --> API1[api-1 FastAPI]
-    LB --> API2[api-2 FastAPI]
-    API1 & API2 --> PG[(PostgreSQL<br/>event store + outbox)]
-    W[Worker<br/>pipeline · saga · verification] --> PG
-    W --> LLM[LLM chain<br/>Groq → Gemini → rules]
-    W --> TEL[Prometheus · Loki · Tempo]
-    COL[OTel Collector] --> TEL
-    API1 & API2 & W -. own spans/metrics .-> COL
+    entry["entrypoints/<br/>HTTP API · CLI · worker · composition"]
+    appl["application/<br/>commands · queries · stages · execution · saga · projections"]
+    dom["domain/<br/>SLO + counters · evidence · lifecycle · capabilities · policy · guards · ports"]
+    adp["adapters/<br/>telemetry · reasoning · PostgreSQL store · plant · Git PR · notify · config"]
+
+    entry --> appl --> dom
+    adp -- implements ports --> dom
+    entry -- wires --> adp
 ```
 
-The core is pure, framework-free Python (hexagonal: domain → application → typed ports → adapters). All SLO math,
-lifecycle, policy, authorization, idempotency, budgets and kill-switch decisions are code. Architecture tests enforce
-the layer boundaries.
+The domain imports only the standard library. Architecture tests in `backend/tests/architecture/` enforce these
+boundaries. Further views: [architecture overview](docs/architecture/overview.md), C4
+[context](docs/architecture/c4/context.md) and [containers](docs/architecture/c4/container.md), and the
+[ADRs](docs/architecture/adr/README.md).
 
-## Requirement coverage
+## Incident lifecycle
 
-| Req | What | Status | Proof |
-|---|---|---|---|
-| R1 | SLO / error-budget math with exclusions, two-window burn | VERIFIED | `tests/unit/test_slo.py` |
-| R2 | Change attribution with cited evidence | VERIFIED | `tests/acceptance/test_attribution.py`, re-seeded fixtures with renamed IDs |
-| R3 | Blast radius, severity, retry amplification | VERIFIED | `tests/unit/test_blast_severity.py` |
-| R4 | Remediation ladder + guards | VERIFIED | `test_plan_ladder.py`, `test_guards.py` |
-| R5 | Lifecycle commands, event sourcing, replay | VERIFIED | `test_commands.py`, `tests/replay/`, restart persistence 7/7 |
-| R6 | Worker execution, human closure | VERIFIED | `tests/integration/test_worker.py` |
-| R7 | Real Collector + Prometheus/Loki/Tempo | VERIFIED | `tests/contract/` live 6/6 |
-| R8 | 72 h counter evaluator | VERIFIED | `test_counters.py` (+ `promtool` rule check) |
-| R9 | Typed fixture/live adapters, degradation | VERIFIED | `test_live_adapters.py`, `test_live_degradation.py` |
-| R10 | Multi-source, mechanism-ranked candidates | VERIFIED | `test_mechanisms_fixtures.py` (I, J, K, L, P, variants) |
-| R11 | GitOps remediation saga, approval | VERIFIED (local git; GitHub/Argo CD against fakes) | `tests/integration/test_saga.py` |
-| R12 | Verification (cause / symptom / hold) | VERIFIED (simulated plant, labelled) | `test_verification.py` |
-| R13 | Self-observability, alerts, dead-man | VERIFIED | `test_alerts.py`, chaos `collector_outage` |
-| R14 | Calibration and correction reuse | VERIFIED | `test_correction_reuse.py` |
-| R15 | Bounded agent loop, budgets, takeover | VERIFIED | `test_agent_loop.py`, chaos agent drills |
-| R16 | Runtime model guardrails | VERIFIED | `test_guardrails.py`, `test_scenario_r_faults.py`, [ADR 005](docs/adr/005-runtime-model-guardrails.md) |
-| R17 | HA: two APIs, active LB, worker recovery | VERIFIED | `CHAOS_STACK=1 tests/chaos` 9/9; LB removes a killed API in 1.4 s |
+Lifecycle transitions are enforced in `backend/src/ops/domain/lifecycle.py`. `RESOLVED` requires both a recorded
+verification and a human closure record.
 
-Per-scenario status (A–R + variants), commits and evidence paths: [`PROGRESS.md`](PROGRESS.md). Requirement specs:
-[`docs/requirements/`](docs/requirements/). Traceability: [`docs/08-TRACEABILITY.md`](docs/08-TRACEABILITY.md).
+```mermaid
+stateDiagram-v2
+    [*] --> DETECTED
+    DETECTED --> ATTRIBUTING
+    ATTRIBUTING --> ATTRIBUTED: cause proposed with evidence
+    ATTRIBUTING --> NEEDS_REVIEW: analyzer declines
+    NEEDS_REVIEW --> ATTRIBUTING: human confirms or corrects
+    ATTRIBUTED --> PLANNING
+    PLANNING --> AWAITING_APPROVAL: needs a named approver
+    PLANNING --> EXECUTING: autonomy allows
+    PLANNING --> ESCALATED
+    AWAITING_APPROVAL --> EXECUTING: exact digest approved
+    AWAITING_APPROVAL --> NEEDS_REVIEW
+    AWAITING_APPROVAL --> ESCALATED
+    EXECUTING --> VERIFYING
+    EXECUTING --> ESCALATED
+    VERIFYING --> RESOLVED: verified + human closure
+    VERIFYING --> PLANNING: not recovered
+    VERIFYING --> ESCALATED
+    ESCALATED --> PLANNING
+    RESOLVED --> ATTRIBUTING: reopen (history kept)
+```
 
-## Quick start
+**What happens after you click Run on a scenario**
 
-Prerequisites: Git Bash (Windows) or bash (Linux), [`uv`](https://docs.astral.sh/uv/), Node 20+, PostgreSQL 17/18
-server binaries on `PATH` (`initdb`, `pg_ctl`, `psql`), and the telemetry/LB binaries in `tools/bin/` (versions and
-checksums in [`infra/BINARIES.md`](infra/BINARIES.md)). No Docker and no admin rights needed.
+```mermaid
+sequenceDiagram
+    autonumber
+    actor H as Human (SRE / Platform)
+    participant API as API (via LB)
+    participant DB as PostgreSQL
+    participant W as Worker
+    participant M as LLM chain
+    participant T as Plant / Git
+
+    H->>API: POST /runs
+    API->>DB: append run event + outbox row (one transaction)
+    W->>DB: claim outbox row (lease)
+    W->>W: Observe: SLO, burn rate, blast radius
+    W->>W: Correlate: metrics, logs, spans, changes
+    W->>M: one schema-bound attribution step
+    M-->>W: candidate cause citing evidence IDs
+    W->>DB: validated proposal, or decline
+    H->>API: confirm or correct the cause, then propose a plan
+    H->>API: approve the exact plan digest (role-checked)
+    H->>API: execute (idempotency key)
+    W->>W: re-check every guard
+    W->>T: dry-run, apply, inspect (or compensate)
+    W->>DB: verify cause removed, symptom resolved, hold
+    H->>API: close (human only)
+```
+
+## Safety model
+
+| Layer | What it enforces | Where |
+| --- | --- | --- |
+| 1. Untrusted input | Tool and log output reaches the model only inside `<untrusted>` blocks and is scanned for injection | `backend/src/ops/domain/guardrails.py` |
+| 2. Output schema | Every model response is parsed against a strict schema; free text never becomes an action | `backend/src/ops/domain/guardrails.py` |
+| 3. Step validation | Cited evidence must exist in this run; tools must be on the allowlist; budgets and loop limits apply | `backend/src/ops/domain/guardrails.py` |
+| 4. Guard chain | `shadow_mode`, `human_recency`, `emergency`, `self_heal_ownership`, `sync_window`, `idempotency`, `blast_radius`, `autonomy`, `approval` | `backend/src/ops/domain/guards.py`, `config/policy.yaml` |
+| 5. Execution re-check | The worker re-evaluates all guards immediately before any effect; kill switch and quotas are shared state | `backend/src/ops/application/execution.py` |
+
+**Remediation ladder.** The planner walks the ladder in order and picks the least invasive rung valid for the
+attributed mechanism, recording why each lower rung was skipped.
+
+| Rung | Idempotent | Autonomy | Channel |
+| --- | --- | --- | --- |
+| `retry_with_backoff` | yes | L3 | out of band |
+| `refresh` | yes | L3 | out of band |
+| `circuit_break` | yes | L3 | out of band (single route) |
+| `fall_back` | yes | L2 | out of band |
+| `roll_back` | yes | L2 | out of band |
+| `open_revert_pr` | yes | L1 | Git PR saga |
+| `quarantine` | no | L2 | out of band |
+| `escalate` | yes | L0 | none |
+
+The model never sets policy or state, approves, closes, or gets a shell. `config/policy.yaml` caps executed actions at
+3 per hour on purpose.
+
+## Tech stack
+
+| Area | Technology |
+| --- | --- |
+| Backend | Python ≥ 3.12, FastAPI, uvicorn, pydantic 2, psycopg 3, httpx, PyYAML, OpenTelemetry SDK + OTLP/HTTP exporter |
+| Tooling | `uv` (locked in `backend/uv.lock`), pytest, ruff |
+| Frontend | React 18, TanStack Query 5, TypeScript 5, Vite 5 |
+| Data | PostgreSQL 17/18 (event store, outbox, projections) |
+| Observability | OpenTelemetry Collector Contrib 0.111.0, Prometheus 2.54.1, Loki 3.2.0, Tempo 2.6.0 |
+| Edge | Traefik 3.1.6 |
+| Remediation | Git ≥ 2.40 (local PR saga), simulated mesh plant |
+
+Pinned versions and checksums are in [infra/BINARIES.md](infra/BINARIES.md). Nothing third-party is vendored into git.
+
+## Getting started
+
+### Prerequisites
+
+- bash (Linux) or Git Bash (Windows); no Docker or admin rights required
+- [`uv`](https://docs.astral.sh/uv/) and Node.js 20+
+- PostgreSQL 17 or 18 server binaries on `PATH` (`initdb`, `pg_ctl`, `psql`)
+- Telemetry and LB binaries in `tools/bin/`. On Linux without root, [infra/BINARIES.md](infra/BINARIES.md) shows how to
+  unpack PostgreSQL 18 and the five binaries there, then `export PATH=$PWD/tools/bin:$PATH`.
+- Organizer fixtures in `reference/official/` (immutable)
+
+### Install and run
 
 ```bash
-cp .env.example .env            # add LLM key pools: GROQ_API_KEYS / GEMINI_API_KEYS (comma-separated)
-(cd backend && uv sync) && npm --prefix frontend install
-LOAD_DATASET=I bash scripts/demo-up.sh     # PostgreSQL + Collector/Prometheus/Loki/Tempo + api-1/api-2 + worker + Traefik + UI
+test -e .env || cp .env.example .env          # then add provider keys privately; never commit .env
+(cd backend && uv sync --frozen) && npm --prefix frontend ci
+
+LOAD_DATASET=I bash scripts/demo-up.sh        # PostgreSQL + telemetry stack + api-1/api-2 + worker + Traefik + UI
 ```
 
-- UI: http://localhost:5173 · API (through the LB): http://127.0.0.1:8080
-- Stop: `bash scripts/demo-down.sh` (data stays in `runtime/`)
-- Fresh demo database: `bash scripts/pg-local.sh reset`
-- After an upgrade: `(cd backend && uv run python -m ops.entrypoints.cli rebuild --write --verify)`
-- Ports can be moved: `API1_PORT`, `API2_PORT`, `LB_PORT`, `UI_PORT`, `PGPORT`.
+| Service | URL |
+| --- | --- |
+| Operator UI | http://localhost:5173 |
+| API (through the load balancer) | http://127.0.0.1:8080 |
+| Prometheus / Loki / Tempo | http://127.0.0.1:9090 · :3100 · :3200 |
 
-Organizer fixtures live unmodified in `reference/official/` (source:
-[LotifurShabbir/pset_final](https://github.com/LotifurShabbir/pset_final) @ `c8f9c46`).
+### Stop, reset and upgrade
 
-## Demo in 3 minutes
+```bash
+bash scripts/demo-down.sh                     # stop everything; data stays in runtime/
+bash scripts/pg-local.sh reset                # fresh demo database (scoped reset)
+(cd backend && uv run python -m ops.entrypoints.cli rebuild --write --verify)   # refresh projections after an upgrade
+```
 
-The full click path is in [`docs/DEMO-SCRIPT.md`](docs/DEMO-SCRIPT.md). Short version:
+Ports can be moved with `API1_PORT`, `API2_PORT`, `LB_PORT`, `UI_PORT` and `PGPORT`. `stack-up.sh` refuses to start if
+an API or LB port is held by a process it did not start, so the LB never routes to a stranger. For rehearsals that need
+more than 3 actions per hour, point `CHABAGAN_CONFIG` at a scratch copy of `config/` with a higher
+`max_actions_per_hour`; never edit the checked-in policy.
 
-1. **Command center** → pick scenario **I** → **Run**. Within seconds the AI attributes the incident (the AI trajectory tab shows every step).
-2. As **SRE**: **Confirm** the cause → **Propose plan**. The ladder picks the least invasive valid rung and shows all guards.
-3. Switch the role to **Platform engineer** → approve the exact plan digest → **Execute**.
-4. Watch verification refuse a fake recovery (Git still holds the bad config) → propose the revert PR → verified.
-5. As **SRE**: close with a rationale. **Review (PIR)** shows the generated blameless postmortem.
+See [setup](docs/operations/setup.md) and the [runbook](docs/operations/runbook.md) for details and recovery steps.
 
-Demo roles (header selector): **SRE**, **Platform engineer**, **Service owner**, **Manager**. The API enforces the
-role-capability matrix. The UI only hides what a role cannot do. Bangla UI is one click away.
+## Using the app
 
-**Scenarios E and H** have no config/deploy cause, so the analyzer declines on purpose rather than inventing one. An
-SRE uses **Correct the cause** on the Next step card. E then gets a one-replica quarantine, and H escalates with the
-full evidence bundle.
+**Roles.** Pick a role in the header selector. The API enforces the capability matrix in
+`backend/src/ops/domain/capabilities.py`; a locked button offers to switch to the role that can act.
 
-## Operator features and integrations
+| Role | Can do |
+| --- | --- |
+| SRE | Start runs, review causes, propose and edit plans, approve non-mesh actions, execute, change controls, reopen, **close** (the only closing role) |
+| Platform engineer | Start runs, review causes, propose and edit plans, approve mesh and other actions, review Git PR diffs, execute, change controls, reopen |
+| Service owner | Read, and review causes for their own service only |
+| Manager | Read-only oversight |
 
-Each sits behind an existing port and keeps the same rule: the agent proposes, humans approve, code enforces. Items
-marked **demo** are labelled as such in the API and UI.
+**Typical flow.** Open the Command center, choose a scenario and click **Run**. A banner links to the new incident.
+Review the evidence and the proposed cause, propose a plan, approve it with the right role, execute, wait for
+verification, then close.
 
-| Feature | How | Notes |
-|---|---|---|
-| **Ops chat** | **Chat** page | Ask questions about incidents. Answers are grounded in the event log and evidence. |
-| **Scenario builder** | **Scenarios** page | Author a custom fixture (Part I or Part II format), validate with a dry run, save as `custom/<slug>`. Organizer fixtures stay byte-identical. |
-| **CHA as an MCP server** | `.mcp.json` registers `cha-bagan` for Claude Code. Others: `uv run --directory backend python -m ops.entrypoints.mcp_server` | 9 read/investigate tools (`list_incidents`, `get_trajectory`, `start_investigation`, ...). Approve, execute, close and the kill switch are deliberately **not** exposed. |
-| **MCP client** for the agent | `config/adapters.yaml` `mcp.servers` + allowlist `mcp:<server>:<tool>` in `policy.yaml` | Output reaches the model only inside `<untrusted>` blocks and is never citable evidence. Destructive tools are refused. |
-| **Alertmanager webhook** | `POST /integrations/alertmanager` (Bearer `ALERT_WEBHOOK_TOKEN`); `bash scripts/demo-alert.sh` | Deduplicated across both APIs. **Demo routing:** alert labels map to a recorded replay. |
-| **Slack approvals** | **Chat (demo Slack)** page; `POST /integrations/slack/interactions` | Slack v0 signature check. Every click is the normal `approve` command. **Demo** channel. |
-| **GitHub PRs + Argo CD** | `gitops.provider: github` + `GITHUB_TOKEN`, `gitops.argocd.url` + `ARGOCD_TOKEN` | Merge pinned to the reviewed head, never forced. "Synced" only when Argo CD reports the merge SHA. |
-| **Shadow mode** | **Shadow** toggle in the status strip | Every effect is refused. `GET /shadow/report` scores the agent against human verdicts. |
-| **Postmortem draft** | Incident → **Review (PIR)** tab | Blameless Markdown built from the event log only. Unknowns stay `[TBD]`. E-mail addresses are redacted. |
-| **Second-fault check** | `GET /incidents/{id}/coverage` | Flags failures the confirmed cause cannot explain. On all 27 datasets: 18 explained, 9 unknown, 0 false alarms. |
-| **OIDC login** | `AUTH_MODE=oidc` + `OIDC_ISSUER/AUDIENCE/JWKS_URL`; groups → roles in `config/auth.yaml` | RS256/ES256 signature, issuer, audience and expiry checked. A token can never grant the agent or system role. |
-| **Overload protection** | `infra/lb/dynamic.yml`, `API_MAX_IN_FLIGHT`, `PG_POOL_MAX` | 600-request flood: 350 served, 250 fast 429s, normal traffic unaffected. |
-| **Topology from traces** | `uv run python -m ops.entrypoints.cli topology advanced/I` | Diffs the observed call graph against `config/topology.yaml` and proposes YAML. Never edits the file. |
+**Scenarios E and H** have no config or deploy cause, so the analyzer declines on purpose. An SRE uses **Correct the
+cause** on the incident's Next step card (or `POST /incidents/{id}/attribution` with `decision: "correct"`; see
+[contracts](docs/architecture/contracts.md)). E then plans a one-replica quarantine; H escalates with the full evidence
+bundle.
+
+New to the UI? [The 3-minute demo](docs/operations/demo.md) is a click path.
+`tools/ui-walkthrough/walkthrough.cjs` drives the same UI in headless Chrome for every scenario and writes screenshots
+and a manifest to `artifacts/evidence/ui-walkthrough/`.
 
 ## Configuration
 
-| Where | What |
-|---|---|
-| `.env` (from `.env.example`, gitignored) | `DATABASE_URL`, `OTEL_EXPORTER_OTLP_ENDPOINT`, LLM chain (`LLM_*`, `LLM_FALLBACK_*`, `LLM_FALLBACK2_*`) and key pools; `ALERT_WEBHOOK_TOKEN`, `SLACK_SIGNING_SECRET` (unset = disabled) |
-| `config/slo.yaml` | SLO objectives, windows, burn-rate tiers, exclusion rules |
-| `config/policy.yaml` | remediation ladder, mechanism → valid rungs, guards, autonomy, approver roles, agent budget, tool allowlist |
-| `config/topology.yaml` | services, routes, ownership, controllers |
-| `config/adapters.yaml` | telemetry source (`fixture` / live), endpoints, MCP servers, GitOps provider |
-| `config/alerts.yaml`, `config/chat.yaml`, `config/auth.yaml` | alert routing (demo), Slack user mapping, OIDC group → role |
+| File | Purpose |
+| --- | --- |
+| `.env` (from `.env.example`, gitignored) | Database URL, OTLP endpoint, instance ID, LLM provider chain and key pools, integration secrets |
+| `config/slo.yaml` | SLO objectives, windows, burn-rate tiers, exclusions (R1, R6) |
+| `config/policy.yaml` | Guard order, ladder, mechanism → valid rungs, autonomy, approver roles, agent budget, tool allowlist |
+| `config/topology.yaml` | Services, routes, ownership, controllers |
+| `config/adapters.yaml` | Telemetry source (`fixture` or live Prometheus/Loki/Tempo), MCP servers, GitOps provider, Argo CD |
+| `config/alerts.yaml`, `config/chat.yaml`, `config/auth.yaml` | Alert routing (demo), Slack identities, OIDC group → role mapping |
+| `infra/` | Collector, Prometheus, Tempo, Loki and Traefik configs used by `scripts/stack-up.sh` |
 
-**AI provider:** any OpenAI-compatible endpoint. Keys stay server-side and never reach the UI, logs or git.
-`uv run python -m ops.entrypoints.cli llm-smoke --adapter llm` makes one real call and writes an evidence manifest.
-`LLM_HEDGE=2` sends each agent step to two Groq keys at once and keeps the first good answer. Measured end to end
-over 4 incidents per setting: mean time to a proposed cause 8.9 s → 7.8 s, for 2× the tokens
-(`artifacts/evidence/llm-hedge-e2e-20261205T021422Z/`, `scripts/llm_hedge_bench.py`).
-`config/policy.yaml` allows 3 executed actions per hour on purpose. For rehearsals, point `CHABAGAN_CONFIG` at a copy
-with a higher `max_actions_per_hour`.
+**AI provider.** Configured server-side through an OpenAI-compatible adapter. `LLM_*` is tried first, then
+`LLM_FALLBACK_*`, `LLM_FALLBACK2_*` and `LLM_FALLBACK3_*`, each with a rotating key pool. `GET /agent/config` shows the
+active chain without secrets. Make one authorized real call with
+`uv run python -m ops.entrypoints.cli llm-smoke --adapter llm`. The full variable list is in
+[configuration](docs/operations/configuration.md).
 
-## Testing and evidence
+## API overview
+
+All endpoints are served by both API instances behind the load balancer. Highlights:
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/healthz` | Liveness |
+| GET | `/readyz` | Readiness, used by the LB's active health check |
+| POST | `/runs` | Start a scenario run (stored with an outbox row) |
+| GET | `/incidents` | List incidents |
+| GET | `/incidents/{incident_id}` | Incident detail, evidence and history |
+| POST | `/incidents/{incident_id}/attribution` | Confirm or correct the cause |
+| POST | `/incidents/{incident_id}/plans` | Propose a remediation plan |
+| POST | `/incidents/{incident_id}/approvals` | Approve an exact plan digest |
+| POST | `/incidents/{incident_id}/actions` | Execute with an idempotency key |
+| POST | `/incidents/{incident_id}/closure` | Human closure after verification |
+| GET | `/incidents/{incident_id}/postmortem` | Blameless postmortem draft from the event log |
+| POST | `/control/kill-switch` | Stop all effects (shared state) |
+| GET | `/platform/status` | Self-observability of APIs, worker, store and collector |
+
+Request and response contracts, error codes and event vocabulary are in [contracts](docs/architecture/contracts.md).
+
+## Integrations
+
+Each integration sits behind an existing port and keeps the same rules: the agent proposes, humans approve, code
+enforces. Items marked **demo** are labelled as such in the API and UI.
+
+| Feature | How to use it | Status |
+| --- | --- | --- |
+| MCP read tools | `config/adapters.yaml` `mcp.servers` plus an allowlist entry `mcp:<server>:<tool>` in `policy.yaml` | stdio and streamable HTTP client. Output is untrusted, injection-scanned and never citable evidence; destructive tools are refused |
+| Alertmanager webhook | `POST /integrations/alertmanager` with `Authorization: Bearer $ALERT_WEBHOOK_TOKEN`; `bash scripts/demo-alert.sh` | Deduplicated across both APIs. **Demo routing:** alerts map to a recorded replay |
+| Slack approvals | **Chat (demo Slack)** page; `POST /integrations/slack/interactions` with `SLACK_SIGNING_SECRET` | v0 signature check. Every click is the normal `approve` command, so role rules still apply. **Demo** channel |
+| GitHub PRs + Argo CD | `gitops.provider: github` (+ `GITHUB_TOKEN`), `gitops.argocd.url` (+ `ARGOCD_TOKEN`) | Merge pinned to the reviewed head, never forced. Tested against in-repo fakes; default is the local bare repo |
+| Shadow mode | **Shadow** toggle, or `POST /control/flags` with `shadow_mode`; `GET /shadow/report` | Refuses every effect and scores the agent against human verdicts |
+| Postmortem draft | Incident → **Review (PIR)** tab | Built from the event log only; unknowns are `[TBD]`, e-mail addresses redacted |
+| Second-fault check | `GET /incidents/{incident_id}/coverage` | Flags failures the confirmed cause does not explain; never auto-remediates them |
+| Topology from traces | `uv run python -m ops.entrypoints.cli topology advanced/I` | Derives call edges from spans and proposes YAML; never edits the file |
+| OIDC login | `AUTH_MODE=oidc` + `OIDC_ISSUER`, `OIDC_AUDIENCE`, `OIDC_JWKS_URL` | JWT verified (RS256/ES256); can never grant the agent or system role. API only; the UI still uses the demo selector |
+| Benchmark scorer | `uv run python tests/eval/public_bench.py --cases c.jsonl --predictions p.jsonl` | OpenRCA-style strict scoring with abstention. Bundled data is synthetic |
+
+Details: [integrations](docs/operations/integrations.md).
+
+## Testing
+
+Use only a disposable test database: integration tests truncate tables, and chaos tests stop owned demo processes.
+Recorded results in `artifacts/evidence/` are historical; rerun before claiming readiness.
 
 ```bash
 cd backend
-uv run ruff check .
-DATABASE_URL=postgresql://ops:ops@127.0.0.1:55432/ops_test uv run pytest -q   # unit · integration · acceptance · replay · contract · architecture
-CHAOS_STACK=1 uv run pytest tests/chaos -q                                     # needs demo-up: kill api-2, worker crash, DB down, Collector outage ...
-uv run python -m ops.entrypoints.cli fault-drill                               # scenario R: 9/9 refused, 0 actions
-uv run python -m ops.entrypoints.cli llm-smoke --adapter llm                   # one real provider call
-cd .. && uv run --project backend python scripts/smoke_latency.py                # live smoke (17 checks) + p50/p95/p99 via the LB
-cd frontend && npx tsc --noEmit && npm run build
-NODE_PATH=<dir with playwright-core@1.49.1> node tools/ui-walkthrough/walkthrough.cjs   # every scenario through the UI, headless Chrome
+uv run ruff check . && uv run ruff format --check .
+CHABAGAN_NO_DOTENV=1 CHABAGAN_REASONING=rules uv run pytest tests/unit tests/architecture -q   # no database needed
+uv run pytest -q                                   # full suite; DATABASE_URL must target a disposable database
+CHAOS_STACK=1 uv run pytest tests/chaos -q         # with demo-up running: kill api-2, Collector outage, ...
+uv run python -m ops.entrypoints.cli fault-drill   # scenario R: every unsafe action refused, 0 executed
+uv run python -m ops.entrypoints.cli llm-smoke --adapter llm                                  # one real provider call
+
+cd ../frontend && npm run typecheck && npm run build
+cd .. && python3 scripts/check_docs.py             # docs links, anchors, paths and API inventory
 ```
 
-Last full run (2026-12-05): **658 passed, 2 skipped**, ruff clean, frontend type-check and build clean. Tests write
-evidence manifests (command, commit, outcome) to `artifacts/evidence/`. Set `EVIDENCE_DIR=<scratch dir>` to keep
-local runs out of it.
+Suites live under `backend/tests/`: `unit`, `architecture`, `integration`, `acceptance`, `contract`, `replay`,
+`chaos`, `api` and `eval`. See [testing](docs/development/testing.md) for the full verification ladder.
 
-**Live smoke + latency** (`scripts/smoke_latency.py`, 2026-12-05, dev laptop, through the LB with both APIs up):
-17/17 smoke checks pass. These include LB spreading load over api-1 and api-2, the role check, and a real run that
-opens an incident in 0.6 s, after which three real LLM agent steps (triage → attributor → verifier, 1.3–2.3 s each,
-no fallback) propose the cause in **6.8 s**. 200 requests per endpoint, paced at 40 req/s under the LB limit,
-0 errors:
+## Project structure
 
-| Endpoint | p50 | p95 | p99 | max |
-|---|---|---|---|---|
-| `/healthz` | 13.5 | 27.7 | 36.2 | 37.7 |
-| `/readyz` | 16.8 | 28.2 | 28.7 | 46.0 |
-| `/platform/status` | 36.7 | 56.9 | 88.3 | 92.3 |
-| `/incidents?limit=50` | 32.7 | 45.7 | 75.6 | 102.0 |
-| `/incidents/{id}` (full event-sourced fold) | 20.8 | 32.2 | 42.3 | 44.4 |
-| `/slo` | 15.8 | 28.1 | 32.1 | 57.3 |
-| `/datasets` | 35.1 | 49.3 | 87.1 | 88.2 |
-| `/runs?limit=30` | 31.3 | 46.4 | 63.5 | 85.3 |
-| **All (1,600 requests)** | **25.1** | **45.5** | **67.4** | **102.0** |
-
-<sub>Milliseconds. Client, LB, APIs, PostgreSQL and the telemetry stack share one laptop. One new TCP connection per
-request. Evidence: `artifacts/evidence/smoke-latency-20261205T005929Z/manifest.json`.</sub>
-
-**Performance tuning (dev laptop).** Pooled PostgreSQL per process: `/readyz` 41 → 3 ms, 59 → 187 req/s per API.
-Config reads are cached by mtime (`/datasets` 440 → 5 ms). Kill switch, shadow flag, approvals and anything a guard
-decides from are never cached.
-
-## Public benchmark: Cloud-OpsBench
-
-We tested our design ideas on public data: [Cloud-OpsBench](https://github.com/LLM4Ops/Cloud-OpsBench) (LLM4Ops,
-arXiv 2603.00468, MIT), 754 recorded Kubernetes failures in Online Boutique and Train-Ticket. We kept the
-benchmark's own agent, prompt and scorer unchanged and varied one thing at a time.
-
-**Harness check** (`gemini-2.5-flash`, 1 case per category): Online Boutique JRA **0.63** vs the published **0.65**
-(n=8, within one case). Our harness does not inflate scores.
-
-**Evidence gate** (Submit rejected unless the suspect was found and inspected by a tool; `gemini-3.1-flash-lite`,
-36 paired cases):
-
-| | Baseline | + Evidence gate |
-|---|---|---|
-| Right component (CA) | 0.64 | 0.67 |
-| Right fault type (FA) | 0.53 | 0.53 |
-| **Both right (JRA)** | **0.50** | **0.47** |
-| Checked key evidence (ECR) | 0.50 | 0.56 |
-
-**Result: no effect.** The gate never fired, and two runs of the same agent disagree on 3 of 36 cases. We report
-this as a negative result. Failure analysis: 13 of 18 misses blamed the wrong component. Small samples, free-tier
-keys. Score reports, per-case rows and the run log are in `artifacts/evidence/cloudopsbench-20261205/`.
-
-```bash
-git clone https://github.com/LLM4Ops/Cloud-OpsBench runtime/bench/Cloud-OpsBench && git -C runtime/bench/Cloud-OpsBench checkout a38ef396
-uv venv runtime/bench/.venv && uv pip install --python runtime/bench/.venv openai pydantic pyyaml
-PY=runtime/bench/.venv/Scripts/python            # Linux/macOS: runtime/bench/.venv/bin/python
-$PY -I tools/cloudopsbench/test_bench.py         # self-check
-$PY -I tools/cloudopsbench/bench.py run --variant baseline --model gemini-3.1-flash-lite --per-cat 5 --take 3 --workers 12
-$PY -I tools/cloudopsbench/bench.py run --variant gate     --model gemini-3.1-flash-lite --per-cat 5 --take 3 --workers 12
-$PY -I tools/cloudopsbench/bench.py score --model gemini-3.1-flash-lite --per-cat 5 --take 3
+```text
+.
+├── backend/
+│   ├── src/ops/
+│   │   ├── domain/          # pure Python: SLO math, evidence, lifecycle, policy, guards, ports
+│   │   ├── application/     # commands, queries, stages, execution, saga, projections
+│   │   ├── adapters/        # telemetry, reasoning (LLM), PostgreSQL store, plant, Git PR, MCP
+│   │   └── entrypoints/     # FastAPI app, CLI, worker, composition root
+│   ├── migrations/          # ordered SQL schema changes
+│   └── tests/               # unit, architecture, integration, acceptance, chaos, ...
+├── frontend/src/            # React UI: api.ts, session, pages/
+├── config/                  # SLO, policy, topology, adapters, alerts, chat, auth
+├── infra/                   # Collector, Prometheus, Loki, Tempo, Traefik, Alertmanager example
+├── scripts/                 # stack/demo up/down, drills, docs checker
+├── tools/                   # local binaries, UI walkthrough
+├── reference/official/      # organizer statement and fixtures (immutable)
+├── docs/                    # maintained handbook
+├── artifacts/evidence/      # executed outputs and measurements
+└── .claude/skills/          # project and helper skills for coding agents
 ```
+
+## Documentation
+
+| Topic | Start here |
+| --- | --- |
+| Handbook index | [docs/README.md](docs/README.md) |
+| Product, roles and sources | [overview](docs/project/overview.md), [sources](docs/project/sources.md), [limitations](docs/project/limitations.md) |
+| Requirements R1–R17 and scenarios | [requirements](docs/requirements/README.md), [scenarios](docs/requirements/scenarios.md) |
+| Architecture | [overview](docs/architecture/overview.md), [contracts](docs/architecture/contracts.md), [decisions](docs/architecture/decisions.md), [concurrency](docs/architecture/concurrency.md), [caching](docs/architecture/caching.md), [simulated plant](docs/architecture/simulated-plant.md) |
+| Operations | [setup](docs/operations/setup.md), [configuration](docs/operations/configuration.md), [telemetry](docs/operations/telemetry.md), [runbook](docs/operations/runbook.md), [demo](docs/operations/demo.md) |
+| Development | [contributing](docs/development/contributing.md), [testing](docs/development/testing.md), [skills](docs/development/skills.md), [model evaluation](docs/development/model-evaluation.md) |
 
 ## Known limitations
 
-- **Remediation target is simulated by design**: a labelled simulated plant, or a local git repository for the PR
-  saga. There are no writes to a real cluster. The plant is calibrated from each incident's own data. When nothing
-  identifies demand, verification stays *pending* rather than claiming success.
-- **Telemetry is the organizer's data replayed into a real local stack.** Error traces are always kept, and about
-  10% of the others are tail-sampled, so live spans are a subset of the fixture (asserted in `tests/contract`).
-- **Live alert runs are not wired yet.** The alert webhook replays a routed dataset (labelled demo).
-- **Integrations were tested against local fakes**, not a real Slack workspace, github.com or Argo CD. OIDC is
-  verified with locally generated keys, and the UI still uses the demo role selector.
-- **One confirmed cause per incident.** Anything that cause cannot explain is flagged as a possible second fault for
-  a human.
-- Values that cannot be computed are shown as **unknown, never zero**.
-- After a restart, Tempo needs about 2–3 minutes to rejoin its ring. Until then `tests/contract` skips with "tempo not
-  ready".
+- **Simulated targets.** Remediation applies to a simulated mesh plant or a local Git repository, by design. The plant
+  is calibrated from each incident's own data and labelled `simulated`. See [simulated plant](docs/architecture/simulated-plant.md).
+- **Replayed telemetry.** Organizer data is replayed into a real local stack. Error traces are always kept; about 10% of
+  other traces are tail-sampled, so live spans are a subset of the fixture.
+- **Live alert runs are not wired.** The Observe stage reads fixtures, so the alert webhook replays a routed dataset.
+- **Integrations tested against fakes.** Slack, GitHub, Argo CD, OIDC and third-party MCP servers were exercised with
+  local fakes or generated keys, not live services. The real-model path with an MCP tool has not been run yet.
+- **One confirmed cause per incident.** Unexplained failures are flagged as a possible second fault for a human.
+- **Tempo warm-up.** After a restart Tempo needs about 2–3 minutes to rejoin its ring; contract tests skip until then.
 
-## Repository map
+Full list: [limitations](docs/project/limitations.md).
 
-| Path | What |
-|---|---|
-| `backend/src/ops/domain/` | pure domain: SLO math, attribution, blast radius, guards, lifecycle |
-| `backend/src/ops/application/` | use cases: commands, pipeline, agent loop, saga, verification, alerts |
-| `backend/src/ops/adapters/` | PostgreSQL store, telemetry (fixture/live), LLM + rules reasoning, GitOps, MCP, OTel |
-| `backend/src/ops/entrypoints/` | FastAPI app, worker, CLI, MCP server |
-| `frontend/` | React 18 + TanStack Query operator UI |
-| `config/`, `infra/`, `scripts/` | policy and SLO config; Collector/Prometheus/Loki/Tempo/Traefik configs; stack scripts |
-| `docs/adr/` | five ADRs: hexagonal core, SLO math and errata, event store/outbox, GitOps remediation, model guardrails |
-| `docs/c4/`, `docs/00–08`, `docs/requirements/` | C4 diagrams, architecture and contracts, per-requirement specs |
-| `plan.md`, `PROGRESS.md` | plan of record (cited by code as `plan.md §n`); requirement and scenario evidence ledger |
-| `artifacts/evidence/` | evidence manifests and UI walkthrough screenshots |
+## Contributing
 
-## Stack and attribution
+1. Read [AGENTS.md](AGENTS.md) and the [contributing guide](docs/development/contributing.md).
+2. State the requirement IDs you are working on and read their specs in `docs/requirements/`.
+3. Keep the domain framework-free; put I/O in adapters; never let fixture labels or expected answers influence runtime
+   decisions.
+4. Test positive and negative paths, run lint and architecture tests, and record evidence in `artifacts/evidence/`.
+5. Use small commits with conventional messages. Never commit secrets or edit `reference/official/`.
 
-- **Backend:** Python ≥ 3.12, FastAPI, pydantic 2, psycopg 3, httpx, PyYAML, OpenTelemetry SDK; pytest, ruff (locked in `backend/uv.lock`).
-- **Frontend:** React 18, TanStack Query 5, Vite 5, TypeScript 5.
-- **Services:** PostgreSQL 17/18, OpenTelemetry Collector Contrib 0.111.0, Prometheus 2.54.1, Tempo 2.6.0, Loki 3.2.0, Traefik 3.1.6, git ≥ 2.40, all used as released binaries under their own licenses. Nothing is vendored.
-- **Problem statement, fixtures and acceptance cases:** organizer repository
-  https://github.com/LotifurShabbir/pset_final, commit `c8f9c46805394ed1278f87fee2586e53a6a3b2ad`, copied unmodified
-  into `reference/official/`.
-- **Cloud-OpsBench** (MIT) is cloned into gitignored `runtime/bench/` for evaluation only. None of its code or data
-  is copied into this repository.
-- Application code was written by the team with AI coding assistants.
+Coding agents should load skills from [`.claude/skills/`](.claude/skills/README.md), starting with the
+`chabagan-project` router.
+
+## Attribution and license
+
+- Problem statement, fixtures, acceptance cases and the `counters_to_openmetrics.py` / `check_*.py` tools come from the
+  organizer repository https://github.com/LotifurShabbir/pset_final at commit
+  `c8f9c46805394ed1278f87fee2586e53a6a3b2ad`, copied unmodified into `reference/official/`.
+- Third-party services are used as released binaries under their own licenses.
+- Application code was written by the team with AI coding assistants. The team leader confirms the official rulebook,
+  allowed methods and freeze; see [submission](docs/operations/submission.md).
+- No license file has been added yet, so no reuse rights are granted by default.

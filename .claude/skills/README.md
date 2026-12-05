@@ -1,40 +1,35 @@
-# Agent skills for CHA-BAGAN Ops AI
+# CHA-BAGAN skills: one canonical library
 
-These are the [Agent Skills](https://github.com/anthropics/skills) the coding agents used to build this
-project. Claude Code loads every folder here that contains a `SKILL.md`. A skill's short description sits in
-context all the time; the full body loads only when the task matches it.
+All repository skill bodies, references, scripts and templates live here. No second skill tree or discovery symlink is maintained. Skills guide development; runtime arithmetic, approvals, budgets and effects remain enforced in application code. Read [AGENTS.md](../../AGENTS.md) and [the handbook](../../docs/README.md) first. Generic examples never authorize real cluster/customer-data operations or override project/user/tool rules.
 
-Skills guide the **development agent**. They do not affect the **runtime agent**, whose guardrails are
-enforced in code (`backend/src/ops/domain/guardrails.py`, `guards.py`, `application/execution.py`).
-`cha-bagan-guardrails` connects the two: it tells any coding agent which files own each runtime guardrail
-and which tests must keep passing.
+## Project workflow entry points
 
-## Guardrails (read these first)
+Load [chabagan-project](chabagan-project/SKILL.md), then only the relevant owners:
 
-| Skill | Scope | Source |
-|---|---|---|
-| **`cha-bagan-guardrails`** | Runtime LLM agent. Five layers: untrusted input → validated output → guard chain → re-check before effect → verification. Also budgets, kill switch, R11 approval, and the negative tests plus `cli fault-drill`. | **Written for this project** |
-| `agent-guardrail` | The coding agent: no destructive commands without confirmation, no force pushes, no secrets, honest test reporting. | clements23/agent-guardrail-skill |
-| `sre-safety-gates` | Operator conduct: diagnose read-only first, propose with risk and rollback, get explicit approval, verify, stop if worse. | kryptophonik/claude-sre |
+| Task | Project owner | Optional general references |
+| --- | --- | --- |
+| SLI/SLO, coverage, latency, impact | [chabagan-slo](chabagan-slo/SKILL.md) | [promql](promql/SKILL.md), [SLO rule files](sre-slo-burn-rate-rules/SKILL.md) |
+| Telemetry/evidence/attribution | [chabagan-evidence](chabagan-evidence/SKILL.md) | [prometheus](prometheus/SKILL.md), [loki](loki/SKILL.md), [tempo](tempo/SKILL.md) |
+| Runtime reasoning, tools, safeguards | [cha-bagan-guardrails](cha-bagan-guardrails/SKILL.md) | [agent development safety](agent-guardrail/SKILL.md) |
+| Actions, approvals, Saga, recovery | [chabagan-remediation](chabagan-remediation/SKILL.md) | [safety etiquette](sre-safety-gates/SKILL.md), [action risk](sre-remediation-actions/SKILL.md) |
+| PostgreSQL/outbox/worker/replicas | [chabagan-runtime](chabagan-runtime/SKILL.md) | [schema design](postgresql-table-design/SKILL.md), [async patterns](async-python-patterns/SKILL.md) |
+| Operator UI and real API flows | [chabagan-operator-ui](chabagan-operator-ui/SKILL.md) | [webapp-testing](webapp-testing/SKILL.md) |
+| Completion evidence | [verification-before-completion](verification-before-completion/SKILL.md) and [project gates](../../docs/development/testing.md) | [pytest patterns](python-testing-patterns/SKILL.md) |
 
-## By build area
+The duplicate new agent skill was merged into the existing authored guardrail skill. Generic verification prose was consolidated into the existing completion skill and project testing guide; no unique project gate should be lost.
 
-| Area | Skills |
-|---|---|
-| Observability (R13 three backends) | `prometheus`, `promql`, `loki`, `tempo` |
-| SLO, error budget, incident domain | `sre-engineer`, `sre-slo-burn-rate-rules`, `sre-remediation-actions`, `incident-runbook-templates`, `sre-postmortem-templates` |
-| Backend (FastAPI, outbox, Postgres) | `fastapi-templates`, `async-python-patterns`, `postgresql-table-design`, `uv-package-manager` |
-| Quality discipline | `test-driven-development`, `python-testing-patterns`, `systematic-debugging`, `verification-before-completion` |
-| Operator UI | `webapp-testing` (Playwright against the real endpoints) |
-| Skill tooling | `skill-creator` (authoring and evaluating skills), `find-skills` (discovering more) |
+## Other focused helpers
 
-## Provenance and licences
+- [test-driven-development](test-driven-development/SKILL.md), [systematic-debugging](systematic-debugging/SKILL.md): implement/reproduce carefully; use current project commands and don't run destructive gates blindly.
+- [uv-package-manager](uv-package-manager/SKILL.md): lock/setup mechanics, not authorization to upgrade/install unrelated packages.
+- [fastapi-templates](fastapi-templates/SKILL.md): reference only, not a replacement for the established ops/hexagonal/psycopg architecture.
+- [sre-engineer](sre-engineer/SKILL.md): generic reliability concepts; corrected project SLO/effect workflows take precedence.
+- [incident-runbook-templates](incident-runbook-templates/SKILL.md), [sre-postmortem-templates](sre-postmortem-templates/SKILL.md): evidence-led local runbooks/reviews, not raw cluster recovery authority.
+- [skill-creator](skill-creator/SKILL.md), [find-skills](find-skills/SKILL.md): optional authoring/discovery. Model-trigger evaluation may consume quota and write harness files; inspect/authorize first. Do not install project procedures globally.
 
-Third-party skills are copied unchanged from the commit listed. Before adding, each one was read and
-scanned for hidden Unicode (tag, zero-width and bidi characters), network or exfiltration commands, and
-bundled scripts. The only scripts are `skill-creator` (local eval runner that calls `claude -p`),
-`webapp-testing` (localhost server launcher) and `systematic-debugging/find-polluter.sh` (runs tests one
-at a time). Licence texts are in [`_licenses/`](_licenses/).
+## Provenance and local changes
+
+The table records imported origins, not independently reverified upstream byte equality. This library now includes reviewed local safety/resource/command corrections; see [local overrides](_licenses/LOCAL-OVERRIDES.md). Preserve original licence texts in [_licenses/](_licenses/) and per-skill LICENSE.txt files. Do not claim modified copies are unchanged upstream.
 
 | Skill(s) | Repository @ commit | Licence |
 |---|---|---|
@@ -48,12 +43,12 @@ at a time). Licence texts are in [`_licenses/`](_licenses/).
 | `find-skills` | vercel-labs/skills @ `71e158f` | MIT |
 | `cha-bagan-guardrails` | this repository | project licence |
 
-## Verifying the guardrails skill
 
-The commands in `cha-bagan-guardrails/SKILL.md` were run on 2026-12-05 (from `backend/`):
+## Use and verify
 
-- `uv run ruff check .` exited 0.
-- `uv run pytest -q tests/unit/test_guardrails.py tests/unit/test_guards.py tests/architecture`: 69 passed.
-- `uv run python -m ops.entrypoints.cli fault-drill`: every hostile model output was refused and 0 actions were executed.
+See [skill usage](../../docs/development/skills.md) for routing and harness limitations. A skill being present, discoverable or passing a packaging check does not prove agent compliance or application readiness. Run from the checkout root:
 
-The Postgres-backed acceptance tests and the chaos tests that the skill lists were not part of this run.
+    python3 .claude/skills/chabagan-project/scripts/validate_skills.py
+    python3 scripts/check_docs.py
+
+Tests and exact-path lint checks are in [testing](../../docs/development/testing.md). Historical results belong in evidence, not this index.

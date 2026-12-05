@@ -1,0 +1,315 @@
+{
+  "note": "Pre-restructure inventory; official sources and secrets excluded.",
+  "files": [
+    {
+      "path": ".agents/skills/README.md",
+      "bytes": 1538,
+      "sha256": "c56f0982c07b266cf85c1bd336bb2e71929cf16d302f6cc75d4e8f2eec081165"
+    },
+    {
+      "path": ".agents/skills/chabagan-agent/SKILL.md",
+      "bytes": 2776,
+      "sha256": "2b07972d7291904a622da093d773a3fa3dc09d964f00e9697358c39b943e1679"
+    },
+    {
+      "path": ".agents/skills/chabagan-evidence/SKILL.md",
+      "bytes": 2404,
+      "sha256": "bd6523d30c976c255c81ee85189448a59b3a0d0707e820f8ed1e46e40110bdbc"
+    },
+    {
+      "path": ".agents/skills/chabagan-operator-ui/SKILL.md",
+      "bytes": 2562,
+      "sha256": "4bd34e2260a283a7f6c697b3c652038ee1197d77a9b2017cc006caf908c7cc1d"
+    },
+    {
+      "path": ".agents/skills/chabagan-project/SKILL.md",
+      "bytes": 2815,
+      "sha256": "f10a1ab26f58ccf003196aaea85abf25e3fedca9787eeb885f387f0e57af30d5"
+    },
+    {
+      "path": ".agents/skills/chabagan-project/references/workflows.json",
+      "bytes": 6468,
+      "sha256": "af77f25dda3da175a236af75c802ad424d072dad71abec85d8e04957b8fc3d56"
+    },
+    {
+      "path": ".agents/skills/chabagan-project/scripts/test_validate_skills.py",
+      "bytes": 5576,
+      "sha256": "f6a1c1d23258f6750a9d1db4726082ced81fba3485af3bf11ada251b7bd093b0"
+    },
+    {
+      "path": ".agents/skills/chabagan-project/scripts/validate_skills.py",
+      "bytes": 6445,
+      "sha256": "227445670c54f561b6e55164782bbb6978208866d941c9e57f32108bf66b538e"
+    },
+    {
+      "path": ".agents/skills/chabagan-project/templates/task-report.md",
+      "bytes": 907,
+      "sha256": "fcc7fe123e342898a80a28d311f8396d70a71a223349562243000fa8ecb65408"
+    },
+    {
+      "path": ".agents/skills/chabagan-remediation/SKILL.md",
+      "bytes": 2633,
+      "sha256": "e597aae64bd1b534dca23239a560102ca1d708396d56c1f8f0bfbe62993536b9"
+    },
+    {
+      "path": ".agents/skills/chabagan-runtime/SKILL.md",
+      "bytes": 2565,
+      "sha256": "5e3bdc9428c2b39e8e155ac13ded105f5227240d676dd95e3860a34fb76c61a7"
+    },
+    {
+      "path": ".agents/skills/chabagan-slo/SKILL.md",
+      "bytes": 2364,
+      "sha256": "424bd6ef86ab428aa0348bc4b3235d31419c9b2dbdd486734cd8e83aa6a6be4f"
+    },
+    {
+      "path": ".agents/skills/chabagan-verification/SKILL.md",
+      "bytes": 2740,
+      "sha256": "bb8907c9adda124a31a311bb085dc8b49c69f5f64b75c8c3e090b9822ff4f29b"
+    },
+    {
+      "path": ".agents/skills/chabagan-verification/references/verification.md",
+      "bytes": 5844,
+      "sha256": "1edb8479b7f9ad0c0ec3f70bb82ce1e20b2be8dabdc3a8be387701782e25d430"
+    },
+    {
+      "path": "docs/00-SOURCE-OF-TRUTH.md",
+      "bytes": 6359,
+      "sha256": "5aa5a2c9d744b4cda6aa80bedeabd321cd55ed6414648111d623f01259b9d1bb"
+    },
+    {
+      "path": "docs/01-PRODUCT-AND-DOMAIN.md",
+      "bytes": 3607,
+      "sha256": "2056f65956f76a75e3897cf5cd2deea4e13f1b4401398378bc8e7f96e59ad19e"
+    },
+    {
+      "path": "docs/02-ARCHITECTURE.md",
+      "bytes": 7460,
+      "sha256": "ea51660741e3de7f11d0928044d7be9b8ed3adbbd77e9c10dc0b8585199c1512"
+    },
+    {
+      "path": "docs/03-DATA-API-CONTRACTS.md",
+      "bytes": 8756,
+      "sha256": "f5553e3d851a80341655ed38c120cd11ea3f51c23c30c25a8e84bd233d04b4d7"
+    },
+    {
+      "path": "docs/04-EXECUTION-PLAN.md",
+      "bytes": 4799,
+      "sha256": "0dac94f667f4916a3f8454a889cf1b07baaea0b21798a60290e9a6fe8f226043"
+    },
+    {
+      "path": "docs/05-OPERATOR-UI.md",
+      "bytes": 4726,
+      "sha256": "2dd38d1fec8159901a8c77a5b38301465d923e965d0fbc1ae45e71f3eab60acf"
+    },
+    {
+      "path": "docs/06-TEST-AND-SCENARIO-MATRIX.md",
+      "bytes": 8205,
+      "sha256": "42f75c280d705beec72610acb87ca89ff728bb8bb5b2963725e7b636e07511c6"
+    },
+    {
+      "path": "docs/07-JUDGING-AND-SUBMISSION.md",
+      "bytes": 4710,
+      "sha256": "6bc735801a0e01ec8c85bd1af2710d8775a4b0e24d8d03844299c7b992e4f1d9"
+    },
+    {
+      "path": "docs/08-TRACEABILITY.md",
+      "bytes": 2802,
+      "sha256": "a1e182c17826ca003fdf1d228c6ee19aa1de47280fde751b8d5673178317cb8d"
+    },
+    {
+      "path": "docs/09-BUILD-PLAN.md",
+      "bytes": 854,
+      "sha256": "d23632caf50f948dc09f8628a9f41f30b9bf6f62c12b2eec76830641dc41e416"
+    },
+    {
+      "path": "docs/AUDIT.md",
+      "bytes": 18742,
+      "sha256": "64ac10ac561e3f38fc078fc1c0be7d7fa1dcd34732d83ade215b4c0c8df5a4e7"
+    },
+    {
+      "path": "docs/Arko/stream-3-issue-6-finish-and-freeze.md",
+      "bytes": 17912,
+      "sha256": "3727abf9105e96caecc7f506088a229c2174538e1a4fd8ce508731f6cdce1e8e"
+    },
+    {
+      "path": "docs/Arko/stream-3-verification-checklist.md",
+      "bytes": 16195,
+      "sha256": "165d7123e4c3d0110383a7bead26e89f47ed3da8f4f9bcc2b57d98195a410c97"
+    },
+    {
+      "path": "docs/Arko/stream-3-verification-report.md",
+      "bytes": 19625,
+      "sha256": "d63ffc13a4250ead1d95f602c429256f94bf3b1d3edda361cd39f6f9904ae82d"
+    },
+    {
+      "path": "docs/Arko/stream-3A-durable-core-and-safety.md",
+      "bytes": 26326,
+      "sha256": "b5a649a3a7c9eed4978a5fc5827d70079490c3871ff423de4d37cd764a8f0b3b"
+    },
+    {
+      "path": "docs/Arko/stream-3B-execution-recovery-platform.md",
+      "bytes": 22849,
+      "sha256": "bb820596f73dad60628a84257bf28a991509a43071b54abbb0245d8d5703e7a6"
+    },
+    {
+      "path": "docs/Cha-Bagan Ops AI Solution.md",
+      "bytes": 104354,
+      "sha256": "8bb6afdc5c63f8feffae8e8923fa36da42a51fd91e58bdfffc1a0a3ea8ee93be"
+    },
+    {
+      "path": "docs/Cha-Bagan Ops AI Solution.pdf",
+      "bytes": 1982053,
+      "sha256": "f3a9fa7bbc24d245c1a04b7322fe66515d0bf50b3979877c1fec01f7e7c9cf48"
+    },
+    {
+      "path": "docs/DEMO-SCRIPT.md",
+      "bytes": 4845,
+      "sha256": "0b0afc2c6c0bc3d1f712ce73ce56e1a2f752959a7d4405f0b3e2e95785d4c9a3"
+    },
+    {
+      "path": "docs/PROJECT-SKILLS.md",
+      "bytes": 6607,
+      "sha256": "5dba4e6446e2f4e8831bfd647694be18c7b70a7725aa9199d1b68fb76c38ec01"
+    },
+    {
+      "path": "docs/adr/001-hexagonal-core.md",
+      "bytes": 2992,
+      "sha256": "cbc2d3b160bd6be34b9c125fa623741e0e3d7573c6c6d35e470b88ed4bc8793a"
+    },
+    {
+      "path": "docs/adr/002-slo-math-and-errata.md",
+      "bytes": 9520,
+      "sha256": "6f529543d7fb210c2c920f3b13e0a55820e14e8c11b95928fe96050a75be34bd"
+    },
+    {
+      "path": "docs/adr/003-event-store-outbox-idempotency.md",
+      "bytes": 4678,
+      "sha256": "d318708e3fc43ad735e0b435d9cef4741b6d0c248b89a5ae28a1ca09c153d3e2"
+    },
+    {
+      "path": "docs/adr/004-gitops-safe-remediation.md",
+      "bytes": 7496,
+      "sha256": "0fcbdc34e153a505b23aa7f1dc16877f7ba0542e92e9270a4d9539f726a4ce7a"
+    },
+    {
+      "path": "docs/adr/005-runtime-model-guardrails.md",
+      "bytes": 9857,
+      "sha256": "5e28eb2b082f6f334a1f79b33814ada0c276956bcfdd6811f8305efd86a1244e"
+    },
+    {
+      "path": "docs/c4/container.md",
+      "bytes": 2895,
+      "sha256": "20f14e198f0e45ba43da6ea21911826aa5fe63b8edb138b802304733694dbe68"
+    },
+    {
+      "path": "docs/c4/context.md",
+      "bytes": 1886,
+      "sha256": "b0ad6144c6995cbd7f73f3169b222ae208e3a6498e30c9c775c8475dcd300723"
+    },
+    {
+      "path": "docs/plans/stream-1-observe-impact-ui.md",
+      "bytes": 6848,
+      "sha256": "43a34a09cb45d716698d2177f4714e5d32059fad9ff899d03e54b02064d8bdd9"
+    },
+    {
+      "path": "docs/plans/stream-2-evidence-ai.md",
+      "bytes": 8162,
+      "sha256": "ca815d13ba170a9f29e3a75443e21f17975d3085bb2ce4b88c1cee480ea37c95"
+    },
+    {
+      "path": "docs/plans/stream-3-durable-ops-platform.md",
+      "bytes": 7655,
+      "sha256": "00bba319fe0cf25bdf3b8ad3b506ecb3bab7a32c171c9abe7d3cb29a103a481a"
+    },
+    {
+      "path": "docs/reference-ideas.md",
+      "bytes": 12674,
+      "sha256": "eafab314f16f492d7ab2b3a90b68f7d27de0944399cd9557e9f020326c30c9f6"
+    },
+    {
+      "path": "docs/requirements/R01.md",
+      "bytes": 3224,
+      "sha256": "40c151116e75ef758a6685ad392f09ff7b1d396ff9ac431a0fd251eddcb146ca"
+    },
+    {
+      "path": "docs/requirements/R02.md",
+      "bytes": 2516,
+      "sha256": "2ef9badfc1fec8b0c13841bce6a497d749e2f358b8bbdcd20ba4779b163f50b4"
+    },
+    {
+      "path": "docs/requirements/R03.md",
+      "bytes": 2068,
+      "sha256": "ab81ae2596a5660aa2f03acf0f25af5936c5e22cd75a098f45075bf07d1c4eaf"
+    },
+    {
+      "path": "docs/requirements/R04.md",
+      "bytes": 2397,
+      "sha256": "5bc2c26a11f24955287f12dd84a4f8532d4c3d76253a3172e103e7f08c06d2c7"
+    },
+    {
+      "path": "docs/requirements/R05.md",
+      "bytes": 2260,
+      "sha256": "36f1a3e3a0b0728bc21e8d6fa970dd3547b27e7243906359324db5bd75178a5a"
+    },
+    {
+      "path": "docs/requirements/R06.md",
+      "bytes": 2143,
+      "sha256": "0fd1dbab0c709858cc4a19b74a3f8ca65efa3e20f6841eb9022231c1542325a7"
+    },
+    {
+      "path": "docs/requirements/R07.md",
+      "bytes": 2518,
+      "sha256": "0dfe7d11f46a8cf125022e108a0d0f5b669bb6d2c447fb6be46306529000ffa1"
+    },
+    {
+      "path": "docs/requirements/R08.md",
+      "bytes": 2469,
+      "sha256": "3c34027d9dcf8f121d27bdb7185af28577abc46e37b340945f7fe09642de0c38"
+    },
+    {
+      "path": "docs/requirements/R09.md",
+      "bytes": 2129,
+      "sha256": "8c32b130f3b46749910adf1669afd70febdd3cae51a38e92ac63a85d7c1db1b6"
+    },
+    {
+      "path": "docs/requirements/R10.md",
+      "bytes": 2425,
+      "sha256": "333bdf6d93b3c4ebd01411e20a6fb1d7e944b4fea25e328acf0e221f71cc76de"
+    },
+    {
+      "path": "docs/requirements/R11.md",
+      "bytes": 2418,
+      "sha256": "f99427b63b16bbd2636be98e85e651bc6c1e75b5975b987119640d4b5c8a7d09"
+    },
+    {
+      "path": "docs/requirements/R12.md",
+      "bytes": 2070,
+      "sha256": "880ff78f9af0400de2617208492692398c5bc9347815d9130242a8233074542c"
+    },
+    {
+      "path": "docs/requirements/R13.md",
+      "bytes": 2229,
+      "sha256": "02a57c311cd0975a1c82ef25db70bf061a035bfa847d323d27c358bbd9b13a77"
+    },
+    {
+      "path": "docs/requirements/R14.md",
+      "bytes": 2483,
+      "sha256": "aac6c6d6d29f90d999b06155378d72b75410af240281c6788b4a4b160d8cb41c"
+    },
+    {
+      "path": "docs/requirements/R15.md",
+      "bytes": 2690,
+      "sha256": "a1f8f30ef8c4001b909bc0b10646cadec7258f81e0f47dbb10ce90b1034372f5"
+    },
+    {
+      "path": "docs/requirements/R16.md",
+      "bytes": 2683,
+      "sha256": "8ce0c587ccf56e28a69d1e68949cf3fb4637bf770004575e862a9bfedaa6326b"
+    },
+    {
+      "path": "docs/requirements/R17.md",
+      "bytes": 2535,
+      "sha256": "cb888ebde6b04f2a7062132dab62e51a10a58a9bd81d2b9a3424841190eac504"
+    }
+  ]
+}
