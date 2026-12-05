@@ -100,6 +100,21 @@ def test_unresolved_incident_says_so_and_never_reports_zero_for_unknown(env, fix
     assert "not resolved" in section(md, "## Open questions")
 
 
+def test_possible_second_fault_is_an_open_question_and_never_hidden(env, fixtures_present):
+    iid = resolved(env)
+    cov = {
+        "status": "possible_second_fault",
+        "unexplained": ["kyc-service"],
+        "note": "kyc-service show failures that a fault in ledger-service cannot explain",
+    }
+    md = postmortem.render(env.doc(iid), env.store.events(f"incident:{iid}"), owner="T", coverage=cov)
+    assert "Possible second fault" in section(md, "## 4. Root cause")
+    assert "kyc-service" in section(md, "## Open questions")
+    ok = {"status": "explained", "unexplained": [], "note": "every failing service is reachable from ledger-service"}
+    md2 = postmortem.render(env.doc(iid), env.store.events(f"incident:{iid}"), owner="T", coverage=ok)
+    assert "Possible second fault" not in md2 and "reachable from ledger-service" in md2
+
+
 def test_http_returns_markdown_and_404_for_unknown(env, fixtures_present):
     iid = resolved(env)
     bootstrap.override(env.svc)

@@ -37,7 +37,14 @@ def demo_actor(
     x_demo_user: str | None = Header(default=None),
     x_demo_role: str | None = Header(default=None),
     x_demo_service: str | None = Header(default=None),
+    authorization: str | None = Header(default=None),
 ) -> Actor:
+    """The caller's identity: a verified OIDC bearer token when AUTH_MODE=oidc (demo headers ignored), else the demo
+    role selector's headers."""
+    from ops.entrypoints import auth
+
+    if auth.mode() == "oidc":
+        return auth.actor_from_bearer(authorization)
     return actor_from(x_demo_user, x_demo_role, x_demo_service)
 
 
@@ -139,6 +146,13 @@ class RunBody(_Body):
 
 
 # ---- reads --------------------------------------------------------------------------------------------------------
+
+
+@router.get("/auth/me")
+def whoami(actor: DemoActor) -> dict:
+    from ops.entrypoints import auth
+
+    return {"user": actor.id, "role": actor.role, "service": actor.service, "mode": auth.mode()}
 
 
 @router.get("/incidents")

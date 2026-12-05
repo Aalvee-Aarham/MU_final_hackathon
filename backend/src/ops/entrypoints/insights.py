@@ -223,6 +223,31 @@ def calibration(actor: DemoActor) -> dict:
     }
 
 
+def cause_coverage(incident_id: str, events: list[dict[str, Any]] | None = None) -> dict:
+    from ops.domain import coverage
+
+    events = events if events is not None else _events(incident_id)
+    failing = (_payload(events, "evidence_collected") or {}).get("failing") or []
+    cause = (bootstrap.get().queries.incident(incident_id).get("attribution") or {}).get("confirmed")
+    if not cause:
+        return {
+            "incident_id": incident_id,
+            "status": "unknown",
+            "note": "no cause confirmed by a human yet",
+            "failing": failing,
+            "explained": [],
+            "unexplained": [],
+        }
+    return {"incident_id": incident_id, **coverage.assess(failing, cause.get("target"), composition.directory())}
+
+
+@router.get("/incidents/{incident_id}/coverage")
+def incident_coverage(incident_id: str, actor: DemoActor) -> dict:
+    """Does the confirmed cause explain every failing service? A leftover is a possible second fault (never 'healthy')."""
+    cap.require(actor, "read")
+    return cause_coverage(incident_id)
+
+
 @router.get("/shadow/report")
 def shadow_report(actor: DemoActor) -> dict:
     """Shadow mode scorecard (roadmap #4): the agent's proposals against the recorded human verdicts (the calibration
@@ -314,9 +339,8 @@ def postmortem_draft(incident_id: str, actor: DemoActor) -> PlainTextResponse:
     events = _events(incident_id)
     doc = bootstrap.get().queries.incident(incident_id)
     svc = composition.directory().services.get(doc.get("service") or "")
-    return PlainTextResponse(
-        postmortem.render(doc, events, owner=svc.owner if svc else None), media_type="text/markdown; charset=utf-8"
-    )
+    md = postmortem.render(doc, events, owner=svc.owner if svc else None, coverage=cause_coverage(incident_id, events))
+    return PlainTextResponse(md, media_type="text/markdown; charset=utf-8")
 
 
 class RerunBody(BaseModel):

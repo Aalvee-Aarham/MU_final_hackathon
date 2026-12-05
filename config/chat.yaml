@@ -6,3 +6,11 @@ slack:
     U0RAHIM: { user: rahim.platform, role: platform }
     U0NADIA: { user: nadia.owner, role: owner }
     U0FARID: { user: farid.manager, role: manager }
+
+# Team chat channels (CHA BAGAN chat). War-room channels are added automatically for every open incident (the key is
+# the incident id); `feed: incidents` marks the channel where the platform posts every incident's lifecycle.
+channels:
+  - { key: general, topic: "Team-wide ops chat" }
+  - { key: incidents, topic: "Every incident's lifecycle, posted by the platform from the event log", feed: incidents }
+  - { key: sre, topic: "On-call SRE coordination and handovers" }
+  - { key: platform, topic: "Mesh, GitOps and platform changes" }

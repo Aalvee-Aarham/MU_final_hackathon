@@ -8,8 +8,10 @@ Guarantees, all enforced by the database rather than by either API process:
 
 from __future__ import annotations
 
+import atexit
+import os
 from collections.abc import Iterator, Mapping, Sequence
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -17,6 +19,7 @@ from typing import Any
 import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
+from psycopg_pool import ConnectionPool, PoolTimeout
 
 from ops.domain.errors import ConcurrencyConflict, DomainError
 
@@ -286,19 +289,36 @@ class PgTransaction:
 
 
 class PostgresStore:
-    def __init__(self, url: str, connect_timeout: int = 2) -> None:
-        self.url, self.connect_timeout = url, connect_timeout
+    """One connection pool per process (a new connection per request cost ~40 ms and capped an API near 60 req/s).
+    Every checkout is health-checked, so connections broken by a database restart are replaced, not reused. The pool
+    holds connections only: no state, kill switch or approval is cached here (AGENTS.md)."""
 
-    def _connect(self) -> psycopg.Connection:
-        try:
-            conn = psycopg.connect(self.url, connect_timeout=self.connect_timeout, row_factory=dict_row)
-        except (psycopg.OperationalError, OSError) as exc:
-            # Fail closed (R5): without the shared store no decision is recorded, so none is taken.
-            raise DomainError(
-                "DEGRADED_DEPENDENCY", "the shared store is unavailable; actions fail closed", type(exc).__name__
-            ) from exc
-        conn.execute("SET TIME ZONE 'UTC'")
-        return conn
+    def __init__(self, url: str, connect_timeout: int = 2, pool_max: int | None = None) -> None:
+        self.url, self.connect_timeout = url, connect_timeout
+        self.pool = ConnectionPool(
+            url,
+            min_size=1,
+            max_size=pool_max or int(os.environ.get("PG_POOL_MAX", "10")),
+            kwargs={"row_factory": dict_row, "connect_timeout": connect_timeout, "options": "-c timezone=UTC"},
+            check=ConnectionPool.check_connection,
+            timeout=connect_timeout,
+            open=False,
+            name="ops-store",
+        )
+        self.pool.open(wait=False)  # a database that is down at start-up is retried in the background
+        atexit.register(self.pool.close)
+
+    @contextmanager
+    def _connect(self) -> Iterator[psycopg.Connection]:
+        with ExitStack() as stack:
+            try:
+                conn = stack.enter_context(self.pool.connection())
+            except (PoolTimeout, psycopg.OperationalError, OSError) as exc:
+                # Fail closed (R5): without the shared store no decision is recorded, so none is taken.
+                raise DomainError(
+                    "DEGRADED_DEPENDENCY", "the shared store is unavailable; actions fail closed", type(exc).__name__
+                ) from exc
+            yield conn  # body errors pass through; the pool rolls the transaction back and keeps or drops the conn
 
     @contextmanager
     def transaction(self) -> Iterator[PgTransaction]:

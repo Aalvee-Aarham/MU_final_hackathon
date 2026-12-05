@@ -13,6 +13,7 @@ from ops.domain.counters import Series
 from ops.domain.errors import DomainError
 
 from ..paths import FIXTURES_DIR
+from . import custom
 
 _NAME = re.compile(r"^advanced/(?:([A-Z])|variants/([a-z0-9-]+))$")
 
@@ -28,6 +29,8 @@ class Dataset:
 
 
 def resolve(name: str, root: Path = FIXTURES_DIR) -> Path:
+    if custom.is_custom(name) and (p := custom.path(name)) is not None:
+        return p
     m = _NAME.match(name)
     path = None
     if m:
@@ -42,7 +45,11 @@ def resolve(name: str, root: Path = FIXTURES_DIR) -> Path:
 
 
 def load(name: str, root: Path = FIXTURES_DIR) -> Dataset:
-    doc = json.loads(resolve(name, root).read_text(encoding="utf-8"))
+    return from_doc(name, json.loads(resolve(name, root).read_text(encoding="utf-8")))
+
+
+def from_doc(name: str, doc: dict[str, Any]) -> Dataset:
+    """An already-parsed Part II document (used to validate a custom scenario before it is saved)."""
     w = doc["window"]
     series = [
         Series(c["name"], {k: str(v) for k, v in c["labels"].items()}, c["values"], c.get("type", "counter"))

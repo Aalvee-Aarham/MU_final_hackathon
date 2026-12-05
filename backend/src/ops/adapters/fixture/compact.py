@@ -14,6 +14,7 @@ from ops.domain.errors import DomainError
 from ops.domain.slo import MetricSample, Request
 
 from ..paths import FIXTURES_DIR
+from . import custom
 
 _DATASET = re.compile(r"^(corrected/)?([A-Z])$")
 _COLUMNS = ["timestamp", "route", "service", "outcome", "attempt_number", "is_canary", "mesh_rejected", "latency_ms"]
@@ -31,6 +32,8 @@ class Dataset:
     @property
     def reading(self) -> str:
         """Corrected (default) or the Part I legacy reading, which must always be labelled as such."""
+        if custom.is_custom(self.name):
+            return "legacy" if self.doc.get("reading") == "legacy" else "corrected"
         return "corrected" if self.name.startswith("corrected/") else "legacy"
 
     @property
@@ -46,6 +49,8 @@ class Dataset:
 
 
 def resolve(name: str, root: Path = FIXTURES_DIR) -> Path:
+    if custom.is_custom(name) and (p := custom.path(name)) is not None:
+        return p
     m = _DATASET.match(name)
     path = root / (m.group(1) or "") / f"scenario-{m.group(2)}.compact.json" if m else None
     if path is None or not path.exists():
@@ -58,7 +63,11 @@ def resolve(name: str, root: Path = FIXTURES_DIR) -> Path:
 
 
 def load(name: str, root: Path = FIXTURES_DIR) -> Dataset:
-    doc = json.loads(resolve(name, root).read_text(encoding="utf-8"))
+    return from_doc(name, json.loads(resolve(name, root).read_text(encoding="utf-8")))
+
+
+def from_doc(name: str, doc: dict[str, Any]) -> Dataset:
+    """An already-parsed compact document (used to validate a custom scenario before it is saved)."""
     ro = doc["request_observations"]
     if ro["columns"] != _COLUMNS:
         raise DomainError("VALIDATION_ERROR", "unexpected compact column order", f"got {ro['columns']}")

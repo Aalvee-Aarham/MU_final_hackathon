@@ -1,0 +1,11 @@
+# HTTP identity for AUTH_MODE=oidc (see backend/src/ops/entrypoints/auth.py). Env: OIDC_ISSUER, OIDC_AUDIENCE,
+# OIDC_JWKS_URL. The role is the first group below that the token carries; a token without any of them can do nothing.
+# Only human roles (sre, platform, owner, manager) may be mapped: the agent and system never log in over HTTP.
+oidc:
+  user_claim: preferred_username   # falls back to email, then sub
+  roles_claim: groups              # Keycloak "groups", Entra ID "roles", Okta custom claim, ...
+  role_map:
+    cha-bagan-platform: { role: platform }
+    cha-bagan-sre: { role: sre }
+    cha-bagan-owner-payments: { role: owner, service: payments-api }
+    cha-bagan-manager: { role: manager }

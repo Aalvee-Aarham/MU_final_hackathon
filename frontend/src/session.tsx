@@ -3,18 +3,21 @@
 import { createContext, useContext } from "react";
 import { bn } from "./i18n";
 
-export const PAGES = ["home", "incidents", "chat", "overview", "agent", "platform", "learn", "slo"] as const;
+export const PAGES = ["home", "incidents", "chat", "board", "overview", "agent", "platform", "learn", "slo", "scenarios"] as const;
 export type Page = (typeof PAGES)[number];
 export type Role = "sre" | "platform" | "owner" | "manager";
 export type Lang = "en" | "bn";
 
 export const PAGE_LABEL: Record<Page, string> = {
   home: "Command center", incidents: "Incidents", overview: "SLO & impact", agent: "AI agent",
-  platform: "Platform health", learn: "Learn & evidence", slo: "SLO config", chat: "Chat (demo Slack)",
+  platform: "Platform health", learn: "Learn & evidence", slo: "SLO config", chat: "Chat", board: "Board", scenarios: "Scenarios",
 };
-export const PAGE_ICON: Record<Page, string> = {
-  home: "◎", incidents: "⚑", overview: "∿", agent: "✦", platform: "▣", learn: "✎", slo: "⚙", chat: "✉",
-};
+/** Sidebar groups: daily work first, analysis second, configuration last. Each role's nav list filters these. */
+export const NAV_GROUPS: [string, Page[]][] = [
+  ["Operate", ["home", "incidents", "chat", "board"]],
+  ["Insight", ["overview", "agent", "learn"]],
+  ["Admin", ["scenarios", "platform", "slo"]],
+];
 
 export const CAPS = {
   replay: { label: "Start replays", roles: ["sre", "platform"] },
@@ -32,13 +35,13 @@ export type Cap = keyof typeof CAPS;
 
 export const ROLES: Record<Role, { name: string; user: string; mission: string; nav: Page[] }> = {
   sre: { name: "SRE (on-call)", user: "alice.sre", mission: "Triage incidents, confirm the cause, approve recovery and close only after verification.",
-    nav: ["home", "incidents", "chat", "overview", "agent", "platform", "learn", "slo"] },
+    nav: ["home", "incidents", "chat", "board", "overview", "agent", "platform", "learn", "slo", "scenarios"] },
   platform: { name: "Platform engineer", user: "rahim.platform", mission: "Review and approve mesh and GitOps plans and PR diffs, and keep the platform healthy.",
-    nav: ["home", "incidents", "chat", "platform", "agent", "overview", "learn", "slo"] },
+    nav: ["home", "incidents", "chat", "board", "platform", "agent", "overview", "learn", "slo", "scenarios"] },
   owner: { name: "Service owner", user: "nadia.owner", mission: "See how your services are affected and review or correct the proposed cause.",
-    nav: ["home", "incidents", "chat", "overview", "learn"] },
+    nav: ["home", "incidents", "chat", "board", "overview", "learn"] },
   manager: { name: "Manager", user: "farid.manager", mission: "Read-only view of error budget, severity and post-incident review.",
-    nav: ["home", "overview", "learn", "incidents", "chat"] },
+    nav: ["home", "incidents", "chat", "board", "overview", "learn"] },
 };
 
 export type Session = {

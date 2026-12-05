@@ -264,6 +264,29 @@ class LlmReasoning:
         self._attempt("answered", started)
         return _THINK.sub("", text).strip()  # reasoning models (qwen3) may prepend a <think> block
 
+    def complete(self, system: str, user: str, *, max_tokens: int = 900) -> str:
+        """One JSON-object completion for a caller with its own prompt (the chat assistant). Same key pool, breaker,
+        bulkhead and cancel path as step(); the caller validates the output, this only transports it."""
+        body: dict[str, Any] = {
+            "model": self.settings.model,
+            "temperature": 0.2,
+            "max_tokens": min(max_tokens, self.settings.max_tokens),
+            "response_format": {"type": "json_object"},
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+        }
+        if self.settings.reasoning_effort:
+            body["reasoning_effort"] = self.settings.reasoning_effort
+        started = time.perf_counter()
+        self._calls = 0
+        self._cancelled.clear()
+        try:
+            out = self._step(body, started)
+        except ReasoningUnavailable as exc:
+            self._attempt("unavailable", started, str(exc.__cause__ or exc))
+            raise
+        self.last_meta["prompt_version"] = "chat_v1"
+        return out
+
     def cancel(self) -> str:
         """Kill switch during a call: shut the in-flight connection's socket so the blocked request fails now, and
         refuse any retry. Closing the client alone does not interrupt a blocked read (measured), so the socket is
@@ -363,6 +386,30 @@ class ChainReasoning:
             return out
         self.last_meta = {"adapter": "llm", "ai": False, "provider_attempts": attempts, "fallback_errors": errors}
         raise ReasoningUnavailable("; ".join(errors)[:600])
+
+    def complete(self, system: str, user: str, *, max_tokens: int = 900) -> str:
+        """Provider fallback for complete(): first provider that answers wins; all failing raises."""
+        errors: list[str] = []
+        attempts: list[dict[str, Any]] = []
+        self._cancelled.clear()
+        for p in self.providers:
+            if self._cancelled.is_set():
+                break
+            try:
+                out = p.complete(system, user, max_tokens=max_tokens)
+            except ReasoningUnavailable as exc:
+                errors.append(f"{p.settings.model}: {exc}")
+                attempts.append(dict(p.last_attempt))
+                continue
+            attempts.append(dict(p.last_attempt))
+            self.last_meta = {
+                **p.last_meta,
+                "provider_attempts": attempts,
+                **({"fallback_errors": errors} if errors else {}),
+            }
+            return out
+        self.last_meta = {"adapter": "llm", "ai": False, "provider_attempts": attempts, "fallback_errors": errors}
+        raise ReasoningUnavailable("; ".join(errors)[:600] or "no provider configured")
 
     def stats(self) -> dict[str, dict[str, Any]]:
         """Cumulative per-provider outcome counts since start, with hit rate = answered / steps (None before any)."""

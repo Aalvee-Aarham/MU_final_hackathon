@@ -2,8 +2,8 @@
 // severity and state are always text, colour is only a secondary cue.
 import type { ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getJson, notBuilt, patchJson, postJson, type ApiError, type Tier } from "./api";
-import { CAPS, ROLES, useSession, type Cap, type Role } from "./session";
+import { deleteJson, getJson, notBuilt, patchJson, postJson, type ApiError, type Tier } from "./api";
+import { CAPS, ROLES, store, useSession, type Cap, type Role } from "./session";
 
 export const pct = (x: number | null | undefined, d = 3) => (x == null ? "unknown" : `${(x * 100).toFixed(d)}%`);
 export const times = (x: number | null | undefined) => (x == null ? "unknown" : `${x.toFixed(2)}×`);
@@ -108,6 +108,72 @@ export function ApiState({ error, what }: { error: unknown; what: string }) {
   return <p role="alert" className="err"><strong>{e.error}</strong>: {e.message} {e.detail && <small>{e.detail}</small>}</p>;
 }
 
+/** Tea-sprout mark from the brand logo (three leaves over a ground arc). Colour follows --leaf. */
+export function Sprout({ size = 32 }: { size?: number }) {
+  return (
+    <svg className="sprout" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+      <path d="M30 51C15 42 5 28 6 9c15 6 25 21 24 42z" />
+      <path d="M31 46c-5-15-3-30 6-39 3 14 1 28-6 39z" />
+      <path d="M32 51c3-15 13-26 29-26-4 15-15 24-29 26z" />
+      <path d="M3 59c18-7 40-7 58 0-19-4-39-4-58 0z" />
+      <path d="M27.5 46C21 35 14 24 9.5 13.5" className="vein" />
+    </svg>
+  );
+}
+
+/** Full wordmark: sprout + "CHA BAGAN" (serif) over "OPS" with the AI pill. */
+export function Logo() {
+  return (
+    <span className="logo">
+      <Sprout size={34} />
+      <span className="logo-words"><span className="logo-name">CHA BAGAN</span>
+        <span className="logo-sub">OPS <span className="logo-ai">AI</span></span></span>
+    </span>
+  );
+}
+
+const ICONS: Record<string, string> = {
+  home: "M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
+  incidents: "M12 3 2 20h20L12 3zm0 6v5m0 3v.5",
+  chat: "M4 5h16v11H8l-4 4z",
+  overview: "M3 20h18M6 16l4-5 3 3 5-7",
+  agent: "M12 3v3m0 12v3M3 12h3m12 0h3M6 6l2 2m8 8 2 2M6 18l2-2m8-8 2-2M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+  platform: "M4 4h16v6H4zm0 10h16v6H4zM7 7h.01M7 17h.01",
+  learn: "M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zm0 16V5m4 2h6",
+  slo: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2",
+  board: "M4 4h5v16H4zm7 0h4v10h-4zm6 0h3v6h-3z",
+  scenarios: "M5 3h10l4 4v14H5zM14 3v5h5M9 13h6M9 17h6M9 9h2",
+  chevron: "m9 6 6 6-6 6",
+  power: "M12 3v8M6.3 6.3a8 8 0 1 0 11.4 0",
+};
+export function Icon({ name, size = 18 }: { name: string; size?: number }) {
+  return <svg className="icon" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[name] ?? ""} /></svg>;
+}
+
+/** Collapsible panel (native <details>): secondary detail stays one click away instead of crowding the page. */
+export function Fold({ title, count, open, children, tone, remember }: {
+  title: ReactNode; count?: number; open?: boolean; children: ReactNode; tone?: string; remember?: string }) {
+  // `remember`: keep this viewer's open/closed choice across visits (per-browser convenience only)
+  const saved = remember ? store.get(`fold:${remember}`) : null;
+  return (
+    <details className={`panel fold ${tone ?? ""}`} open={saved ? saved === "1" : open}
+      onToggle={remember ? (e) => store.set(`fold:${remember}`, e.currentTarget.open ? "1" : "0") : undefined}>
+      <summary><Icon name="chevron" size={16} /><span className="fold-title">{title}</span>{count != null && <span className="count">{count}</span>}</summary>
+      <div className="fold-body">{children}</div>
+    </details>
+  );
+}
+
+/** Page title row: title + one-line purpose on the left, page tools on the right. */
+export function PageHead({ title, sub, children }: { title: string; sub?: string; children?: ReactNode }) {
+  return (
+    <div className="page-head">
+      <div><h1>{title}</h1>{sub && <p className="muted">{sub}</p>}</div>
+      {children && <div className="page-tools">{children}</div>}
+    </div>
+  );
+}
+
 /** Tab strip; the active tab is plain state, panels render below it. */
 export function Tabs<K extends string>({ tabs, active, set }: { tabs: [K, ReactNode][]; active: K; set: (k: K) => void }) {
   return (
@@ -119,12 +185,13 @@ export function Tabs<K extends string>({ tabs, active, set }: { tabs: [K, ReactN
 }
 
 /** One POST/PATCH as the demo identity; invalidates the given query keys on success. */
-export function useSend(path: string, invalidate: string[] = [], method: "POST" | "PATCH" = "POST") {
+export function useSend(path: string, invalidate: string[] = [], method: "POST" | "PATCH" | "DELETE" = "POST") {
   const { identity } = useSession();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ body, headers }: { body: unknown; headers?: Record<string, string> }) =>
-      (method === "POST" ? postJson : patchJson)(path, body, { ...identity, ...(headers ?? {}) }),
+      method === "DELETE" ? deleteJson(path, { ...identity, ...(headers ?? {}) })
+        : (method === "POST" ? postJson : patchJson)(path, body, { ...identity, ...(headers ?? {}) }),
     onSuccess: () => { for (const k of invalidate) qc.invalidateQueries({ queryKey: [k] }); },
   });
 }

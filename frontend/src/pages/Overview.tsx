@@ -39,9 +39,9 @@ function R1View({ dataset, fixtures }: { dataset: string; fixtures: string }) {
         </section>
         <Waterfall p={p} />
       </div>
-      <TierTable tiers={p.tiers} caption="Burn-rate tiers (D7: long windows beyond the data are projected, never silent)" />
+      <section className="panel"><TierTable tiers={p.tiers} caption="Burn-rate tiers (D7: long windows beyond the data are projected, never silent)" /></section>
       <Blast p={p} />
-      <details><summary>Assumptions</summary><ul>{p.labels.assumptions.map((a) => <li key={a}>{a}</li>)}</ul></details>
+      <details className="panel fold"><summary>Assumptions</summary><ul>{p.labels.assumptions.map((a) => <li key={a}>{a}</li>)}</ul></details>
     </>
   );
 }

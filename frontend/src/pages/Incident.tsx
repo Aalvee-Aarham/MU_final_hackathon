@@ -1,11 +1,11 @@
 // Incident inbox + detail (plan.md §13). The incident document is the event-sourced fold served by GET /incidents/{id};
 // evidence, the AI proposal and the agent trajectory are events in the same stream. The "Next step" card shows the one
 // human decision the lifecycle is waiting for, shaped by the demo role; the API re-checks every control.
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getJson, postJson, type Ev, type InboxItem, type Incident, type Rec } from "../api";
 import { useSession, type Cap, type Role } from "../session";
-import { Act, ago, ApiState, Badge, Locked, Pending, short, Tabs, Time, useSend } from "../ui";
+import { Act, ago, ApiState, Badge, Fold, Locked, PageHead, Pending, short, Tabs, Time, useSend } from "../ui";
 
 const s = (x: unknown) => (x == null ? "—" : typeof x === "object" ? JSON.stringify(x) : String(x));
 const last = (h: Ev[], type: string): Rec | null => [...h].reverse().find((e) => e.type === type)?.payload ?? null;
@@ -35,10 +35,11 @@ export function Inbox({ open, filter, compact, empty }: { open: (id: string) => 
         const statuses = [...new Set(d.items.map((r) => r.status))].sort();
         return (
           <>
-            {!compact && <div className="pickers"><h1>{t("Incidents")}</h1>
-              <label>{t("Status")} <select value={status} onChange={(e) => setStatus(e.target.value)}><option value="">{t("all")}</option>
-                {statuses.map((x) => <option key={x}>{x}</option>)}</select></label></div>}
-            <div className="scroll"><table className="rows">
+            {!compact && <PageHead title={t("Incidents")} sub={t("Every incident the pipeline opened. Click a row to work it.")} />}
+            {!compact && <div className="chips" role="group" aria-label={t("Status")}>
+              <button aria-pressed={!status} onClick={() => setStatus("")}>{t("all")} <span className="count">{d.items.length}</span></button>
+              {statuses.map((x) => <button key={x} aria-pressed={status === x} onClick={() => setStatus(x)}>{x} <span className="count">{d.items.filter((r) => r.status === x).length}</span></button>)}</div>}
+            <div className={compact ? "scroll" : "scroll panel flush"}><table className="rows">
               <thead><tr><th>{t("Incident")}</th><th>{t("Severity")}</th><th>{t("Status")}</th><th>{t("Cause")}</th>
                 {!compact && <th>{t("Service")}</th>}{!compact && <th>{t("Waiting on")}</th>}<th>{t("Opened")}</th></tr></thead>
               <tbody>{rows.map((r) => (
@@ -46,8 +47,8 @@ export function Inbox({ open, filter, compact, empty }: { open: (id: string) => 
                   <td><a href={`#incidents/${r.incident_id}`} onClick={(e) => e.stopPropagation()}><code>{r.incident_id}</code></a></td>
                   <td><Badge kind={s(r.severity)}>{s(r.severity)}</Badge></td>
                   <td><Badge kind={r.status}>{r.status}</Badge></td>
-                  <td>{r.cause ? <>{r.cause.change_ref && <code>{short(r.cause.change_ref, 18)}</code>} <small className="muted">{r.cause.target}</small>{" "}
-                    <Badge kind={r.cause.certainty.split(" ")[0]}>{r.cause.certainty}</Badge></> : <span className="muted">—</span>}</td>
+                  <td className="cause-cell">{r.cause ? <><span className="ellip" title={r.cause.target}>{r.cause.target}</span>
+                    {!compact && <Badge kind={r.cause.certainty.split(" ")[0]}>{r.cause.certainty}</Badge>}</> : <span className="muted">—</span>}</td>
                   {!compact && <td>{r.service}</td>}
                   {!compact && <td>{nextActor(r.status, r.approval_owner).join(" / ") || "—"}</td>}
                   <td className="muted">{ago(r.opened_at)}</td>
@@ -83,7 +84,7 @@ export function IncidentDetail({ id, initialTab }: { id: string; initialTab?: st
   const off = inc.status === "NEEDS_REVIEW" || inc.status === "ESCALATED";
   return (
     <>
-      <p><a href="#incidents">← {t("Incidents")}</a></p>
+      <a className="back" href="#incidents">← {t("Incidents")}</a>
       <section className="panel inc-head">
         <div className="inc-title">
           <h1><code>{inc.incident_id}</code></h1>
@@ -92,13 +93,16 @@ export function IncidentDetail({ id, initialTab }: { id: string; initialTab?: st
           {inc.autonomy && <Badge kind="none">{t("autonomy")} {inc.autonomy}</Badge>}
           {!inc.agent_enabled && <Badge kind="held">{t("human takeover")}</Badge>}
         </div>
-        <p className="meta">
+        <div className="meta">
           <span>{t("Service")} <strong>{inc.service}</strong></span>
-          {ev?.dataset && <span>{t("Dataset")} <code>{ev.dataset}</code></span>}
-          <span>{t("Decision time")} {inc.decision_time ? <Time iso={inc.decision_time} /> : "—"}</span>
-          {inc.window && <span>{t("Window")} <Time iso={inc.window.start} /> → <Time iso={inc.window.end} /></span>}
           {ev?.onset && <span>{t("Onset")} <Time iso={ev.onset} /></span>}
-        </p>
+          <details className="meta-more"><summary>{t("More details")}</summary>
+            <span className="meta">
+              {ev?.dataset && <span>{t("Dataset")} <code>{ev.dataset}</code></span>}
+              <span>{t("Decision time")} {inc.decision_time ? <Time iso={inc.decision_time} /> : "—"}</span>
+              {inc.window && <span>{t("Window")} <Time iso={inc.window.start} /> → <Time iso={inc.window.end} /></span>}
+            </span></details>
+        </div>
         <ol className="stepper" aria-label={t("Lifecycle")}>
           {LIFE.map((st, i) => <li key={st} className={off ? (i < Math.max(at, 2) ? "done" : "") : i < at ? "done" : i === at ? "now" : ""}
             aria-current={i === at ? "step" : undefined}>{t(LIFE_LABEL[st])}</li>)}
@@ -311,6 +315,17 @@ function CorrectCause({ inc, why, setWhy, send, open }: { inc: Incident; why: st
   const [kind, setKind] = useState(""), [name, setName] = useState(""), [mech, setMech] = useState("");
   const [field, setField] = useState(""), [before, setBefore] = useState(""), [after, setAfter] = useState("");
   const [refs, setRefs] = useState<string[]>([]), [ruled, setRuled] = useState("");
+  const [hint, setHint] = useState(""), [aiMeta, setAiMeta] = useState<Rec | null>(null);
+  const ai = useSend(`/incidents/${encodeURIComponent(inc.incident_id)}/attribution/suggest`);
+  // Real model drafts the form (server validates mechanism, evidence aliases, ruled-out ids); nothing is submitted.
+  const suggest = () => ai.mutate({ body: { hint } }, { onSuccess: (r: unknown) => {
+    const { draft: d, ai: meta } = (r as Rec).data; // call() wraps the body as {data, instance, at}
+    setKind(d.target_kind ?? ""); setName(d.target_name ?? ""); setMech(d.mechanism ?? "");
+    setField(d.field ?? ""); setBefore(d.before ?? ""); setAfter(d.after ?? "");
+    setRefs(d.evidence_refs ?? []); setRuled((d.ruled_out ?? []).join(", "));
+    if (d.rationale && !why.trim()) setWhy(d.rationale);
+    setAiMeta({ ...meta, unknown: d.unknown ?? [] });
+  } });
   const missing = [!kind.trim() && t("target kind"), !name.trim() && t("target name"), !mech && t("mechanism"),
     refs.length === 0 && t("evidence refs"), csv(ruled).length === 0 && t("ruled-out alternative"), !why.trim() && t("rationale")].filter(Boolean);
   const submit = () => {
@@ -319,17 +334,29 @@ function CorrectCause({ inc, why, setWhy, send, open }: { inc: Incident; why: st
       principal_kind: "human", source: "human_correction", message: why }] : [];
     send.mutate({ body: { decision: "correct", rationale: why, candidate: {
       candidate_id: `HUMAN-${Date.now().toString(36)}`, mechanism: mech, target, target_label: `${target.kind}/${target.name}`,
-      changes: change, evidence_refs: refs, ruled_out: csv(ruled), blast_scope: { routes: null, services: null }, fit: "human" } } });
+      changes: change, evidence_refs: refs, ruled_out: csv(ruled), blast_scope: { routes: null, services: null }, fit: "human",
+      // provenance: a lesson built from an AI draft must not later count as independent human judgement
+      suggested_by: aiMeta ? "llm_draft_human_reviewed" : "human", ...(aiMeta ? { ai_model: aiMeta.model ?? null } : {}) } } });
   };
   return (
     <details className="correct" open={open}>
       <summary>{t("Correct the cause: enter one that is not listed")}</summary>
       <p className="muted">{t("Use this when the agent declined or the listed candidates are wrong. The server checks it again and keeps it as a lesson for similar incidents.")}</p>
+      <div className="actions ai-suggest">
+        <label className="rationale"><span>{t("Ask AI to fill this in (optional hint)")}</span>
+          <input value={hint} maxLength={600} onChange={(e) => setHint(e.target.value)}
+            placeholder={t("e.g. I think it's the ledger connection pool, not the rate limit")} /></label>
+        <Act cap="attribution" disabled={ai.isPending} onClick={suggest}>{ai.isPending ? `⟳ ${t("Asking…")}` : `✨ ${t("Suggest with AI")}`}</Act>
+      </div>
+      <ApiState error={ai.error} what={t("AI suggestion")} />
+      {aiMeta && <p className="muted" role="status"><Badge kind="AI">AI</Badge> {t("Draft from")} <code>{s(aiMeta.model)}</code>
+        {aiMeta.latency_ms != null && <> · {Math.round(Number(aiMeta.latency_ms))} ms</>}. {t("Check every field before submitting.")}
+        {aiMeta.unknown?.length > 0 && <> {t("Not shown in the evidence (left blank)")}: {aiMeta.unknown.join(", ")}.</>}</p>}
       <div className="form-grid">
         <label>{t("Target kind")}<input value={kind} onChange={(e) => setKind(e.target.value)} placeholder="DestinationRule / Pod / Deployment" /></label>
         <label>{t("Target name")}<input value={name} onChange={(e) => setName(e.target.value)} placeholder="ledger" /></label>
         <label>{t("Mechanism")}<select value={mech} onChange={(e) => setMech(e.target.value)}><option value="">—</option>
-          {MECHANISMS.map((m) => <option key={m}>{m}</option>)}</select></label>
+          {[...new Set([...MECHANISMS, mech].filter(Boolean))].map((m) => <option key={m}>{m}</option>)}</select></label>
         <label>{t("Field (optional)")}<input value={field} onChange={(e) => setField(e.target.value)} placeholder="spec.trafficPolicy…maxConnections" /></label>
         <label>{t("Value before")}<input value={before} onChange={(e) => setBefore(e.target.value)} /></label>
         <label>{t("Value after")}<input value={after} onChange={(e) => setAfter(e.target.value)} /></label>
@@ -424,38 +451,45 @@ function CauseTab({ inc }: { inc: Incident }) {
   const confirmed = inc.attribution?.confirmed;
   const records: Rec[] = ev?.records ?? [];
   const [open, setOpen] = useState<string | null>(null);
+  const cands: Rec[] = pr?.candidates ?? [];
+  const head = <>{t("Ranked candidates")} {pr.adapter && <small className="muted">· {pr.ai ? `AI (${pr.adapter})` : pr.adapter}</small>} {pr.model_disagreed && <Badge kind="watch">{t("model disagreed with analyzer")}</Badge>}</>;
+  const ranked = <>
+    {cands.map((c: Rec) => <Candidate key={c.id} c={{ ...c, candidate_id: c.id, target_label: c.target }} />)}
+    {cands.length === 0 && <p className="muted">{t("No admissible candidate.")}</p>}
+    {pr?.question && <p className="question"><strong>{t("Question for you")}:</strong> {pr.question}</p>}
+    {pr?.missing?.length > 0 && <p><strong>{t("Missing evidence")}:</strong> {pr.missing.join(" · ")}</p>}
+    {pr?.intent && <p className="muted" title={s(pr.intent.label)}>{t("Intent")}: {s(pr.intent.value)}</p>}
+  </>;
   return (
-    <div className="grid wide">
+    <div className="split">
       <div>
         {confirmed && <section className="panel ok-panel"><h2>✔ {t("Confirmed cause")}</h2><Candidate c={confirmed} /></section>}
-        <section className="panel">
-          <h2>{t("Ranked candidates")} {pr.adapter && <small className="muted">· {pr.ai ? `AI (${pr.adapter})` : pr.adapter} {pr.model_disagreed && <Badge kind="watch">{t("model disagreed with analyzer")}</Badge>}</small>}</h2>
-          {(pr?.candidates ?? []).map((c: Rec) => <Candidate key={c.id} c={{ ...c, candidate_id: c.id, target_label: c.target }} />)}
-          {(!pr?.candidates || pr.candidates.length === 0) && <p className="muted">{t("No admissible candidate.")}</p>}
-          {pr?.question && <p className="question"><strong>{t("Question for you")}:</strong> {pr.question}</p>}
-          {pr?.missing?.length > 0 && <p><strong>{t("Missing evidence")}:</strong> {pr.missing.join(" · ")}</p>}
-          {pr?.intent && <p><strong>{t("Intent")}:</strong> {s(pr.intent.value)} <small className="muted">({s(pr.intent.label)})</small></p>}
-        </section>
-        {pr?.ruled_out?.length > 0 && <section className="panel"><h2>{t("Ruled out")}</h2>
-          <ul className="ruled">{pr.ruled_out.map((r: Rec) => <li key={r.id}><code>{r.id}</code> <strong>{s(r.target)}</strong> <code>{short(r.change_ref, 20)}</code>: {r.reason}
-            {r.model_reason && <small className="muted"> · {t("model")}: {r.model_reason}</small>}</li>)}</ul></section>}
-        {pr?.vetoes?.length > 0 && <section className="panel"><h2>{t("Code vetoes of the model")}</h2>
-          <ul>{pr.vetoes.map((v: Rec, i: number) => <li key={i}><Badge kind="refused">{v.kind}</Badge> <code>{v.candidate}</code> {v.reason}</li>)}</ul></section>}
+        {/* once a human confirmed a cause the ranking is history: fold it; before that it is the decision itself */}
+        {confirmed ? <Fold title={head} count={cands.length}>{ranked}</Fold> : <section className="panel"><h2>{head}</h2>{ranked}</section>}
         {pr?.injection_flagged?.length > 0 && <section className="panel warn"><h2>⚠ {t("Prompt injection flagged (kept as evidence, never obeyed)")}</h2>
           <ul>{pr.injection_flagged.map((x: Rec, i: number) => <li key={i}><code>{x.alias}</code> {x.signal} · {t("by")} {x.flagged_by} · {(x.patterns ?? []).join(", ")}<pre>{x.original}</pre></li>)}</ul></section>}
-        {(pr?.claims ?? []).length > 0 && <section className="panel"><h2>{t("Claim Ledger")}</h2>
-          <table><thead><tr><th>{t("Claim")}</th><th>{t("Kind")}</th><th>{t("Evidence")}</th><th>{t("Source")}</th></tr></thead>
+        {pr?.ruled_out?.length > 0 && <Fold title={t("Ruled out")} count={pr.ruled_out.length}>
+          <ul className="ruled">{pr.ruled_out.map((r: Rec) => <li key={r.id}><code>{r.id}</code> <strong>{s(r.target)}</strong> <code>{short(r.change_ref, 20)}</code>: {r.reason}
+            {r.model_reason && <small className="muted"> · {t("model")}: {r.model_reason}</small>}</li>)}</ul></Fold>}
+        {pr?.vetoes?.length > 0 && <Fold title={t("Code vetoes of the model")} count={pr.vetoes.length} tone="warn">
+          <ul>{pr.vetoes.map((v: Rec, i: number) => <li key={i}><Badge kind="refused">{v.kind}</Badge> <code>{v.candidate}</code> {v.reason}</li>)}</ul></Fold>}
+        {(pr?.claims ?? []).length > 0 && <Fold title={t("Claim Ledger")} count={pr.claims.length}>
+          <div className="scroll"><table><thead><tr><th>{t("Claim")}</th><th>{t("Kind")}</th><th>{t("Evidence")}</th><th>{t("Source")}</th></tr></thead>
             <tbody>{pr!.claims.map((c: Rec, i: number) => <tr key={i} className={c.vetoed ? "vetoed" : undefined}><td>{c.text}{c.vetoed && <> <Badge kind="refused">{t("vetoed")}</Badge></>}</td><td>{c.kind}</td>
-              <td>{(c.evidence_ids ?? []).map((e: string) => <button key={e} className="link" onClick={() => setOpen(e)}>{e}</button>)}</td><td>{c.source}</td></tr>)}</tbody></table></section>}
+              <td>{(c.evidence_ids ?? []).map((e: string) => <button key={e} className="link" onClick={() => setOpen(e)}>{e}</button>)}</td><td>{c.source}</td></tr>)}</tbody></table></div></Fold>}
       </div>
-      <div>
-        <section className="panel">
-          <h2>{t("Evidence")} <small className="muted">· {records.length} {t("records")}</small></h2>
-          {ev?.sources_searched && <p className="srcs">{Object.entries(ev.sources_searched).map(([k, v]) => <span key={k}><code>{k}</code> {String(v)}</span>)}</p>}
-          {(ev?.findings ?? []).map((f: Rec, i: number) => <p key={i} className="finding"><Badge kind="watch">{f.mechanism}</Badge> {f.caller ?? "?"} → <strong>{f.callee}</strong> <small>reporter={f.reporter} · {f.strength}</small></p>)}
-          <EvidenceList records={records} incident={inc.incident_id} open={open} setOpen={setOpen} />
-        </section>
-      </div>
+      <section className="panel sticky">
+        <div className="panel-head"><h2>{t("Evidence")}</h2><span className="count">{records.length}</span></div>
+        {ev?.sources_searched && (() => {
+          // found sources inline; unavailable ones collapsed to one line (full reason on hover) to cut noise
+          const all = Object.entries(ev.sources_searched).map(([k, v]) => [k, String(v)] as const);
+          const down = all.filter(([, v]) => /^unavailable/i.test(v));
+          return <p className="srcs">{all.filter(([, v]) => !/^unavailable/i.test(v)).map(([k, v]) => <span key={k}><code>{k}</code> {v}</span>)}
+            {down.length > 0 && <span title={down.map(([k, v]) => `${k}: ${v}`).join("\n")}>{down.length} {t("sources unavailable")}: {down.map(([k]) => k).join(", ")}</span>}</p>;
+        })()}
+        {(ev?.findings ?? []).map((f: Rec, i: number) => <p key={i} className="finding"><Badge kind="watch">{f.mechanism}</Badge> {f.caller ?? "?"} → <strong>{f.callee}</strong> <small>reporter={f.reporter} · {f.strength}</small></p>)}
+        <EvidenceList records={records} incident={inc.incident_id} open={open} setOpen={setOpen} />
+      </section>
     </div>
   );
 }
@@ -469,8 +503,7 @@ function Candidate({ c }: { c: Rec }) {
         {c.timing && <small className="muted"> {c.timing}</small>}</header>
       {(c.fields ?? []).map((f: Rec, j: number) => <div key={j} className="diffline"><code>{f.path}</code> <span className="del">{s(f.before)}</span> → <span className="add">{s(f.after)}</span></div>)}
       <div className="cand-meta">
-        <span>{t("change")} <code>{short(c.change_ref ?? ch.commit, 28)}</code> ({s(c.source ?? ch.source)})</span>
-        <span>{t("author")} {s(c.author ?? ch.principal)} <small>({s(c.principal_kind ?? ch.principal_kind)})</small></span>
+        <span><code>{short(c.change_ref ?? ch.commit, 28)}</code> {t("by")} {s(c.author ?? ch.principal)}</span>
         {c.merger && <span>{t("merged by")} {c.merger}</span>}
         {ch.committed_at && <span>{t("commit")} <Time iso={ch.committed_at} /></span>}
         {ch.synced_at && <span>{t("sync")} <Time iso={ch.synced_at} /></span>}
@@ -486,16 +519,30 @@ function EvidenceList({ records, incident, open, setOpen }: { records: Rec[]; in
   const { t, identity } = useSession();
   const [rerun, setRerun] = useState<Record<string, Rec>>({});
   const [sig, setSig] = useState("");
-  const shown = records.filter((r) => !sig || r.signal === sig);
+  const [q, setQ] = useState("");
+  const needle = q.trim().toLowerCase();
+  const shown = records.filter((r) => (!sig || r.signal === sig) && (!needle || `${r.alias} ${r.summary} ${r.query}`.toLowerCase().includes(needle)));
+  // a Claim Ledger link opens a record: clear filters that would hide it and bring it into view
+  useEffect(() => {
+    if (!open) return;
+    setSig(""); setQ("");
+    requestAnimationFrame(() => document.getElementById(`ev-${open}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+  }, [open]);
   const run = async (alias: string) => {
     try { const r = await postJson<Rec>("/evidence/rerun", { incident_id: incident, alias }, identity); setRerun({ ...rerun, [alias]: r.data }); }
     catch (e) { setRerun({ ...rerun, [alias]: { ok: false, note: s((e as Rec).message) } }); }
   };
   return (
     <>
-      <div className="chips">{["", "metric", "log", "trace", "change"].map((x) => <button key={x} aria-pressed={sig === x} onClick={() => setSig(x)}>{x || t("all")}</button>)}</div>
+      <div className="ev-tools">
+        <div className="chips">{["", "metric", "log", "trace", "change"].map((x) => {
+          const n = x ? records.filter((r) => r.signal === x).length : records.length;
+          return n || !x ? <button key={x} aria-pressed={sig === x} onClick={() => setSig(x)}>{x || t("all")} <span className="count">{n}</span></button> : null; })}</div>
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Filter evidence…")} aria-label={t("Filter evidence")} />
+      </div>
+      <div className="ev-list">
       {shown.map((r) => (
-        <details key={r.alias} className="ev" open={open === r.alias} onToggle={(e) => (e.currentTarget.open ? setOpen(r.alias) : open === r.alias && setOpen(null))}>
+        <details key={r.alias} id={`ev-${r.alias}`} className="ev" open={open === r.alias} onToggle={(e) => (e.currentTarget.open ? setOpen(r.alias) : open === r.alias && setOpen(null))}>
           <summary><code>{r.alias}</code> <Badge kind="none">{r.signal}</Badge> <small>{short(r.summary, 110)}</small></summary>
           <dl>
             <dt>{t("Query")} <small className="muted">({r.adapter})</small></dt><dd><code className="q">{r.query}</code></dd>
@@ -510,6 +557,8 @@ function EvidenceList({ records, incident, open, setOpen }: { records: Rec[]; in
               {rerun[r.alias].ok ? <> live={s(rerun[r.alias].live_result)} match={s(rerun[r.alias].match)}</> : <small> {s(rerun[r.alias].note)}</small>}</span>}</p>}
         </details>))}
       {records.length === 0 && <p className="muted">{t("No evidence records yet.")}</p>}
+      {records.length > 0 && shown.length === 0 && <p className="muted">{t("No record matches this filter.")}</p>}
+      </div>
     </>
   );
 }
@@ -535,7 +584,7 @@ function PlanTab({ inc }: { inc: Incident }) {
   const take = useSend(`${base}/takeover`, [base]);
   const [lvl, setLvl] = useState("");
   return (
-    <div className="grid wide">
+    <div className="split">
       <div>
         <section className="panel"><h2>{t("Plan")} {p && <small className="muted">v{p.version} · {t("digest")} <code>{String(p.digest).slice(0, 16)}</code></small>}</h2>
           {!p && <p className="muted">{t("No plan yet. A plan is proposed only after a human confirms the cause.")}</p>}
@@ -547,11 +596,11 @@ function PlanTab({ inc }: { inc: Incident }) {
                 {(a.changes ?? []).map((c: Rec) => <div key={c.path} className="diffline"><code>{c.path}</code> <span className="del">{s(c.expected_current)}</span> → <span className="add">{s(c.desired)}</span></div>)}
                 {(a.undo ?? []).length > 0 && <p><small>{t("undo")}: {a.undo.map((u: Rec) => `${u.path.split(".").pop()} ${u.expected_current}→${u.desired}`).join(", ")}</small></p>}
               </div>))}
-            <h3>{t("Ladder: why lower rungs were skipped")}</h3>
-            <ol className="ladder">{(p.skipped ?? []).map((k: Rec) => <li key={k.rung}><code>{k.rung}</code> — {k.reason}</li>)}<li><strong>{p.actions[0]?.rung}</strong> ✔ {t("chosen")}</li></ol>
+            <details className="sub"><summary>{t("Ladder: why lower rungs were skipped")} <span className="count">{(p.skipped ?? []).length}</span></summary>
+            <ol className="ladder">{(p.skipped ?? []).map((k: Rec) => <li key={k.rung}><code>{k.rung}</code> — {k.reason}</li>)}<li><strong>{p.actions[0]?.rung}</strong> ✔ {t("chosen")}</li></ol></details>
           </>}
         </section>
-        <section className="panel"><h2>{t("Controls")}</h2>
+        <Fold title={t("Agent controls")} remember="agent-controls">
           <div className="actions">
             <label>{t("Autonomy")} <select value={lvl} onChange={(e) => setLvl(e.target.value)}><option value="">{inc.autonomy}</option>{["L0", "L1", "L2", "L3"].map((l) => <option key={l}>{l}</option>)}</select></label>
             <Act cap="control" disabled={!lvl} onClick={() => auto.mutate({ body: { level: lvl, reason: "set from UI" } })}>{t("Set autonomy")}</Act>
@@ -560,17 +609,17 @@ function PlanTab({ inc }: { inc: Incident }) {
           </div>
           <ApiState error={auto.error} what={t("Autonomy")} /><ApiState error={take.error} what={t("Takeover")} />
           <small className="muted">{t("The agent can never raise its own autonomy or approve; the policy cap is enforced in code.")}</small>
-        </section>
+        </Fold>
       </div>
       <div>
         <section className="panel"><h2>{t("Guard Proof Cards")} <small className="muted">· {t("fixed order from config/policy.yaml")}</small></h2>
           {p ? <GuardCards results={p.guard_results?.[0]?.results ?? []} /> : <p className="muted">{t("No guard evaluations yet.")}</p>}
         </section>
-        {(inc.plans ?? []).length > 0 && <section className="panel"><h2>{t("Plan versions")}</h2>
+        {(inc.plans ?? []).length > 0 && <Fold title={t("Plan versions")} count={inc.plans.length}>
           <table><thead><tr><th>{t("Plan")}</th><th>{t("Result")}</th><th>{t("By")}</th><th>{t("When")}</th></tr></thead>
-            <tbody>{inc.plans.map((x: Rec) => <tr key={x.plan_id}><td><code>{x.plan_id}</code></td><td><Badge kind={x.combined}>{x.combined}</Badge></td><td>{x.by}</td><td><Time iso={x.at} /></td></tr>)}</tbody></table></section>}
-        {(inc.refusals ?? []).length > 0 && <section className="panel"><h2>{t("Refusals (recorded, never silent)")}</h2>
-          <ul>{inc.refusals.map((r: Rec, i: number) => <li key={i}><Badge kind="refused">{r.code}</Badge> {r.message} <small className="muted">· {r.command} · {r.by}</small></li>)}</ul></section>}
+            <tbody>{inc.plans.map((x: Rec) => <tr key={x.plan_id}><td><code>{x.plan_id}</code></td><td><Badge kind={x.combined}>{x.combined}</Badge></td><td>{x.by}</td><td><Time iso={x.at} /></td></tr>)}</tbody></table></Fold>}
+        {(inc.refusals ?? []).length > 0 && <Fold title={t("Refusals (recorded, never silent)")} count={inc.refusals.length} tone="warn">
+          <ul>{inc.refusals.map((r: Rec, i: number) => <li key={i}><Badge kind="refused">{r.code}</Badge> {r.message} <small className="muted">· {r.command} · {r.by}</small></li>)}</ul></Fold>}
       </div>
     </div>
   );
@@ -580,14 +629,14 @@ function ExecTab({ inc }: { inc: Incident }) {
   const { t } = useSession();
   const ex = Object.entries(inc.executions ?? {}) as [string, Rec][];
   return (
-    <div className="grid wide">
+    <div className="split">
       <div>
         <section className="panel"><h2>{t("Executions")}</h2>
           {ex.length === 0 && <p className="muted">{t("Nothing executed.")}</p>}
           {ex.map(([aid, e]) => (
             <div key={aid} className="action">
               <p><code>{aid}</code> <Badge kind={e.status}>{e.status}</Badge> <small className="muted">{t("key")} <code>{e.idempotency_key}</code> · {t("by")} {e.by}</small></p>
-              {e.receipt && <pre>{JSON.stringify(e.receipt, null, 1).slice(0, 1200)}</pre>}
+              {e.receipt && <details className="sub"><summary>{t("Receipt")}</summary><pre>{JSON.stringify(e.receipt, null, 1).slice(0, 1200)}</pre></details>}
               {inc.sagas?.[aid] && <><h3>{t("Git PR saga")} <Badge kind={inc.sagas[aid].status}>{inc.sagas[aid].status}</Badge></h3>
                 <SagaSteps saga={inc.sagas[aid]} />{inc.sagas[aid].pr && <Diff text={inc.sagas[aid].pr.diff} />}</>}
             </div>))}
@@ -597,7 +646,7 @@ function ExecTab({ inc }: { inc: Incident }) {
       <div>
         <section className="panel"><h2>{t("Split-Verification Board")}</h2><VerifyBoard v={inc.verification} />
           {(inc.verifications ?? []).length > 1 && <p className="muted">{inc.verifications.length} {t("verification records")}</p>}
-          {(inc.verification?.evidence ?? []).length > 0 && <pre>{JSON.stringify(inc.verification.evidence, null, 1).slice(0, 1500)}</pre>}
+          {(inc.verification?.evidence ?? []).length > 0 && <details className="sub"><summary>{t("Verification evidence")}</summary><pre>{JSON.stringify(inc.verification.evidence, null, 1).slice(0, 1500)}</pre></details>}
         </section>
         {inc.closure && <section className="panel ok-panel"><h2>{t("Closure")}</h2><p>{inc.closure.actor} ({inc.closure.role}): {inc.closure.rationale}</p></section>}
       </div>
@@ -613,7 +662,7 @@ function AiTab({ inc }: { inc: Incident }) {
   const dpath = `/incidents/${encodeURIComponent(inc.incident_id)}/decision-diff`;
   const d = useQuery({ queryKey: [dpath], queryFn: () => getJson<Rec>(dpath), enabled: diff, refetchInterval: false });
   return (
-    <div className="grid wide">
+    <div className="split">
       <section className="panel"><h2>{t("Agent trajectory")}</h2>
         <ol className="traj">{steps.map((e, i) => {
           const p = e.payload;

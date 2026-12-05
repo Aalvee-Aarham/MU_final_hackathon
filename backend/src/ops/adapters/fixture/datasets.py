@@ -17,6 +17,7 @@ from ops.application.evidence import TelemetryBundle
 from ops.domain.errors import DomainError
 
 from ..paths import FIXTURES_DIR
+from . import custom
 from .otlp import logs_from_otlp, spans_from_otlp
 
 _PART1 = re.compile(r"^(corrected/)?([A-H])$")
@@ -26,7 +27,9 @@ FIXTURE_SOURCES = {"git": "queried", "gitops": "queried", "k8s_audit": "queried"
 
 
 def path_for(name: str, root: Path = FIXTURES_DIR) -> Path:
-    if m := _PART1.match(name):
+    if custom.is_custom(name):
+        p = custom.path(name)
+    elif m := _PART1.match(name):
         p = root / (m.group(1) or "") / f"scenario-{m.group(2)}.compact.json"
     elif m := _ADV.match(name):
         p = root / "advanced" / f"scenario-{m.group(1)}.json"
@@ -38,7 +41,7 @@ def path_for(name: str, root: Path = FIXTURES_DIR) -> Path:
         raise DomainError(
             "NOT_FOUND",
             f"dataset {name!r} not found",
-            "Use corrected/<A-H>, <A-H>, advanced/<I-Q> or variant/<name>; nothing is substituted.",
+            "Use corrected/<A-H>, <A-H>, advanced/<I-Q>, variant/<name> or custom/<name>; nothing is substituted.",
         )
     return p
 
@@ -46,7 +49,15 @@ def path_for(name: str, root: Path = FIXTURES_DIR) -> Path:
 def available() -> list[str]:
     names = [f"corrected/{c}" for c in "ABCDEFGH"] + list("ABCDEFGH") + [f"advanced/{c}" for c in "IJKLMNOPQ"]
     names += sorted(f"variant/{p.stem}" for p in (FIXTURES_DIR / "advanced" / "variants").glob("*.json"))
+    names += [s["name"] for s in custom.listing() if s["kind"] != "invalid"]
     return [n for n in names if _exists(n)]
+
+
+def is_counters(name: str) -> bool:
+    """True when the dataset is a Part II (72 h counters) document; custom scenarios are decided by content."""
+    if custom.is_custom(name):
+        return custom.kind(name) == "part2"
+    return name.startswith(("advanced/", "variant/"))
 
 
 def _exists(name: str) -> bool:
@@ -59,7 +70,10 @@ def _exists(name: str) -> bool:
 
 def load(name: str, root: Path = FIXTURES_DIR) -> TelemetryBundle:
     path = path_for(name, root)
-    doc = json.loads(path.read_text(encoding="utf-8"))
+    return bundle_from_doc(json.loads(path.read_text(encoding="utf-8")))
+
+
+def bundle_from_doc(doc: dict[str, Any]) -> TelemetryBundle:
     if "request_observations" in doc:
         return _part_one(doc)
     return _part_two(doc)

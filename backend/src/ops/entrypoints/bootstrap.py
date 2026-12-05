@@ -48,7 +48,7 @@ def load_fixture_dataset(name: str) -> LoadedDataset:
     from ops.adapters.fixture import datasets
 
     path = datasets.path_for(name)  # raises NOT_FOUND; never substitutes another dataset
-    if name.startswith(("advanced/", "variant/")):
+    if datasets.is_counters(name):
         # Part II carries 72 h counters and OTLP, not request rows: the run stores no rows and the stages read the file
         bundle = datasets.load(name)
         return LoadedDataset(
@@ -59,7 +59,7 @@ def load_fixture_dataset(name: str) -> LoadedDataset:
         (r.timestamp, r.route, r.service, r.outcome, r.attempt_number, r.is_canary, r.mesh_rejected, r.latency_ms)
         for r in ds.requests
     ]
-    reading = "corrected" if name.startswith("corrected/") else "legacy"
+    reading = ds.reading  # corrected/<X>, a custom scenario's own label, else the labelled legacy reading
     return LoadedDataset(reading, hashlib.sha256(path.read_bytes()).hexdigest(), ds.window_start.isoformat(), rows)
 
 

@@ -26,6 +26,7 @@ async function call<T>(method: string, path: string, body?: unknown, extra: Reco
 export const getJson = <T>(path: string) => call<T>("GET", path);
 export const postJson = <T>(path: string, body: unknown, headers?: Record<string, string>) => call<T>("POST", path, body, headers);
 export const patchJson = <T>(path: string, body: unknown, headers?: Record<string, string>) => call<T>("PATCH", path, body, headers);
+export const deleteJson = <T>(path: string, headers?: Record<string, string>) => call<T>("DELETE", path, undefined, headers);
 
 /** 404/405 from a route that does not exist yet (Stream 3 endpoints), as opposed to a real NOT_FOUND body. */
 export const notBuilt = (e: unknown) => {
@@ -91,3 +92,6 @@ export type InboxItem = { incident_id: string; status: string; severity: string 
   cause: { certainty: string; change_ref?: string; target?: string; mechanism?: string } | null };
 export type RunRow = { run_id: string; dataset: string; reading: string; started_at: string; stage: string; incident_id: string | null };
 export type Incident = Rec & { incident_id: string; status: string; severity: string | null; service: string; history: Ev[] };
+
+/** One shared react-query key for the incident list: inbox, sidebar badge and command center reuse the same poll. */
+export const INCIDENTS = "/incidents?limit=500";

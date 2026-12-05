@@ -23,11 +23,13 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, PlainTextResponse
 
 from ops.adapters import config_store, config_yaml, paths, rules_export
-from ops.adapters.fixture import advanced, compact
+from ops.adapters.fixture import advanced, compact, custom
 from ops.adapters.otel import Telemetry
 from ops.application import observe
 from ops.domain.errors import HTTP_STATUS, DomainError
 from ops.entrypoints import bootstrap, insights, integrations, routes
+from ops.entrypoints import chat as chat_routes
+from ops.entrypoints import scenarios as scenario_routes
 
 INSTANCE_ID = os.environ.get("INSTANCE_ID", "api-local")
 TELEMETRY = Telemetry("cha-bagan-ops-api", INSTANCE_ID)
@@ -56,6 +58,42 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="CHA-BAGAN OPS AI", version="0.1.0", lifespan=lifespan)
+
+
+class InFlight:
+    """Per-process overload guard (a resource counter, not application state). uvicorn's --limit-concurrency counts
+    open connections and then rejects every request; this rejects only the requests above the limit."""
+
+    def __init__(self, limit: int) -> None:
+        self.limit, self.current, self._lock = limit, 0, threading.Lock()
+
+    def try_enter(self) -> bool:
+        with self._lock:
+            if self.current >= self.limit:
+                return False
+            self.current += 1
+            return True
+
+    def leave(self) -> None:
+        with self._lock:
+            self.current -= 1
+
+
+IN_FLIGHT = InFlight(int(os.environ.get("API_MAX_IN_FLIGHT", "64")))
+_EXEMPT = frozenset({"/healthz", "/readyz"})  # the LB must not eject an instance for being busy
+
+
+@app.middleware("http")
+async def overload_guard(request: Request, call_next):
+    if request.url.path in _EXEMPT:
+        return await call_next(request)
+    if not IN_FLIGHT.try_enter():
+        body = DomainError("DEGRADED_DEPENDENCY", "instance busy; retry shortly", f"over {IN_FLIGHT.limit} in flight")
+        return JSONResponse(body.body(), status_code=503, headers={"Retry-After": "1"})
+    try:
+        return await call_next(request)
+    finally:
+        IN_FLIGHT.leave()
 
 
 @app.middleware("http")
@@ -107,6 +145,8 @@ def readyz() -> JSONResponse:
 app.include_router(routes.router)
 app.include_router(insights.router)
 app.include_router(integrations.router)
+app.include_router(chat_routes.router)
+app.include_router(scenario_routes.router)
 
 
 CONFIG_EDITORS = ("sre", "platform")  # plan.md §7.4: the roles that tune policy; the agent never edits config
@@ -131,15 +171,23 @@ def patch_slo_config(body: dict, request: Request) -> dict:
     if not isinstance(body, dict):
         raise DomainError("VALIDATION_ERROR", "body must be a JSON object")
     config_store.apply_patch(config_store.current()[0], {k: v for k, v in body.items()})  # shape/values first
-    role = request.headers.get("X-Demo-Role", "")
-    if role not in CONFIG_EDITORS:
+    h = request.headers
+    try:  # the same identity check as every other route (a verified token in oidc mode, never a raw header)
+        who = routes.demo_actor(
+            h.get("X-Demo-User"), h.get("X-Demo-Role"), h.get("X-Demo-Service"), h.get("Authorization")
+        )
+    except DomainError as exc:
+        if exc.code != "FORBIDDEN_ROLE":
+            raise
+        who = None
+    if who is None or who.role not in CONFIG_EDITORS:
+        role = who.role if who else "(none)"
         raise DomainError(
             "FORBIDDEN_ROLE",
-            f"role {role or '(none)'!r} cannot change SLO config",
+            f"role {role!r} cannot change SLO config",
             f"Capability 'edit SLO config' is held by: {', '.join(CONFIG_EDITORS)}.",
         )
-    actor = request.headers.get("X-Demo-User") or f"demo-{role}"
-    return config_store.save(body, actor)
+    return config_store.save(body, who.id)
 
 
 @app.get("/services")
@@ -156,7 +204,14 @@ def datasets(fixtures: str = Query("official")) -> dict:
     found += [p.name[9] for p in sorted(root.glob("scenario-?.compact.json"))]
     found += [f"advanced/{p.name[9]}" for p in sorted((root / "advanced").glob("scenario-?.json"))]
     found += [f"advanced/variants/{p.stem}" for p in sorted((root / "advanced" / "variants").glob("*.json"))]
-    return {"fixtures": fixtures, "fixture_sets": paths.fixture_sets(), "datasets": found, "titles": _titles(str(root))}
+    mine = [s for s in custom.listing() if s["kind"] != "invalid"]  # team-authored, outside the fixture sets
+    titles = {**_titles(str(root)), **{s["name"]: s["title"] for s in mine}}
+    return {
+        "fixtures": fixtures,
+        "fixture_sets": paths.fixture_sets(),
+        "datasets": found + [s["name"] for s in mine],
+        "titles": titles,
+    }
 
 
 @functools.lru_cache(maxsize=8)

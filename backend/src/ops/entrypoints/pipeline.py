@@ -15,7 +15,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from ops.adapters import config_yaml
-from ops.adapters.fixture import advanced, compact
+from ops.adapters.fixture import advanced, compact, datasets
 from ops.application import observe
 from ops.application.investigate import investigate
 from ops.domain.capabilities import Actor
@@ -66,7 +66,7 @@ def _observe(dataset: str) -> dict[str, Any]:
     """R1/R3/R8 numbers for the dataset (Stream 1). Part I uses request rows; Part II the 72 h counters."""
     cfg = config_yaml.load("slo")
     try:
-        if dataset.startswith(("advanced/", "variant/")):
+        if datasets.is_counters(dataset):
             name = (
                 "advanced/variants/" + dataset.removeprefix("variant/") if dataset.startswith("variant/") else dataset
             )
@@ -307,6 +307,11 @@ class Pipeline:
                     "findings": p.findings,
                     "onset": case.onset.isoformat() if case.onset else None,
                     "observe": {k: obs.get(k) for k in ("available", "reason", "severity", "summary", "signals")},
+                    # where failures were seen (Part I blast + correlated failing edges): the input to cause coverage
+                    "failing": sorted(
+                        set((obs.get("blast") or {}).get("failure_observed_at") or [])
+                        | {s for f in case.findings for s in (f.caller, f.callee) if s}
+                    ),
                 },
                 *[dict(e) for e in run.events if e.get("type") not in _COMMAND_OWNED],
                 {

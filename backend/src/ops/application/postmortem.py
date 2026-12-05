@@ -58,7 +58,13 @@ def _obj(target: Mapping[str, Any] | None) -> str:
     return f"{target.get('kind')}/{target.get('name')}" if target else "unknown target"
 
 
-def render(doc: Mapping[str, Any], events: Sequence[Event], owner: str | None) -> str:
+def render(
+    doc: Mapping[str, Any],
+    events: Sequence[Event],
+    owner: str | None,
+    coverage: Mapping[str, Any] | None = None,
+) -> str:
+    """`coverage`: domain.coverage.assess() for the confirmed cause; a possible second fault is never left out."""
     iid, status, sev, svc = doc["incident_id"], doc.get("status"), doc.get("severity"), doc.get("service")
     resolved = status == "RESOLVED"
     att = doc.get("attribution") or {}
@@ -204,6 +210,11 @@ def render(doc: Mapping[str, Any], events: Sequence[Event], owner: str | None) -
         ]
     else:
         out.append("- No cause confirmed by a human.")
+    if coverage:
+        label = {"possible_second_fault": "**Possible second fault:**", "explained": "**Coverage:**"}.get(
+            str(coverage.get("status")), "**Coverage (unknown):**"
+        )
+        out.append(f"- {label} {_clean(coverage.get('note'), 300)}")
     out += [
         f"- **Five whys:** {TBD} (for the review meeting)",
         "",
@@ -253,6 +264,8 @@ def render(doc: Mapping[str, Any], events: Sequence[Event], owner: str | None) -
         f"| {TBD} | {TBD} | {who} | {TBD} | {TBD} | Open |"
     ]
     questions = []
+    if coverage and coverage.get("status") == "possible_second_fault":
+        questions.append(f"Possible second fault: {_clean(coverage.get('note'), 300)}")
     if not resolved:
         questions.append(f"Incident is {status}, not resolved: this draft is incomplete until a human closes it.")
     questions.append("Incident commander is not recorded.")

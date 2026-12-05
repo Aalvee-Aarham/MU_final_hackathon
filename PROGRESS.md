@@ -303,3 +303,13 @@ Add timestamp, owner, task, branch/commit, test command and status, evidence fil
   - `tests/eval/public_bench.py` scores OpenRCA-style JSONL; the bundled data is SYNTHETIC. No public-benchmark result exists yet.
   - Topology import reads trace spans only and proposes; it never edits `config/topology.yaml`.
 - **Recover / run:** restart the stack to pick up the new routes (`bash scripts/demo-down.sh && bash scripts/demo-up.sh`); set `ALERT_WEBHOOK_TOKEN` and `SLACK_SIGNING_SECRET` in `.env` (see `.env.example`); `bash scripts/demo-alert.sh` fires a sample alert.
+
+### 2026-12-05 UTC — Gaps: overload, connection pooling, config caching, second-fault check, OIDC login
+- **Contract changes:** new `domain/coverage.py` (pure); `evidence_collected` payload gains `failing` (services where failures were seen); new routes `GET /incidents/{id}/coverage`, `GET /auth/me`; `AUTH_MODE=oidc` (new `entrypoints/auth.py`, `config/auth.yaml`); `PATCH /slo/config` now resolves the caller through the same identity check as every route (was raw headers); dependencies `psycopg[pool]`, `pyjwt[crypto]`; `infra/lb/dynamic.yml` middlewares `in-flight-cap` (100) then `per-client-rate` (50/s, burst 100).
+- **Measured on the running stack (dev laptop):**
+  - LB flood, 600 requests from one client: 350 served, 250 fast 429s; normal traffic 200 right after. First attempt with the rate limiter before the in-flight cap queued everything (all 600 served at ~50/s, ~12 s waits); the order was swapped.
+  - uvicorn `--limit-concurrency` was tried and removed: it counts open connections and, once exceeded, rejected all 200 requests of a burst. Replaced by an in-app guard that rejects only the excess (200-connection flood: 250 served, 149 × 503 + Retry-After).
+  - Root cause of the ~60 req/s ceiling: a new PostgreSQL connection per transaction (+ `SET TIME ZONE` round trip). Pooled: `/readyz` 41 → 3 ms, 59 → 187 req/s. `config_store` also pooled; `config_yaml.load` cached by mtime (returns copies): `/slo` 162 → 30 ms, `/datasets` 440 → 5 ms.
+  - Coverage survey, analyzer's top candidate as if confirmed, 27 datasets: 18 explained, 9 unknown, 0 possible-second-fault false alarms.
+- **Commands (backend), exit 0:** `uv run ruff check .`; `DATABASE_URL=postgresql://ops:ops@127.0.0.1:55432/ops_test EVIDENCE_DIR=<scratch> uv run pytest -q` → 610 passed, 2 skipped; `cli fault-drill` → all refused, 0 actions. Rolling restart of api-1, api-2 and the worker on the running stack; LB stayed 200.
+- **Not done, with reason:** UI sign-in for OIDC (frontend files were being edited concurrently by someone else); live alert runs (Stream 2 live Observe path); a real plant (AGENTS.md: synthetic local targets only).

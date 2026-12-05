@@ -1,7 +1,17 @@
 # Active readiness check every 2 s; no retry middleware (POST must not be blindly replayed).
+# Overload protection, in this order: (1) at most `amount` requests in flight through the LB, the rest get 429 at once;
+# (2) per-client-IP rate limit, which delays requests above `average` req/s (after `burst`) and rejects with 429 when
+# the delay would be too long. Order matters: requests waiting in the rate limiter count against the in-flight cap,
+# so a flood is shed quickly instead of queueing. The UI polls a few endpoints every 4-5 s, far under these limits.
+# Measured 2026-12-05 with a 600-request burst: see PROGRESS.md.
 http:
   routers:
-    api: { rule: "PathPrefix(`/`)", service: api, entryPoints: [web] }
+    api: { rule: "PathPrefix(`/`)", service: api, entryPoints: [web], middlewares: [in-flight-cap, per-client-rate] }
+  middlewares:
+    per-client-rate:
+      rateLimit: { average: 50, period: 1s, burst: 100 }
+    in-flight-cap:
+      inFlightReq: { amount: 100 }
   services:
     api:
       loadBalancer:

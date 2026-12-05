@@ -66,6 +66,32 @@ def test_run_opens_an_incident_with_a_proposal_a_human_confirms(tmp_path, fixtur
     assert r.status_code == 202
 
 
+def test_pipeline_records_where_failures_were_seen_and_coverage_is_assessed(tmp_path, fixtures_present):
+    from ops.entrypoints import bootstrap, insights
+
+    env = make(tmp_path)
+    _, iid = _run(env, "corrected/A")
+    ev = next(e for e in env.store.events(f"incident:{iid}") if e["type"] == "evidence_collected")
+    assert {"payments-api", "ledger-service"} <= set(ev["payload"]["failing"])
+    bootstrap.override(env.svc)
+    try:
+        assert insights.cause_coverage(iid)["status"] == "unknown"  # nothing confirmed yet: never "explained"
+        top = env.doc(iid)["attribution"]["proposals"][-1]["candidates"][0]
+        env.d(
+            {
+                "type": "review_attribution",
+                "incident_id": iid,
+                "decision": "confirm",
+                "candidate_id": top["candidate_id"],
+                "rationale": "fits",
+            }
+        )
+        cov = insights.cause_coverage(iid)
+        assert cov["status"] == "explained" and cov["cause_service"] == "ledger-service"  # A: one upstream cause
+    finally:
+        bootstrap.override(None)
+
+
 def test_rerun_of_the_same_run_never_opens_a_second_incident(tmp_path, fixtures_present):
     env = make(tmp_path)
     run_id, iid = _run(env, "advanced/I")

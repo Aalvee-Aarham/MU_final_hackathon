@@ -8,12 +8,15 @@
 
 from __future__ import annotations
 
+import atexit
 import copy
+import functools
 import os
 from typing import Any
 
 import psycopg
 from psycopg.types.json import Jsonb
+from psycopg_pool import ConnectionPool
 
 from ops.domain.errors import DomainError
 
@@ -26,8 +29,27 @@ def _url() -> str | None:
     return os.environ.get("DATABASE_URL")
 
 
-def _connect(url: str) -> psycopg.Connection:
-    return psycopg.connect(url, connect_timeout=2)
+@functools.lru_cache(maxsize=4)
+def _pool(url: str) -> ConnectionPool:
+    """Pooled connections per process (a fresh connection per read cost ~40 ms). Connections only; every read still
+    goes to the shared table, so both APIs see the same latest version."""
+    pool = ConnectionPool(
+        url,
+        min_size=1,
+        max_size=4,
+        kwargs={"connect_timeout": 2},
+        check=ConnectionPool.check_connection,
+        timeout=2,
+        open=False,
+        name="ops-config",
+    )
+    pool.open(wait=False)
+    atexit.register(pool.close)
+    return pool
+
+
+def _connect(url: str):
+    return _pool(url).connection()  # PoolTimeout is a psycopg.OperationalError: the existing fallbacks still apply
 
 
 def current() -> tuple[dict[str, Any], dict[str, Any]]:
