@@ -243,6 +243,12 @@ The harness already exists; the missing piece is one converter and one run:
    a planned `cob_to_bench` converter under tools/ (not yet written; the only new code this report requires). The 75-case evaluation sample
    is drawn deterministically (seeded, ~10% per fault family) and its case list is committed with
    the converter output.
+   The fixture-adapter half exists for demo use: `tools/cloudopsbench/to_scenario.py` turns cases that ship
+   `metrics.csv` into Part I custom scenarios (`custom/cob-*`), saved through `POST /scenarios` after its
+   dry-run preview. Logs, alert counts and metric totals are kept as recorded; per-request rows are derived
+   from the 5 s metrics; no traces or change records exist in the source, so none are invented and the agent
+   is expected to decline attribution. The ground-truth label goes only to a sidecar `index.json`, never into
+   a scenario document. The JSONL scoring half is still to do.
 3. Zero-shot run (Phase 1): `attribute` CLI per sample case via the fixture path; score with
    `uv run python tests/eval/public_bench.py --cases cob-cases.jsonl --predictions preds.jsonl`.
 4. Phase 2: convert golden trajectories to typed-decision JSONL (`ml/datagen/` shape from
