@@ -9,34 +9,56 @@
 ![OpenTelemetry](https://img.shields.io/badge/OpenTelemetry-Collector-425CC7?logo=opentelemetry&logoColor=white)
 ![Status](https://img.shields.io/badge/status-hackathon_build-orange)
 
-CHA-BAGAN OPS AI watches the SLOs of *Kolapata Pay*, a fictional payments system. When reliability degrades it computes
-the error-budget impact, correlates metrics, logs, traces and change events into run-scoped evidence, and asks a real
-LLM to attribute a cause. Code validates every model output. The agent can only **propose**; humans approve the exact
-plan, a separate worker executes it exactly once against a simulated plant or a local Git PR saga, recovery is
-verified independently, and **only a human closes** the incident.
+CHA-BAGAN OPS AI watches the SLOs of *Kolapata Pay*, a fictional payments platform. When reliability degrades, it
+computes the error-budget impact, correlates metrics, logs, traces and change events into run-scoped evidence, and asks
+a real LLM to attribute a cause. Code validates every model output.
+
+**The agent proposes. A human approves the exact plan. A worker executes it exactly once. Only a human closes.**
 
 > Built for the AI Builders Hackathon 2026 (MU final). The official problem statement and fixtures are authoritative;
 > see [source precedence](docs/project/sources.md). All targets are local and synthetic; there are no writes to a real
 > cluster and no customer data.
 
-## Contents
+## Getting started
 
-- [Highlights](#highlights)
-- [Architecture](#architecture)
-- [Incident lifecycle](#incident-lifecycle)
-- [Safety model](#safety-model)
-- [Tech stack](#tech-stack)
-- [Getting started](#getting-started)
-- [Using the app](#using-the-app)
-- [Configuration](#configuration)
-- [API overview](#api-overview)
-- [Integrations](#integrations)
-- [Testing](#testing)
-- [Project structure](#project-structure)
-- [Documentation](#documentation)
-- [Known limitations](#known-limitations)
-- [Contributing](#contributing)
-- [Attribution and license](#attribution-and-license)
+### Prerequisites
+
+- bash (Linux or Git Bash on Windows); no Docker or admin rights required
+- [`uv`](https://docs.astral.sh/uv/) and Node.js 20+
+- PostgreSQL 17 or 18 server binaries on `PATH` (`initdb`, `pg_ctl`, `psql`)
+- Telemetry and LB binaries in `tools/bin/`. On Linux without root, [infra/BINARIES.md](infra/BINARIES.md) shows how to
+  unpack PostgreSQL 18 and the five binaries there, then `export PATH=$PWD/tools/bin:$PATH`.
+- Organizer fixtures in `reference/official/` (immutable)
+
+### Install and run
+
+```bash
+test -e .env || cp .env.example .env          # then add provider keys privately; never commit .env
+(cd backend && uv sync --frozen) && npm --prefix frontend ci
+
+LOAD_DATASET=I bash scripts/demo-up.sh        # PostgreSQL + telemetry stack + api-1/api-2 + worker + Traefik + UI
+```
+
+| Service | URL |
+| --- | --- |
+| Operator UI | http://localhost:5173 |
+| API (through the load balancer) | http://127.0.0.1:8080 |
+| Prometheus / Loki / Tempo | http://127.0.0.1:9090 · :3100 · :3200 |
+
+### Stop, reset and upgrade
+
+```bash
+bash scripts/demo-down.sh                     # stop everything; data stays in runtime/
+bash scripts/pg-local.sh reset                # fresh demo database (scoped reset)
+(cd backend && uv run python -m ops.entrypoints.cli rebuild --write --verify)   # refresh projections after an upgrade
+```
+
+Ports can be moved with `API1_PORT`, `API2_PORT`, `LB_PORT`, `UI_PORT` and `PGPORT`. `stack-up.sh` refuses to start if
+an API or LB port is held by a process it did not start, so the LB never routes to a stranger. For rehearsals that need
+more than 3 actions per hour, point `CHABAGAN_CONFIG` at a scratch copy of `config/` with a higher
+`max_actions_per_hour`; never edit the checked-in policy.
+
+See [setup](docs/operations/setup.md) and the [runbook](docs/operations/runbook.md) for details and recovery steps.
 
 ## Highlights
 
@@ -58,79 +80,96 @@ verified independently, and **only a human closes** the incident.
 ## Architecture
 
 The backend is a hexagonal ("ports and adapters") Python core. The domain is framework-free; adapters perform all I/O.
+Colours mark the tiers: human decisions, the request path, shared state, the model, telemetry, and the local
+remediation targets.
 
 ```mermaid
 flowchart LR
-    op(["Operator<br/>SRE / Platform / Owner / Manager"])
+    op(["Operator<br/>SRE · Platform · Owner · Manager"]):::tHuman
 
     subgraph client["Client"]
-        ui["Operator UI<br/>React 18 + Vite :5173"]
+        ui["Operator UI<br/>React 18 + Vite · :5173"]:::tClient
     end
 
     subgraph edge["Edge"]
-        lb["Traefik LB :8080<br/>active /readyz every 2 s<br/>rate limit + in-flight cap"]
+        lb["Traefik LB · :8080<br/>active /readyz every 2 s<br/>rate limit + in-flight cap"]:::tEdge
     end
 
     subgraph app["Application tier"]
-        api1["api-1 :8001<br/>FastAPI"]
-        api2["api-2 :8002<br/>FastAPI"]
-        worker["Worker<br/>leased outbox consumer<br/>plant exporter :9464"]
+        api1["api-1 · :8001<br/>FastAPI"]:::tApp
+        api2["api-2 · :8002<br/>FastAPI"]:::tApp
+        worker["Worker<br/>leased outbox consumer<br/>plant exporter · :9464"]:::tApp
     end
 
-    pg[("PostgreSQL<br/>events · outbox · idempotency<br/>projections · control · heartbeats")]
+    pg[("PostgreSQL<br/>events · outbox · idempotency<br/>projections · control · heartbeats")]:::tData
 
     subgraph targets["Remediation targets (local)"]
-        plant["Simulated mesh plant<br/>labelled simulated"]
-        git["Local bare Git repo<br/>PR saga"]
+        plant["Simulated mesh plant<br/>labelled simulated"]:::tTarget
+        git["Local bare Git repo<br/>PR saga"]:::tTarget
     end
 
-    llm["LLM provider chain<br/>OpenAI-compatible + key pools<br/>labelled rules fallback"]
+    llm["LLM provider chain<br/>OpenAI-compatible · key pools<br/>rules fallback (labelled)"]:::tModel
 
     subgraph obs["Observability"]
-        col["OTel Collector<br/>:4318 OTLP · :13133 health"]
-        prom["Prometheus :9090"]
-        loki["Loki :3100"]
-        tempo["Tempo :3200"]
+        col["OTel Collector<br/>:4318 OTLP · :13133 health"]:::tObs
+        prom["Prometheus · :9090"]:::tObs
+        loki["Loki · :3100"]:::tObs
+        tempo["Tempo · :3200"]:::tObs
     end
 
-    fix[/"Organizer fixtures<br/>read-only replay"/]
+    fix[/"Organizer fixtures<br/>read-only replay"/]:::tExternal
 
     op --> ui --> lb
     lb --> api1 & api2
     api1 & api2 -- "events + outbox<br/>one transaction" --> pg
-    worker -- "claim lease / record" --> pg
+    worker -- "claim lease · record" --> pg
     worker --> llm
     worker --> plant & git
     api1 & api2 & worker -. OTLP .-> col
     fix -. replay .-> col
     plant -. scrape .-> col
     col --> prom & loki & tempo
-    worker -- "PromQL / LogQL / TraceQL" --> prom & loki & tempo
+    worker -- "PromQL · LogQL · TraceQL" --> prom & loki & tempo
+
+    classDef tHuman fill:#FFE4E6,stroke:#E11D48,color:#1F2937
+    classDef tClient fill:#E0F2FE,stroke:#0284C7,color:#1F2937
+    classDef tEdge fill:#D1FAE5,stroke:#059669,color:#1F2937
+    classDef tApp fill:#E0E7FF,stroke:#4F46E5,color:#1F2937
+    classDef tData fill:#FEF9C3,stroke:#CA8A04,color:#1F2937
+    classDef tTarget fill:#FFEDD5,stroke:#EA580C,color:#1F2937
+    classDef tModel fill:#EDE9FE,stroke:#7C3AED,color:#1F2937
+    classDef tObs fill:#F1F5F9,stroke:#64748B,color:#1F2937
+    classDef tExternal fill:#F8FAFC,stroke:#94A3B8,color:#1F2937,stroke-dasharray:6 4
 ```
 
-**Layering inside the backend**
+**Layering inside the backend** — the domain imports only the standard library; architecture tests in
+`backend/tests/architecture/` enforce the boundaries.
 
 ```mermaid
 flowchart TB
-    entry["entrypoints/<br/>HTTP API · CLI · worker · composition"]
-    appl["application/<br/>commands · queries · stages · execution · saga · projections"]
-    dom["domain/<br/>SLO + counters · evidence · lifecycle · capabilities · policy · guards · ports"]
-    adp["adapters/<br/>telemetry · reasoning · PostgreSQL store · plant · Git PR · notify · config"]
+    entry["entrypoints/<br/>HTTP API · CLI · worker · composition"]:::tEntry
+    appl["application/<br/>commands · queries · stages · execution · saga · projections"]:::tAppl
+    dom["domain/<br/>SLO + counters · evidence · lifecycle · capabilities · policy · guards · ports"]:::tDom
+    adp["adapters/<br/>telemetry · reasoning · PostgreSQL store · plant · Git PR · notify · config"]:::tAdp
 
     entry --> appl --> dom
     adp -- implements ports --> dom
     entry -- wires --> adp
+
+    classDef tEntry fill:#E0F2FE,stroke:#0284C7,color:#1F2937
+    classDef tAppl fill:#E0E7FF,stroke:#4F46E5,color:#1F2937
+    classDef tDom fill:#D1FAE5,stroke:#059669,color:#1F2937
+    classDef tAdp fill:#FFEDD5,stroke:#EA580C,color:#1F2937
 ```
 
-The domain imports only the standard library. Architecture tests in `backend/tests/architecture/` enforce these
-boundaries. Further views: [architecture overview](docs/architecture/overview.md), C4
+Further views: [architecture overview](docs/architecture/overview.md), C4
 [context](docs/architecture/c4/context.md) and [containers](docs/architecture/c4/container.md), and the
 [ADRs](docs/architecture/adr/README.md).
 
 ## Incident lifecycle
 
-Lifecycle transitions are enforced in `backend/src/ops/domain/lifecycle.py`. `RESOLVED` requires both a recorded
-verification and a human closure record.
+Transitions are enforced in `backend/src/ops/domain/lifecycle.py`. `RESOLVED` requires both a recorded verification and
+a human closure record.
 
 ```mermaid
 stateDiagram-v2
@@ -155,7 +194,7 @@ stateDiagram-v2
     RESOLVED --> ATTRIBUTING: reopen (history kept)
 ```
 
-**What happens after you click Run on a scenario**
+**What happens after you click Run on a scenario:**
 
 ```mermaid
 sequenceDiagram
@@ -211,61 +250,6 @@ attributed mechanism, recording why each lower rung was skipped.
 The model never sets policy or state, approves, closes, or gets a shell. `config/policy.yaml` caps executed actions at
 3 per hour on purpose.
 
-## Tech stack
-
-| Area | Technology |
-| --- | --- |
-| Backend | Python ≥ 3.12, FastAPI, uvicorn, pydantic 2, psycopg 3, httpx, PyYAML, OpenTelemetry SDK + OTLP/HTTP exporter |
-| Tooling | `uv` (locked in `backend/uv.lock`), pytest, ruff |
-| Frontend | React 18, TanStack Query 5, TypeScript 5, Vite 5 |
-| Data | PostgreSQL 17/18 (event store, outbox, projections) |
-| Observability | OpenTelemetry Collector Contrib 0.111.0, Prometheus 2.54.1, Loki 3.2.0, Tempo 2.6.0 |
-| Edge | Traefik 3.1.6 |
-| Remediation | Git ≥ 2.40 (local PR saga), simulated mesh plant |
-
-Pinned versions and checksums are in [infra/BINARIES.md](infra/BINARIES.md). Nothing third-party is vendored into git.
-
-## Getting started
-
-### Prerequisites
-
-- bash (Linux) or Git Bash (Windows); no Docker or admin rights required
-- [`uv`](https://docs.astral.sh/uv/) and Node.js 20+
-- PostgreSQL 17 or 18 server binaries on `PATH` (`initdb`, `pg_ctl`, `psql`)
-- Telemetry and LB binaries in `tools/bin/`. On Linux without root, [infra/BINARIES.md](infra/BINARIES.md) shows how to
-  unpack PostgreSQL 18 and the five binaries there, then `export PATH=$PWD/tools/bin:$PATH`.
-- Organizer fixtures in `reference/official/` (immutable)
-
-### Install and run
-
-```bash
-test -e .env || cp .env.example .env          # then add provider keys privately; never commit .env
-(cd backend && uv sync --frozen) && npm --prefix frontend ci
-
-LOAD_DATASET=I bash scripts/demo-up.sh        # PostgreSQL + telemetry stack + api-1/api-2 + worker + Traefik + UI
-```
-
-| Service | URL |
-| --- | --- |
-| Operator UI | http://localhost:5173 |
-| API (through the load balancer) | http://127.0.0.1:8080 |
-| Prometheus / Loki / Tempo | http://127.0.0.1:9090 · :3100 · :3200 |
-
-### Stop, reset and upgrade
-
-```bash
-bash scripts/demo-down.sh                     # stop everything; data stays in runtime/
-bash scripts/pg-local.sh reset                # fresh demo database (scoped reset)
-(cd backend && uv run python -m ops.entrypoints.cli rebuild --write --verify)   # refresh projections after an upgrade
-```
-
-Ports can be moved with `API1_PORT`, `API2_PORT`, `LB_PORT`, `UI_PORT` and `PGPORT`. `stack-up.sh` refuses to start if
-an API or LB port is held by a process it did not start, so the LB never routes to a stranger. For rehearsals that need
-more than 3 actions per hour, point `CHABAGAN_CONFIG` at a scratch copy of `config/` with a higher
-`max_actions_per_hour`; never edit the checked-in policy.
-
-See [setup](docs/operations/setup.md) and the [runbook](docs/operations/runbook.md) for details and recovery steps.
-
 ## Using the app
 
 **Roles.** Pick a role in the header selector. The API enforces the capability matrix in
@@ -290,24 +274,6 @@ bundle.
 New to the UI? [The 3-minute demo](docs/operations/demo.md) is a click path.
 `tools/ui-walkthrough/walkthrough.cjs` drives the same UI in headless Chrome for every scenario and writes screenshots
 and a manifest to `artifacts/evidence/ui-walkthrough/`.
-
-## Configuration
-
-| File | Purpose |
-| --- | --- |
-| `.env` (from `.env.example`, gitignored) | Database URL, OTLP endpoint, instance ID, LLM provider chain and key pools, integration secrets |
-| `config/slo.yaml` | SLO objectives, windows, burn-rate tiers, exclusions (R1, R6) |
-| `config/policy.yaml` | Guard order, ladder, mechanism → valid rungs, autonomy, approver roles, agent budget, tool allowlist |
-| `config/topology.yaml` | Services, routes, ownership, controllers |
-| `config/adapters.yaml` | Telemetry source (`fixture` or live Prometheus/Loki/Tempo), MCP servers, GitOps provider, Argo CD |
-| `config/alerts.yaml`, `config/chat.yaml`, `config/auth.yaml` | Alert routing (demo), Slack identities, OIDC group → role mapping |
-| `infra/` | Collector, Prometheus, Tempo, Loki and Traefik configs used by `scripts/stack-up.sh` |
-
-**AI provider.** Configured server-side through an OpenAI-compatible adapter. `LLM_*` is tried first, then
-`LLM_FALLBACK_*`, `LLM_FALLBACK2_*` and `LLM_FALLBACK3_*`, each with a rotating key pool. `GET /agent/config` shows the
-active chain without secrets. Make one authorized real call with
-`uv run python -m ops.entrypoints.cli llm-smoke --adapter llm`. The full variable list is in
-[configuration](docs/operations/configuration.md).
 
 ## API overview
 
@@ -351,6 +317,38 @@ enforces. Items marked **demo** are labelled as such in the API and UI.
 
 Details: [integrations](docs/operations/integrations.md).
 
+## Configuration
+
+| File | Purpose |
+| --- | --- |
+| `.env` (from `.env.example`, gitignored) | Database URL, OTLP endpoint, instance ID, LLM provider chain and key pools, integration secrets |
+| `config/slo.yaml` | SLO objectives, windows, burn-rate tiers, exclusions (R1, R6) |
+| `config/policy.yaml` | Guard order, ladder, mechanism → valid rungs, autonomy, approver roles, agent budget, tool allowlist |
+| `config/topology.yaml` | Services, routes, ownership, controllers |
+| `config/adapters.yaml` | Telemetry source (`fixture` or live Prometheus/Loki/Tempo), MCP servers, GitOps provider, Argo CD |
+| `config/alerts.yaml`, `config/chat.yaml`, `config/auth.yaml` | Alert routing (demo), Slack identities, OIDC group → role mapping |
+| `infra/` | Collector, Prometheus, Tempo, Loki and Traefik configs used by `scripts/stack-up.sh` |
+
+**AI provider.** Configured server-side through an OpenAI-compatible adapter. `LLM_*` is tried first, then
+`LLM_FALLBACK_*`, `LLM_FALLBACK2_*` and `LLM_FALLBACK3_*`, each with a rotating key pool. `GET /agent/config` shows the
+active chain without secrets. Make one authorized real call with
+`uv run python -m ops.entrypoints.cli llm-smoke --adapter llm`. The full variable list is in
+[configuration](docs/operations/configuration.md).
+
+## Tech stack
+
+| Area | Technology |
+| --- | --- |
+| Backend | Python ≥ 3.12, FastAPI, uvicorn, pydantic 2, psycopg 3, httpx, PyYAML, OpenTelemetry SDK + OTLP/HTTP exporter |
+| Tooling | `uv` (locked in `backend/uv.lock`), pytest, ruff |
+| Frontend | React 18, TanStack Query 5, TypeScript 5, Vite 5 |
+| Data | PostgreSQL 17/18 (event store, outbox, projections) |
+| Observability | OpenTelemetry Collector Contrib 0.111.0, Prometheus 2.54.1, Loki 3.2.0, Tempo 2.6.0 |
+| Edge | Traefik 3.1.6 |
+| Remediation | Git ≥ 2.40 (local PR saga), simulated mesh plant |
+
+Pinned versions and checksums are in [infra/BINARIES.md](infra/BINARIES.md). Nothing third-party is vendored into git.
+
 ## Testing
 
 Use only a disposable test database: integration tests truncate tables, and chaos tests stop owned demo processes.
@@ -371,6 +369,43 @@ cd .. && python3 scripts/check_docs.py             # docs links, anchors, paths 
 
 Suites live under `backend/tests/`: `unit`, `architecture`, `integration`, `acceptance`, `contract`, `replay`,
 `chaos`, `api` and `eval`. See [testing](docs/development/testing.md) for the full verification ladder.
+
+## Benchmarks
+
+The attribution pipeline on public, out-of-distribution ground:
+[Cloud-OpsBench](https://github.com/LLM4Ops/Cloud-OpsBench) — 754 public root-cause cases across 57 fault types.
+**Provenance first:** [M] measured or published, [R] team-reported, [P] projected. Most Cloud-OpsBench values below
+are modelled projections — no public-benchmark run has been executed in this repository yet, and hatched bars mark
+projected values. Full report: [cloud-opsbench.md](docs/development/benchmarks/cloud-opsbench.md) · interactive
+charts: [cloud-opsbench.html](docs/development/benchmarks/cloud-opsbench.html).
+
+![Transfer gap: fixture attribution 97.1%, zero-shot JRA 0.13, fine-tuned JRA 0.53](docs/development/benchmarks/bench-1-transfer-gap.svg)
+
+**The transfer gap.** 97.1% fixture attribution in-distribution (33/34, [R]) collapses to JRA 0.13 zero-shot ([P]):
+59% of the benchmark sample has no analogue in our fixtures. A fine-tune on the three closest fault families recovers
+it to 0.53 ([P]).
+
+![Zero-shot JRA by fault family](docs/development/benchmarks/bench-2-fault-families.svg)
+
+**Where zero-shot fails.** Accuracy concentrates in the three families closest to our fixtures; the other five mostly
+get explicit declines, not guesses ([P]) — a data-coverage gap, not an architecture gap.
+
+![Zero-shot vs fine-tuned JRA with an untouched-family control](docs/development/benchmarks/bench-3-targeted-finetune.svg)
+
+**Targeted fine-tuning.** LoRA on Qwen3-8B over golden trajectories of the three nearest families roughly doubles
+accuracy on exactly those families, while the five untouched families stay flat as a control ([P]).
+
+![Decision classes, zero-shot vs fine-tuned](docs/development/benchmarks/bench-4-decision-classes.svg)
+
+**What the system does when it is wrong.** The dangerous class is a confident wrong attribution; fine-tuning halves
+it (0.44 → 0.22) and turns unknowns into evidence-backed answers ([P]). The guard chain rejects any proposal without
+a resolvable, milestone-ordered evidence chain.
+
+![Published Cloud-OpsBench agents vs this approach](docs/development/benchmarks/bench-5-competitive.svg)
+
+**Competitive position (OnlineBoutique).** Published agent results ([M]) against this approach ([P]): frontier
+agents reach answers without evidence closure (GPT-5 ECR 0.21); this pipeline structurally cannot accept an answer
+without its evidence trail.
 
 ## Project structure
 
@@ -404,7 +439,7 @@ Suites live under `backend/tests/`: `unit`, `architecture`, `integration`, `acce
 | Requirements R1–R17 and scenarios | [requirements](docs/requirements/README.md), [scenarios](docs/requirements/scenarios.md) |
 | Architecture | [overview](docs/architecture/overview.md), [contracts](docs/architecture/contracts.md), [decisions](docs/architecture/decisions.md), [concurrency](docs/architecture/concurrency.md), [caching](docs/architecture/caching.md), [simulated plant](docs/architecture/simulated-plant.md) |
 | Operations | [setup](docs/operations/setup.md), [configuration](docs/operations/configuration.md), [telemetry](docs/operations/telemetry.md), [runbook](docs/operations/runbook.md), [demo](docs/operations/demo.md) |
-| Development | [contributing](docs/development/contributing.md), [testing](docs/development/testing.md), [skills](docs/development/skills.md), [model evaluation](docs/development/model-evaluation.md) |
+| Development | [contributing](docs/development/contributing.md), [testing](docs/development/testing.md), [skills](docs/development/skills.md), [model evaluation](docs/development/model-evaluation.md), [public benchmark](docs/development/benchmarks/cloud-opsbench.md) |
 
 ## Known limitations
 

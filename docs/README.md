@@ -15,6 +15,7 @@ Start here. This is the maintained handbook for the application, not the origina
 | Review a requirement | [R1–R17 index and source/test map](requirements/README.md), [scenario acceptance](requirements/scenarios.md) |
 | Inspect collection/replay or recovery | [Telemetry](operations/telemetry.md), [simulated plant](architecture/simulated-plant.md) |
 | Demonstrate or hand off | [Demo](operations/demo.md), [pitch script](operations/pitch-script.md), [pitch points](operations/pitch-points.md), [submission boundaries](operations/submission.md), [evidence guidance](development/testing.md#evidence-and-reporting) |
+| Plan the business | [Business plan](business/README.md): market research, positioning, business model, go-to-market, commercialization roadmap, risks |
 
 ## Directory responsibilities
 
@@ -23,6 +24,7 @@ Start here. This is the maintained handbook for the application, not the origina
 - `requirements/`: all 17 acceptance specifications and test-only scenario oracles.
 - `development/`: contributor procedure, skills, verification gates, model evaluation and benchmark reports.
 - `operations/`: setup, configuration, telemetry, troubleshooting, demo and submission.
+- `business/`: commercialization research and plans (planning only; no product change).
 - `.claude/skills/` (outside docs): the sole canonical skill library; see [skill usage](development/skills.md).
 
 ## What does not belong here
