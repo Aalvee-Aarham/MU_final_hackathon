@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "cha-bagan": {
+      "command": "uv",
+      "args": ["run", "--quiet", "--directory", "backend", "python", "-m", "ops.entrypoints.mcp_server"],
+      "env": {
+        "CHA_API_URL": "http://127.0.0.1:8080",
+        "CHA_MCP_USER": "claude-mcp",
+        "CHA_MCP_ROLE": "sre"
+      }
+    }
+  }
+}

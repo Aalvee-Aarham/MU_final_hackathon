@@ -1,0 +1,208 @@
+{
+  "drill": "smoke-latency",
+  "label": "measured",
+  "utc": "2026-12-05T02:17:54.509509+00:00",
+  "code_sha": "aa433a3a59e79284cec7d299757d4b7db0128961+uncommitted",
+  "command": "uv run --project backend python scripts/smoke_latency.py -n 50",
+  "base": "http://127.0.0.1:8080",
+  "outcome": "passed",
+  "smoke": [
+    {
+      "check": "GET /healthz -> 200",
+      "ok": true,
+      "detail": "200, 20 ms"
+    },
+    {
+      "check": "GET /readyz -> 200",
+      "ok": true,
+      "detail": "200, 13 ms"
+    },
+    {
+      "check": "LB spreads across both APIs",
+      "ok": true,
+      "detail": "api-1, api-2"
+    },
+    {
+      "check": "platform not degraded",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "own telemetry exported to Collector",
+      "ok": true,
+      "detail": "otlp/http"
+    },
+    {
+      "check": "LLM chain configured",
+      "ok": true,
+      "detail": "qwen/qwen3.8-27b -> openai/gpt-oss-120b -> gemini-3.5-flash"
+    },
+    {
+      "check": "GET /incidents?limit=5 -> 200",
+      "ok": true,
+      "detail": "18 ms"
+    },
+    {
+      "check": "GET /slo -> 200",
+      "ok": true,
+      "detail": "49 ms"
+    },
+    {
+      "check": "GET /datasets -> 200",
+      "ok": true,
+      "detail": "33 ms"
+    },
+    {
+      "check": "GET /runs?limit=5 -> 200",
+      "ok": true,
+      "detail": "9 ms"
+    },
+    {
+      "check": "manager cannot start a run (403)",
+      "ok": true,
+      "detail": "403"
+    },
+    {
+      "check": "unknown incident -> 404",
+      "ok": true,
+      "detail": "404"
+    },
+    {
+      "check": "POST /runs advanced/I -> 202",
+      "ok": true,
+      "detail": "R-e0ab9d62"
+    },
+    {
+      "check": "incident opened",
+      "ok": true,
+      "detail": "INC-e0ab9d62 after 1.1 s"
+    },
+    {
+      "check": "agent proposed or declined a cause",
+      "ok": true,
+      "detail": "['cause_attributed'] after 8.8 s"
+    },
+    {
+      "check": "every agent step was a real LLM call, no fallback",
+      "ok": true,
+      "detail": "triage=openai/gpt-oss-120b 3449 ms; attributor=openai/gpt-oss-120b 3019 ms; verifier=openai/gpt-oss-120b 1027 ms"
+    },
+    {
+      "check": "status awaits human confirmation",
+      "ok": true,
+      "detail": "ATTRIBUTING"
+    }
+  ],
+  "latency_ms": {
+    "/healthz": {
+      "n": 50,
+      "p50": 13.022150000324473,
+      "p95": 25.600509996002074,
+      "p99": 33.48223500084714,
+      "max": 39.89559999899939,
+      "mean": 12.807906000234652,
+      "status": {
+        "200": 50
+      },
+      "errors": 0
+    },
+    "/readyz": {
+      "n": 50,
+      "p50": 13.710399995034095,
+      "p95": 27.01556999963941,
+      "p99": 28.19516299525276,
+      "max": 28.27419999812264,
+      "mean": 12.809159999305848,
+      "status": {
+        "200": 50
+      },
+      "errors": 0
+    },
+    "/platform/status": {
+      "n": 50,
+      "p50": 38.4671000065282,
+      "p95": 63.158284997189185,
+      "p99": 68.20170400140341,
+      "max": 71.79850000829902,
+      "mean": 40.67600200040033,
+      "status": {
+        "200": 50
+      },
+      "errors": 0
+    },
+    "/incidents?limit=50": {
+      "n": 50,
+      "p50": 33.92170000006445,
+      "p95": 64.44523499521893,
+      "p99": 85.83194300503237,
+      "max": 96.82720000273548,
+      "mean": 37.457713998737745,
+      "status": {
+        "200": 50
+      },
+      "errors": 0
+    },
+    "/incidents/INC-be6f370c": {
+      "n": 50,
+      "p50": 18.441349995555356,
+      "p95": 31.138284994813148,
+      "p99": 41.172884002444334,
+      "max": 50.17339999903925,
+      "mean": 19.452547999098897,
+      "status": {
+        "200": 50
+      },
+      "errors": 0
+    },
+    "/slo": {
+      "n": 50,
+      "p50": 14.234299997042399,
+      "p95": 26.183365003817016,
+      "p99": 42.66606399556622,
+      "max": 49.4948999985354,
+      "mean": 14.72284799994668,
+      "status": {
+        "200": 50
+      },
+      "errors": 0
+    },
+    "/datasets": {
+      "n": 50,
+      "p50": 37.137349994736724,
+      "p95": 58.597924998321105,
+      "p99": 79.81221899884986,
+      "max": 89.82629999809433,
+      "mean": 39.316815998754464,
+      "status": {
+        "200": 50
+      },
+      "errors": 0
+    },
+    "/runs?limit=30": {
+      "n": 50,
+      "p50": 31.786649997229688,
+      "p95": 52.55173000114155,
+      "p99": 63.624981003813446,
+      "max": 70.21700000041164,
+      "mean": 33.145249999070074,
+      "status": {
+        "200": 50
+      },
+      "errors": 0
+    },
+    "ALL": {
+      "n": 400,
+      "p50": 24.893150002753828,
+      "p95": 52.63180000401917,
+      "p99": 70.23281500049052,
+      "max": 96.82720000273548,
+      "mean": 26.298530499443586,
+      "errors": 0,
+      "achieved_rps": 39.96258622752775
+    }
+  },
+  "limitations": [
+    "single dev laptop; client, LB, APIs, DB and telemetry stack share the CPU",
+    "one new TCP connection per request (no keep-alive)"
+  ]
+}

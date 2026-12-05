@@ -1,8 +1,8 @@
 {
   "drill": "same_key_on_two_apis_one_effect",
-  "utc": "2026-12-04T18:21:38.896040+00:00",
-  "bst": "2026-12-05T00:21:38.896040+06:00",
-  "code_sha": "d12293487776326254413d142ad3704946241126+uncommitted",
+  "utc": "2026-12-05T00:44:11.007354+00:00",
+  "bst": "2026-12-05T06:44:11.007354+06:00",
+  "code_sha": "aa433a3a59e79284cec7d299757d4b7db0128961+uncommitted",
   "fixture": "corrected/A",
   "fixture_sha256": "6360e131aa3c28e6dbe564c0268c7a2acd0f1c099e0be56a6f0a3a836f0f0ea7",
   "seed": 7,
@@ -34,7 +34,7 @@
     "effects": 1,
     "audit_rows": 2
   },
-  "command": "uv run pytest --tb=short -rxX tests/chaos -q",
+  "command": "uv run pytest -q -p no:cacheprovider",
   "pytest_outcome": "passed",
   "event_ids": [],
   "limitations": [

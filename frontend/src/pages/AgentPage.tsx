@@ -5,6 +5,36 @@ import { getJson, INCIDENTS, type InboxItem, type Rec } from "../api";
 import { useSession } from "../session";
 import { ApiState, Badge, Fold, Kpi, PageHead, Pending } from "../ui";
 
+// Mirrors backend/src/ops/entrypoints/mcp_server.py TOOLS and the repo's .mcp.json; update together.
+const MCP_TOOLS = ["platform_status", "list_datasets", "list_incidents", "get_incident", "get_trajectory", "get_postmortem", "get_run", "get_slo", "start_investigation"];
+const MCP_ENV = { CHA_API_URL: "http://127.0.0.1:8080", CHA_MCP_USER: "claude-mcp", CHA_MCP_ROLE: "sre" };
+const DESKTOP_CONFIG = JSON.stringify({ mcpServers: { "cha-bagan": {
+  command: "uv", args: ["run", "--quiet", "--directory", "<path-to-repo>/backend", "python", "-m", "ops.entrypoints.mcp_server"], env: MCP_ENV } } }, null, 2);
+
+function McpConnect() {
+  const { t } = useSession();
+  return (
+    <Fold title={t("Connect Claude via MCP")} remember="mcp-connect">
+      <p>{t("CHA runs as a stdio MCP server. Every tool calls the real API behind the load balancer as the identity below, with the same role checks as the UI. Approve, execute, close, autonomy and the kill switch are not exposed: those stay with a human here.")}</p>
+      <h3>{t("Claude Code")}</h3>
+      <p className="muted"><small>{t("The repo's .mcp.json already registers cha-bagan: open Claude Code in the repo root, approve the project server when asked, then run /mcp to check it is connected. Outside the repo, add it once:")}</small></p>
+      <pre>{`claude mcp add cha-bagan ${Object.entries(MCP_ENV).map(([k, v]) => `--env ${k}=${v}`).join(" ")} -- uv run --quiet --directory <path-to-repo>/backend python -m ops.entrypoints.mcp_server`}</pre>
+      <h3>{t("Claude Desktop")}</h3>
+      <p className="muted"><small>{t("Settings → Developer → Edit Config (claude_desktop_config.json), add the block below with your absolute repo path, then restart Claude Desktop.")}</small></p>
+      <pre>{DESKTOP_CONFIG}</pre>
+      <h3>{t("Before you connect")}</h3>
+      <ul>
+        <li>{t("The stack is up (bash scripts/demo-up.sh) and the load balancer answers at")} <code>{MCP_ENV.CHA_API_URL}/readyz</code>.</li>
+        <li><code>uv</code> {t("is on PATH (the server runs from backend/ with its own environment).")}</li>
+        <li>{t("Role: CHA_MCP_ROLE picks the demo role (sre by default). With AUTH_MODE=oidc set CHA_MCP_TOKEN to a bearer token instead.")}</li>
+      </ul>
+      <h3>{t("Tools Claude gets")} <span className="count">{MCP_TOOLS.length}</span></h3>
+      <p>{MCP_TOOLS.map((x) => <code key={x} className="tag">{x}</code>)}</p>
+      <p className="muted"><small>{t("Try: \"List open SEV-1 incidents and summarise the agent's trajectory for the newest one.\"")}</small></p>
+    </Fold>
+  );
+}
+
 export function AgentPage({ incident }: { incident: string | null }) {
   const { t } = useSession();
   const inc = useQuery({ queryKey: [INCIDENTS], queryFn: () => getJson<{ items: InboxItem[] }>(INCIDENTS) });
@@ -41,6 +71,7 @@ export function AgentPage({ incident }: { incident: string | null }) {
       <section className="panel"><h2>{t("Scenario R: model faults stopped by code")}</h2>
         <p>{t("The fault adapter replays the organizer's malformed JSON, invented evidence ID, out-of-policy action, autonomy raise and a plan repeated 5 times into the same validator. Open any incident → AI trajectory → Decision Diff to see every fault rejected by its named layer with 0 actions executed.")}</p>
       </section>
+      <McpConnect />
       <Fold title={t("Recent incidents")} count={(inc.data?.data.items ?? []).slice(0, 20).length}>
         <ApiState error={inc.error} what={t("Incidents")} />
         <ul className="inline-list">{(inc.data?.data.items ?? []).slice(0, 20).map((i) => (

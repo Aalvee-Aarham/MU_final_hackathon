@@ -91,7 +91,7 @@
   reason is stored in the trajectory and the chain falls back to the next provider, then to labelled rules.
 - The evidence gate declines when telemetry lacks a signal even if documentation names a cause (advanced/J has no
   failure signal in its fixture), and a matching correction cannot lift that decline. This costs one local-evaluation
-  case and is reported in `CHANGELOG-issue5.md`.
+  case (see git history of branch `issue2`).
 - The model may still pick the admissible alternative the labels disagree with (variant/gitops-revert-conflict); a
   human correction fixes the recurrence.
 - Planning remains the deterministic ladder; the model drives triage reads, attribution and critique.

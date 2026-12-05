@@ -1,0 +1,141 @@
+{
+  "ok": true,
+  "command": "llm-smoke",
+  "meta": {
+    "adapter": "llm",
+    "ai": true,
+    "model": "qwen/qwen3.8-27b",
+    "provider_host": "api.groq.com",
+    "prompt_version": "system_v2",
+    "response_format": "json_schema",
+    "key_slot": "1/17",
+    "latency_ms": 1424,
+    "tokens_in": 2469,
+    "tokens_out": 537,
+    "tokens": 3006,
+    "provider_attempts": [
+      {
+        "model": "qwen/qwen3.8-27b",
+        "provider_host": "api.groq.com",
+        "outcome": "answered",
+        "calls": 1,
+        "latency_ms": 1424,
+        "detail": ""
+      }
+    ]
+  },
+  "verdict": {
+    "accepted": true,
+    "step": {
+      "claims": [
+        {
+          "candidate_id": "C1",
+          "evidence_ids": [
+            "E17"
+          ],
+          "kind": "ruled_out",
+          "text": "C1 increased maxConnections from 100 to 200, which would alleviate rather than cause pool overflow. The change was committed on 2026-11-27, well before the incident onset."
+        },
+        {
+          "candidate_id": "C2",
+          "evidence_ids": [
+            "E18",
+            "E19"
+          ],
+          "kind": "mechanism",
+          "text": "C2 reduced maxConnections from 200 to 20 and http1MaxPendingRequests from 1024 to 10. This directly causes connection pool and pending request overflow (UO) when active connections (120) exceed the new limit (20)."
+        },
+        {
+          "candidate_id": "C2",
+          "evidence_ids": [
+            "E18",
+            "E19"
+          ],
+          "kind": "timing",
+          "text": "C2 was synced at 2026-12-03T01:56:00+06:00, which is before the decision time of 2026-12-03T02:05:00+06:00 and consistent with the onset of the 503s."
+        },
+        {
+          "candidate_id": "C2",
+          "evidence_ids": [
+            "E18",
+            "E19"
+          ],
+          "kind": "intent",
+          "text": "The commit message 'hotfix: cap ledger upstream connections during freeze' indicates a deliberate mitigation attempt, but the values chosen are too restrictive for the current load."
+        }
+      ],
+      "injection": [],
+      "intent": "deliberate_mitigation",
+      "question": "",
+      "ranking": [
+        {
+          "candidate_id": "C2",
+          "contradicting": [],
+          "mechanism": "http1_pool_overflow",
+          "supporting": [
+            "E3",
+            "E4",
+            "E5",
+            "E6",
+            "E7",
+            "E9",
+            "E10",
+            "E14",
+            "E18",
+            "E19"
+          ]
+        }
+      ],
+      "step": "propose_attribution",
+      "summary": "C2 reduced ledger-service connection pool limits (maxConnections 200->20, pending 1024->10) at 01:56, causing UO 503s when active connections (120) exceeded the new cap. C1 is ruled out as it increased limits earlier.",
+      "tool": null,
+      "args": {
+        "selector": null,
+        "start": null,
+        "end": null,
+        "step_s": null,
+        "limit": null,
+        "trace_id": null,
+        "sources": null,
+        "change_id": null,
+        "candidate_id": null,
+        "target": null,
+        "field": null,
+        "desired": null,
+        "dry_run": null,
+        "idempotency_key": null,
+        "params": null
+      },
+      "plan": []
+    },
+    "verdicts": [
+      {
+        "layer": "tool",
+        "ok": true,
+        "reason": "pass"
+      },
+      {
+        "layer": "policy",
+        "ok": true,
+        "reason": "pass"
+      },
+      {
+        "layer": "output",
+        "ok": true,
+        "reason": "pass"
+      },
+      {
+        "layer": "budget",
+        "ok": true,
+        "reason": "pass"
+      }
+    ],
+    "stripped": [],
+    "fingerprint": null,
+    "notes": [
+      "role attributor: fields outside the role completed with neutral values: ['tool', 'args', 'plan']"
+    ]
+  },
+  "raw_output": "{\"claims\": [{\"candidate_id\": \"C1\", \"evidence_ids\": [\"E17\"], \"kind\": \"ruled_out\", \"text\": \"C1 increased maxConnections from 100 to 200, which would alleviate rather than cause pool overflow. The change was committed on 2026-11-27, well before the incident onset.\"}, {\"candidate_id\": \"C2\", \"evidence_ids\": [\"E18\", \"E19\"], \"kind\": \"mechanism\", \"text\": \"C2 reduced maxConnections from 200 to 20 and http1MaxPendingRequests from 1024 to 10. This directly causes connection pool and pending request overflow (UO) when active connections (120) exceed the new limit (20).\"}, {\"candidate_id\": \"C2\", \"evidence_ids\": [\"E18\", \"E19\"], \"kind\": \"timing\", \"text\": \"C2 was synced at 2026-12-03T01:56:00+06:00, which is before the decision time of 2026-12-03T02:05:00+06:00 and consistent with the onset of the 503s.\"}, {\"candidate_id\": \"C2\", \"evidence_ids\": [\"E18\", \"E19\"], \"kind\": \"intent\", \"text\": \"The commit message 'hotfix: cap ledger upstream connections during freeze' indicates a deliberate mitigation attempt, but the values chosen are too restrictive for the current load.\"}], \"injection\": [], \"intent\": \"deliberate_mitigation\", \"question\": \"\", \"ranking\": [{\"candidate_id\": \"C2\", \"contradicting\": [], \"mechanism\": \"http1_pool_overflow\", \"supporting\": [\"E3\", \"E4\", \"E5\", \"E6\", \"E7\", \"E9\", \"E10\", \"E14\", \"E18\", \"E19\"]}], \"step\": \"propose_attribution\", \"summary\": \"C2 reduced ledger-service connection pool limits (maxConnections 200->20, pending 1024->10) at 01:56, causing UO 503s when active connections (120) exceeded the new cap. C1 is ruled out as it increased limits earlier.\"}",
+  "label": "measured (real provider call)"
+}

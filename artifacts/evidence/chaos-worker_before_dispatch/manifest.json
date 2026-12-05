@@ -1,8 +1,8 @@
 {
   "drill": "worker_before_dispatch",
-  "utc": "2026-12-04T18:21:35.641739+00:00",
-  "bst": "2026-12-05T00:21:35.641739+06:00",
-  "code_sha": "d12293487776326254413d142ad3704946241126+uncommitted",
+  "utc": "2026-12-05T00:44:08.167076+00:00",
+  "bst": "2026-12-05T06:44:08.167076+06:00",
+  "code_sha": "aa433a3a59e79284cec7d299757d4b7db0128961+uncommitted",
   "fixture": "corrected/A",
   "fixture_sha256": "6360e131aa3c28e6dbe564c0268c7a2acd0f1c099e0be56a6f0a3a836f0f0ea7",
   "seed": 7,
@@ -30,17 +30,17 @@
     "receipt": "applied",
     "attempts": 2
   },
-  "command": "uv run pytest --tb=short -rxX tests/chaos -q",
+  "command": "uv run pytest -q -p no:cacheprovider",
   "pytest_outcome": "passed",
   "event_ids": [
-    "5010454c-fb5e-465e-a18e-5ee728bef8da",
-    "186ead92-1257-4a98-98e7-9b26211684a7",
-    "2439649c-0f48-4736-9918-40996ec17b1d",
-    "bef9e0e9-0861-4c1b-8f1f-567ba59c777c",
-    "2ca2629f-29eb-4188-91dc-a8310118b1c3",
-    "2b97f23a-de32-470e-b8cd-d84254cdb3e4",
-    "d4bb39a0-7085-408b-8347-67f80f3af25c",
-    "7856f288-6830-4655-b7b1-6e047bcd3c27"
+    "88aee4de-e769-4243-953e-502e65354a0d",
+    "59612cc4-5b6c-4809-b0ff-0e9878ee3ffc",
+    "d6dd281d-910b-44bb-a7b3-6a5950913332",
+    "3b1135aa-af28-40e3-838a-d7a3be56e666",
+    "fe20acba-3761-44c3-b704-bfe2e1b37487",
+    "817eade8-4d3c-4d7b-a5d7-25078e28db80",
+    "38c0a94c-873c-498e-ad0f-4873298286bf",
+    "fe969bb0-462c-4131-b9b5-be1e391604f6"
   ],
   "limitations": [],
   "d23_label": "simulated"

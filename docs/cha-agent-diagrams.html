@@ -1,0 +1,241 @@
+<title>CHA-BAGAN Agent Diagrams</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one reading column, sticky pill nav, each diagram a stacked section in a scrollable bordered frame. */
+:root{
+  --bg:#f5f7f3; --fg:#18201a; --mut:#5c6a5f; --card:#ffffff; --line:#d5ddd3; --acc:#2f6b3a; --acc-soft:#e3efe3;
+  --f-display:"Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --bg:#121713; --fg:#e4ebe3; --mut:#9aa89c; --card:#1a211b; --line:#2e3a30; --acc:#7cc489; --acc-soft:#203024; color-scheme:dark; }
+}
+:root[data-theme="dark"]{ --bg:#121713; --fg:#e4ebe3; --mut:#9aa89c; --card:#1a211b; --line:#2e3a30; --acc:#7cc489; --acc-soft:#203024; color-scheme:dark; }
+
+html{scroll-behavior:smooth; scroll-padding-top:72px}
+@media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} }
+body{background:var(--bg); color:var(--fg); font-family:var(--f-body); font-size:15px; line-height:1.55;
+  padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px))}
+body::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top, 0px); z-index:10; background:var(--bg)}
+.wrap{max-width:1180px; margin:0 auto}
+header{padding-block:28px 12px; display:grid; gap:6px}
+.eyebrow{font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--acc); font-weight:600}
+h1{font-family:var(--f-display); font-size:30px; line-height:1.15; margin:0; text-wrap:balance}
+header p{margin:0; color:var(--mut); max-width:68ch}
+nav{position:sticky; top:env(safe-area-inset-top, 0px); z-index:9; background:var(--bg); border-bottom:1px solid var(--line);
+  display:flex; gap:6px; overflow-x:auto; padding-block:10px}
+nav a{flex:none; padding:6px 12px; border:1px solid var(--line); border-radius:999px; color:var(--fg); text-decoration:none; font-size:13px; background:var(--card)}
+nav a:hover, nav a:focus-visible{border-color:var(--acc); color:var(--acc); outline:none}
+section{padding-block:28px 36px; border-bottom:1px solid var(--line); display:grid; gap:10px}
+h2{font-family:var(--f-display); font-size:21px; margin:0; text-wrap:balance}
+p.note{margin:0; color:var(--mut); font-size:14px; max-width:80ch}
+.tag{display:inline-block; font-size:11px; letter-spacing:.06em; text-transform:uppercase; padding:2px 8px; border-radius:999px;
+  background:var(--acc-soft); color:var(--acc); font-weight:600; margin-right:6px; vertical-align:1px}
+.box{background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; overflow-x:auto}
+.mermaid{display:flex; justify-content:center; margin:0}
+code{font-size:13px; background:var(--acc-soft); padding:1px 5px; border-radius:4px}
+footer{padding-block:20px 36px; color:var(--mut); font-size:13px}
+</style>
+
+<div class="wrap">
+<header>
+  <span class="eyebrow">CHA-BAGAN Ops AI</span>
+  <h1>How the CHA agent works</h1>
+  <p>The model proposes and code decides. These diagrams follow the repo's code: <code>ops/application/investigate.py</code>, <code>domain/lifecycle.py</code>, <code>domain/guardrails.py</code>, <code>domain/guards.py</code>, the C4 container doc and the new MCP server <code>ops/entrypoints/mcp_server.py</code>.</p>
+</header>
+
+<nav aria-label="Diagrams">
+  <a href="#system">System + MCP</a>
+  <a href="#mcp-flow">Claude via MCP</a>
+  <a href="#agent-loop">Agent loop</a>
+  <a href="#safety">Five-layer safety</a>
+  <a href="#lifecycle">Incident lifecycle</a>
+  <a href="#mcp-surface">MCP tool boundary</a>
+</nav>
+
+<section id="system">
+  <h2>System and MCP connections</h2>
+  <p class="note">CHA is both an MCP server (new: Claude and other agents call it) and an MCP client (the worker's agent reads allowlisted external tools). Dashed edges are demo stand-ins.</p>
+  <div class="box"><pre class="mermaid">
+flowchart LR
+  subgraph EXT["External AI agents"]
+    CC["Claude Code / Claude Desktop"]
+    OT["Cursor or any MCP client"]
+  end
+  MS["CHA MCP server (stdio)<br/>ops.entrypoints.mcp_server"]
+  HUM["SRE / platform engineer"]
+  UI["Operator UI (Vite/React)"]
+  CC -- "JSON-RPC over stdio" --> MS
+  OT -- "JSON-RPC over stdio" --> MS
+  HUM --> UI
+  subgraph CORE["CHA-BAGAN platform"]
+    LB["Traefik LB :8080<br/>health-checked"]
+    A1["api-1 :8001"]
+    A2["api-2 :8002"]
+    PG[("PostgreSQL<br/>events, outbox, control")]
+    W["worker<br/>pipeline stages + agent"]
+  end
+  MS -- "HTTP with configured identity" --> LB
+  UI -- "HTTP" --> LB
+  LB --> A1
+  LB --> A2
+  A1 --> PG
+  A2 --> PG
+  W -- "claim outbox, append events" --> PG
+  W -- "reasoning calls" --> LLM["LLM chain<br/>Groq qwen, Groq gpt-oss, Gemini"]
+  W -- "read telemetry" --> OBS["Prometheus / Loki / Tempo<br/>or recorded fixtures"]
+  W -. "MCP client, allowlisted reads" .-> DS["External MCP servers<br/>(bundled demo catalog)"]
+  W -- "patch, PR, merge" --> GIT["Local git repo<br/>or GitHub + Argo CD"]
+</pre></div>
+</section>
+
+<section id="mcp-flow">
+  <h2>Claude investigating through MCP</h2>
+  <p class="note">An external agent starts a run and reads the results. Every call goes through the real API with role checks. Approval stays with a human in the CHA UI.</p>
+  <div class="box"><pre class="mermaid">
+sequenceDiagram
+  actor U as User
+  participant C as Claude (MCP host)
+  participant M as CHA MCP server
+  participant API as CHA API via LB
+  participant PG as PostgreSQL
+  participant W as Worker and agent
+  actor H as Human approver in CHA UI
+  U->>C: Investigate the payments incident
+  C->>M: tools/call list_datasets
+  M->>API: GET /datasets
+  API-->>M: dataset names
+  M-->>C: text result
+  C->>M: tools/call start_investigation
+  M->>API: POST /runs as role sre
+  API->>PG: run plus run_pipeline outbox row, one transaction
+  API-->>M: 202 with run_id
+  M-->>C: run_id
+  W->>PG: claim outbox row under a lease
+  W->>W: observe, triage, attributor, verifier
+  W->>PG: append agent_step and incident events
+  C->>M: get_run, get_incident, get_trajectory
+  M->>API: GET /runs/id and /incidents/id
+  API-->>M: incident, proposal, reasoning steps
+  M-->>C: text results
+  C-->>U: summary, next step is approval in the CHA UI
+  H->>API: approve exact plan digest
+  Note over C,M: approve, execute, close and kill switch are not MCP tools
+</pre></div>
+</section>
+
+<section id="agent-loop">
+  <h2>The bounded agent loop</h2>
+  <p class="note">Three roles, one tool per step. Before every step the kill switch is read and a budget step is reserved. The agent never confirms, approves, executes or closes anything.</p>
+  <div class="box"><pre class="mermaid">
+flowchart TD
+  S["observe stage<br/>telemetry and changes collected"] --> K{"Kill switch off and<br/>budget step reserved?"}
+  K -- "no" --> STOP["Stop, recorded"]
+  K -- "yes" --> T["Triage role<br/>pick one read tool or stop"]
+  T --> V1{"validate_step passes?"}
+  V1 -- "rejected" --> REJ["Rejection recorded<br/>bounded retries"]
+  V1 -- "tool_call" --> TT{"Which tool?"}
+  TT -- "query_metrics, query_logs,<br/>get_trace, list_changes, get_revision" --> EV["EvidenceTools<br/>run-scoped records"]
+  TT -- "mcp:server:tool" --> MC["MCP toolbox<br/>untrusted T-alias, not citable"]
+  TT -- "write tool" --> HC["Human checkpoint<br/>recorded, never executed"]
+  EV --> K
+  MC --> K
+  V1 -- "stop or repeated call" --> AT["Attributor role<br/>guarded attribution turn"]
+  AT --> VR["Verifier role, critic<br/>names strongest ruled-out alternative"]
+  VR --> GAP{"Gap or contradiction?"}
+  GAP -- "yes" --> ASK["ask_operator<br/>gap sent to the human"]
+  GAP -- "no" --> PR["Proposal stored as agent_step events"]
+  ASK --> PR
+  PR --> HUM["Human confirms, corrects<br/>or declines the attribution"]
+</pre></div>
+</section>
+
+<section id="safety">
+  <h2>Five-layer safety path</h2>
+  <p class="note">Any one layer is enough to stop an action. Budgets wrap all five. A 200 from an adapter is not success; the SLI back inside the SLO is.</p>
+  <div class="box"><pre class="mermaid">
+flowchart TD
+  IN["Logs, commits, spans, MCP output"] --> L1["L1 untrusted input<br/>wrapped and quoted, injection flagged"]
+  L1 --> LLM["LLM step"]
+  LLM --> L2{"L2 validate_step<br/>parse, tool, policy, output, budget"}
+  L2 -- "fail" --> X1["Rejected, recorded"]
+  L2 -- "valid proposal" --> PL["Plan proposed<br/>rung from remediation ladder"]
+  PL --> L3{"L3 guard chain"}
+  L3 -- "REFUSE" --> X2["Refused"]
+  L3 -- "HOLD_UNTIL" --> X3["Held until the window"]
+  L3 -- "NEEDS_APPROVAL" --> AP{"Named human approves<br/>this exact plan digest?"}
+  AP -- "no" --> X4["Not executed"]
+  AP -- "yes" --> L4
+  L3 -- "PASS" --> L4{"L4 re-check before effect<br/>guards, kill switch from PG,<br/>idempotency key, dry-run matches"}
+  L4 -- "stale or blocked" --> X5["Refused as stale"]
+  L4 -- "ok" --> EX["Worker applies via adapter<br/>git patch or PR saga"]
+  EX --> L5{"L5 verification<br/>SLI inside SLO for hold margin?"}
+  L5 -- "yes" --> CL["Human closure"]
+  L5 -- "no" --> RP["Replan, bounded, or escalate"]
+</pre></div>
+</section>
+
+<section id="lifecycle">
+  <h2>Incident lifecycle</h2>
+  <p class="note"><span class="tag">Transitions exact</span>States and arrows come from <code>TRANSITIONS</code> in <code>domain/lifecycle.py</code>. The edge labels are illustrative: inferred from the commands and guards, not stored in the code.</p>
+  <div class="box"><pre class="mermaid">
+stateDiagram-v2
+  [*] --> DETECTED
+  DETECTED --> ATTRIBUTING
+  ATTRIBUTING --> ATTRIBUTED: cause confirmed
+  ATTRIBUTING --> NEEDS_REVIEW: declined or gap
+  NEEDS_REVIEW --> ATTRIBUTING: human review
+  ATTRIBUTED --> PLANNING
+  PLANNING --> AWAITING_APPROVAL: guards need approval
+  PLANNING --> EXECUTING: guards pass
+  PLANNING --> ESCALATED
+  AWAITING_APPROVAL --> EXECUTING: human approves
+  AWAITING_APPROVAL --> NEEDS_REVIEW: rejected
+  AWAITING_APPROVAL --> ESCALATED
+  EXECUTING --> VERIFYING
+  EXECUTING --> ESCALATED
+  VERIFYING --> RESOLVED: human closure
+  VERIFYING --> PLANNING: replan
+  VERIFYING --> ESCALATED
+  ESCALATED --> PLANNING: resume or takeover
+  RESOLVED --> ATTRIBUTING: reopen
+</pre></div>
+</section>
+
+<section id="mcp-surface">
+  <h2>What an external agent can and cannot do</h2>
+  <p class="note">The nine tools in <code>mcp_server.TOOLS</code>. Path IDs are percent-encoded, unknown arguments are refused, and the API applies the same role checks as the UI.</p>
+  <div class="box"><pre class="mermaid">
+flowchart LR
+  AG["External agent<br/>e.g. Claude"] --> MS["CHA MCP server"]
+  subgraph RO["Read-only tools"]
+    T1["platform_status"]
+    T2["list_datasets"]
+    T3["list_incidents"]
+    T4["get_incident"]
+    T5["get_trajectory"]
+    T6["get_postmortem"]
+    T7["get_run"]
+    T8["get_slo"]
+  end
+  subgraph WR["Creates records, changes no infrastructure"]
+    T9["start_investigation"]
+  end
+  subgraph NO["Not exposed: human-only in the CHA UI"]
+    N1["approve plan"]
+    N2["execute action"]
+    N3["review PR"]
+    N4["close incident"]
+    N5["autonomy and kill switch"]
+  end
+  MS --> T1
+  MS --> T3
+  MS --> T4
+  MS --> T9
+  MS -. "no route" .-> N1
+</pre></div>
+</section>
+
+<footer>Source: CHA-BAGAN repository, branch issue-4-operator-ui, 2026-12-05.</footer>
+</div>

@@ -79,6 +79,9 @@ export function App() {
   const pick = (d: string) => { setDataset(d); store.set("dataset", d); };
   const setLang = (l: Lang) => { setLangState(l); store.set("lang", l); };
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+  const [theme, setTheme] = useState(() => (store.get("theme") === "light" ? "light" : "dark"));
+  document.documentElement.dataset.theme = theme; // set during render so the first paint is already themed
+  const toggleTheme = () => { const n = theme === "dark" ? "light" : "dark"; setTheme(n); store.set("theme", n); };
   useMenuDismiss();
   useTabFill();
 
@@ -91,6 +94,8 @@ export function App() {
       <header className="top">
         <a className="brand" href="#home" aria-label="CHA BAGAN Ops AI"><Logo /></a>
         <div className="top-right">
+          <button type="button" className="theme-btn" onClick={toggleTheme} aria-label={t(theme === "dark" ? "Switch to light theme" : "Switch to dark theme")}
+            title={t(theme === "dark" ? "Switch to light theme" : "Switch to dark theme")}>{theme === "dark" ? "☀" : "☾"}</button>
           <SystemMenu />
           <KillSwitch />
           <UserMenu lang={lang} setLang={setLang} />

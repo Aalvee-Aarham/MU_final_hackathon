@@ -174,6 +174,36 @@ def test_corrected_a_slice_held_approved_executed_verified_closed(env, fixtures_
     assert t.count("action_refused") == 4  # every refusal is persisted even though the state did not change
 
 
+def test_guard_preview_matches_the_real_plan_and_records_nothing(env, fixtures_present):
+    store, _, svc = env
+    doc = ff.compact_doc("corrected/A")
+    iid = svc.commands.dispatch(ff.open_command(doc), SYS).body["incident_id"]
+    assert svc.commands.guard_preview(iid)["preview"] is False  # no proposed cause yet
+    c = ff.compact_cause("corrected/A", "a41f9c2")
+    svc.commands.dispatch(
+        {"type": "propose_attribution", "incident_id": iid, "decision": "propose", "candidates": [c]}, AGENT
+    )
+    before = types(store, iid)
+    pv = svc.commands.guard_preview(iid)
+    assert types(store, iid) == before  # read-only
+    assert pv["preview"] is True and pv["combined"] == "AWAITING_APPROVAL"
+    outcomes = {r["guard"]: r["outcome"] for r in pv["guard_results"][0]["results"]}
+    assert outcomes["human_recency"] == "NEEDS_APPROVAL"
+    svc.commands.dispatch(
+        {
+            "type": "review_attribution",
+            "incident_id": iid,
+            "decision": "confirm",
+            "candidate_id": c["candidate_id"],
+            "rationale": "ok",
+        },
+        SRE,
+    )
+    real = plan(svc, iid)
+    assert {r["guard"]: r["outcome"] for r in real["guard_results"][0]["results"]} == outcomes
+    assert svc.commands.guard_preview(iid)["preview"] is False  # a real plan supersedes the preview
+
+
 def test_history_survives_a_restart(env, fixtures_present):
     store, clock, svc = env
     iid = attributed(svc)

@@ -25,12 +25,14 @@ from fastapi.responses import JSONResponse, PlainTextResponse
 from ops.adapters import config_store, config_yaml, paths, rules_export
 from ops.adapters.fixture import advanced, compact, custom
 from ops.adapters.otel import Telemetry
+from ops.adapters.settings import load_dotenv
 from ops.application import observe
 from ops.domain.errors import HTTP_STATUS, DomainError
 from ops.entrypoints import bootstrap, insights, integrations, routes
 from ops.entrypoints import chat as chat_routes
 from ops.entrypoints import scenarios as scenario_routes
 
+load_dotenv()  # before Telemetry reads OTEL_EXPORTER_OTLP_ENDPOINT; an exported value still wins
 INSTANCE_ID = os.environ.get("INSTANCE_ID", "api-local")
 TELEMETRY = Telemetry("cha-bagan-ops-api", INSTANCE_ID)
 WATCHDOG_S = float(os.environ.get("WATCHDOG_INTERVAL_S", "10"))

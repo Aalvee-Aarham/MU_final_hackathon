@@ -15,6 +15,7 @@ import re
 import socket
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -49,6 +50,7 @@ class LlmSettings:
     api_keys: tuple[str, ...] = ()  # key pool: rotated per call, the next key is tried on 401/403/404/429/503
     reasoning_effort: str | None = None  # e.g. "none" turns off a reasoning model's hidden thinking (Groq qwen3)
     schema_in_prompt: bool = True  # also state the role schema in the system prompt (see request_body)
+    hedge: int = 1  # >1: send the same request on this many pool keys at once, first good answer wins (tail latency)
 
     @property
     def keys(self) -> tuple[str, ...]:
@@ -79,6 +81,7 @@ class LlmSettings:
             max_tokens=int(e.get(f"{prefix}MAX_TOKENS", e.get("LLM_MAX_TOKENS", "1200"))),
             reasoning_effort=e.get(f"{prefix}REASONING_EFFORT") or None,
             schema_in_prompt=e.get(f"{prefix}SCHEMA_IN_PROMPT", e.get("LLM_SCHEMA_IN_PROMPT", "1")) != "0",
+            hedge=max(1, int(e.get(f"{prefix}HEDGE", e.get("LLM_HEDGE", "1")))),
         )
 
 
@@ -131,6 +134,7 @@ class LlmReasoning:
         self.last_meta: dict[str, Any] = {}
         self.last_attempt: dict[str, Any] = {}  # this provider's last step: outcome, HTTP calls, latency, detail
         self._calls = 0
+        self._calls_lock = threading.Lock()
         self._next_key = itertools.count()  # thread-safe enough under the GIL: concurrent calls start on different keys
 
     @staticmethod
@@ -174,12 +178,32 @@ class LlmReasoning:
 
     def _post(self, body: dict[str, Any]) -> dict[str, Any]:
         keys = self.settings.keys
+        n = min(self.settings.hedge, len(keys))
         start = next(self._next_key)
+        if n <= 1:
+            return self._post_from(body, start)
+        # Hedged: n rotations at once, each starting in a different part of the pool so they never share a key first.
+        # First answer wins; losers finish in the background and are discarded (same body, so any winner is valid).
+        # cancel() still stops all of them: they share self._client, whose sockets it shuts down.
+        pool = ThreadPoolExecutor(n, thread_name_prefix="llm-hedge")
+        futures = [pool.submit(self._post_from, body, start + j * len(keys) // n) for j in range(n)]
+        pool.shutdown(wait=False)
+        first_error: BaseException | None = None
+        for f in as_completed(futures):
+            if f.exception() is None:
+                return f.result()
+            first_error = first_error or f.exception()
+        assert first_error is not None
+        raise first_error
+
+    def _post_from(self, body: dict[str, Any], start: int) -> dict[str, Any]:
+        keys = self.settings.keys
         for i in range(len(keys)):
             key = keys[(start + i) % len(keys)]
             if self._cancelled.is_set():
                 raise PermanentError("cancelled by the kill switch")  # never retried, never re-sent
-            self._calls += 1
+            with self._calls_lock:
+                self._calls += 1
             try:
                 r = self._client.post(
                     f"{self.settings.base_url}/chat/completions", json=body, headers=self._headers(key)
@@ -255,6 +279,8 @@ class LlmReasoning:
             "prompt_version": PROMPT_VERSION,
             "response_format": self.settings.response_format,
             "key_slot": f"{getattr(self, '_key_slot', 0) + 1}/{len(self.settings.keys)}",
+            "hedge": min(self.settings.hedge, len(self.settings.keys)),
+            "http_calls": self._calls,
             "latency_ms": round((time.perf_counter() - started) * 1000),
             "tokens_in": tin,
             "tokens_out": tout,

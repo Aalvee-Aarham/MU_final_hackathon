@@ -9,7 +9,7 @@ Re-marked 2026-12-04 (issue #6) from real runs at commit `3010483`; earlier tabl
 - **Environment (dev laptop):** i5-1145G7, 15.8 GB, Iris Xe, Win 11 Pro, Python 3.14.6 via uv/py, Node 26.3, PostgreSQL 17.7 (stopped); no WSL, no Docker, no Ollama.
 - **LLM provider/model:** Groq `qwen/qwen3.8-27b` (strict json_schema, reasoning off) → Groq `openai/gpt-oss-120b` → Gemini `gemini-3.5-flash`, each with a rotating key pool from `.env`; labelled rules fallback. Team confirmation still pending.
 - **Status table below:** re-marked in issue #6 from one gate run at `3010483` on the Linux host (PostgreSQL 18 user cluster, native stack, scenario I loaded): `artifacts/evidence/issue6-gates/gates.txt`. VERIFIED = named tests pass in that run, with the evidence path given. Independent review still recommended.
-- **Plan of record:** `plan.md`; stream plans in `docs/plans/`. Audit: `docs/AUDIT.md`.
+- **Plan of record:** `plan.md`.
 
 | Req | Owner | Status | Commit | Test/evidence | Blocker / limitation |
 |---|---|---|---|---|---|

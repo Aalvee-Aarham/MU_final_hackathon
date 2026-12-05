@@ -1175,6 +1175,32 @@ class CommandService:
             raise DomainError("NOT_FOUND", f"incident {incident_id!r} not found")
         return fold(incident_id, events)
 
+    def guard_preview(self, incident_id: str) -> dict[str, Any]:
+        """Read-only "what if the AI's top cause were confirmed": the plan the ladder would propose for it and the real
+        guard chain on that plan. Nothing is recorded; a confirmed plan's own evaluation always supersedes this."""
+        state = self.state(incident_id)
+        if state.get("plan"):
+            return {"preview": False, "reason": "a plan exists: see its recorded guard results"}
+        props = state["attribution"]["proposals"]
+        # the latest proposal's first candidate is the AI's top cause (the order the Next step panel lists them)
+        chosen = state["attribution"]["confirmed"] or (
+            props[-1]["candidates"][0] if props and props[-1]["candidates"] else None
+        )
+        if chosen is None:
+            return {"preview": False, "reason": "no proposed cause yet: the agent declined or is still attributing"}
+        st = {**state, "attribution": {**state["attribution"], "confirmed": chosen}}
+        cand = facts.Candidate.from_mapping(chosen)
+        plan = ladder.propose(incident_id, f"{incident_id}:preview", 0, cand, self.policy, "preview", None)
+        with self.store.transaction() as tx:
+            results, combined = self._evaluate(tx, st, plan)
+        return {
+            "preview": True,
+            "candidate": chosen,
+            "plan": plan.to_dict(),
+            "guard_results": results,
+            "combined": combined,
+        }
+
     def recheck(self, incident_id: str, action_id: str) -> dict[str, Any]:
         """Re-run the full guard chain immediately before the effect (worker, plan.md §5.2). Read-only.
         The execution being performed is excluded from the idempotency guard's executed set; any other run of the

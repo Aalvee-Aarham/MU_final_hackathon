@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 
 import httpx
 import pytest
@@ -93,6 +94,37 @@ def test_llm_timeout_is_unavailable_not_a_crash():
     )
     with pytest.raises(ReasoningUnavailable, match="timeout"):
         llm.step(CONTEXT)
+
+
+def test_hedged_step_takes_the_first_answer_and_a_slow_key_does_not_block_it():
+    def handler(request):
+        if request.headers["authorization"] == "Bearer k1":
+            time.sleep(1.5)  # a slow / queued key
+            return httpx.Response(200, json=_ok_body('{"from":"k1"}'))
+        return httpx.Response(200, json=_ok_body('{"from":"' + request.headers["authorization"][7:] + '"}'))
+
+    llm = LlmReasoning(
+        LlmSettings(base_url="http://llm.test/v1", model="m", api_key="", api_keys=("k1", "k2", "k3", "k4"), hedge=2),
+        transport=httpx.MockTransport(handler),
+    )
+    t = time.perf_counter()
+    assert llm.step(CONTEXT) == '{"from":"k3"}'  # second hedge starts half-way through the pool
+    assert time.perf_counter() - t < 1.0 and llm.last_meta["hedge"] == 2
+
+
+def test_hedged_step_fails_closed_when_every_key_fails():
+    llm = LlmReasoning(
+        LlmSettings(base_url="http://llm.test/v1", model="m", api_key="", api_keys=("k1", "k2", "k3"), hedge=3),
+        transport=httpx.MockTransport(lambda r: httpx.Response(503, text="down")),
+    )
+    with pytest.raises(ReasoningUnavailable):
+        llm.step(CONTEXT)
+
+
+def test_hedge_setting_from_env_defaults_to_one():
+    env = {"LLM_BASE_URL": "http://x/v1", "LLM_MODEL": "m"}
+    assert LlmSettings.from_env(env).hedge == 1
+    assert LlmSettings.from_env({**env, "LLM_HEDGE": "3"}).hedge == 3
 
 
 def test_api_key_never_appears_in_meta():

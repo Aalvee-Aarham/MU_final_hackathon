@@ -27,11 +27,14 @@ export function nextActor(status: string, approver?: string | null): Role[] {
 export function Inbox({ open, filter, compact, empty }: { open: (id: string) => void; filter?: (r: InboxItem) => boolean; compact?: boolean; empty?: string }) {
   const { t } = useSession();
   const [status, setStatus] = useState("");
+  const [newestFirst, setNewestFirst] = useState(true);
+  const when = (r: InboxItem) => (r.opened_at ? Date.parse(r.opened_at) : -Infinity); // unknown opening time sorts last
   return (
     <Pending<{ items: InboxItem[] }> path="/incidents?limit=500" what={t("Incident inbox")} every={3000}>
       {(d) => {
         let rows = filter ? d.items.filter(filter) : d.items;
         if (status) rows = rows.filter((r) => r.status === status);
+        rows = [...rows].sort((a, b) => (newestFirst ? when(b) - when(a) : when(a) - when(b)) || 0);
         const statuses = [...new Set(d.items.map((r) => r.status))].sort();
         return (
           <>
@@ -41,7 +44,9 @@ export function Inbox({ open, filter, compact, empty }: { open: (id: string) => 
               {statuses.map((x) => <button key={x} aria-pressed={status === x} onClick={() => setStatus(x)}>{x} <span className="count">{d.items.filter((r) => r.status === x).length}</span></button>)}</div>}
             <div className={compact ? "scroll" : "scroll panel flush"}><table className="rows">
               <thead><tr><th>{t("Incident")}</th><th>{t("Severity")}</th><th>{t("Status")}</th><th>{t("Cause")}</th>
-                {!compact && <th>{t("Service")}</th>}{!compact && <th>{t("Waiting on")}</th>}<th>{t("Opened")}</th></tr></thead>
+                {!compact && <th>{t("Service")}</th>}{!compact && <th>{t("Waiting on")}</th>}
+                <th aria-sort={newestFirst ? "descending" : "ascending"}><button type="button" className="th-sort" onClick={() => setNewestFirst(!newestFirst)}
+                  title={t(newestFirst ? "Newest first: click for oldest first" : "Oldest first: click for newest first")}>{t("Opened")} {newestFirst ? "↓" : "↑"}</button></th></tr></thead>
               <tbody>{rows.map((r) => (
                 <tr key={r.incident_id} className="click" onClick={() => open(r.incident_id)}>
                   <td><a href={`#incidents/${r.incident_id}`} onClick={(e) => e.stopPropagation()}><code>{r.incident_id}</code></a></td>
@@ -583,6 +588,11 @@ function PlanTab({ inc }: { inc: Incident }) {
   const auto = useSend(`${base}/autonomy`, [base]);
   const take = useSend(`${base}/takeover`, [base]);
   const [lvl, setLvl] = useState("");
+  // before a plan exists: the real guard chain on the plan the AI's top cause would get (read-only preview, nothing recorded)
+  const pv = useQuery({ queryKey: [`${base}/guard-preview`, inc.version], queryFn: () => getJson<Rec>(`${base}/guard-preview`), retry: false, enabled: !p });
+  const preview = pv.data?.data?.preview ? pv.data.data : null;
+  const ctl = useQuery({ queryKey: ["/control"], queryFn: () => getJson<Rec>("/control"), retry: false, enabled: !p && !preview });
+  const chain: string[] = ctl.data?.data?.policy?.guards ?? [];
   return (
     <div className="split">
       <div>
@@ -613,7 +623,13 @@ function PlanTab({ inc }: { inc: Incident }) {
       </div>
       <div>
         <section className="panel"><h2>{t("Guard Proof Cards")} <small className="muted">· {t("fixed order from config/policy.yaml")}</small></h2>
-          {p ? <GuardCards results={p.guard_results?.[0]?.results ?? []} /> : <p className="muted">{t("No guard evaluations yet.")}</p>}
+          {p ? <GuardCards results={p.guard_results?.[0]?.results ?? []} /> : preview ? <>
+            <p className="muted"><Badge kind="preview">{t("preview")}</Badge> {t("If the AI's cause is confirmed, the plan would be")} <strong>{preview.plan?.actions?.[0]?.rung}</strong> → <Badge kind={preview.combined}>{preview.combined}</Badge>. {t("Not recorded; the real plan is re-evaluated when proposed.")}</p>
+            <GuardCards results={preview.guard_results?.[0]?.results ?? []} />
+          </> : <>
+            <p className="muted">{t("No guard evaluations yet.")} {pv.data?.data?.reason ?? t("The chain runs on every plan, after a human confirms the cause.")}</p>
+            {chain.length > 0 && <GuardCards results={chain.map((g) => ({ guard: g, outcome: "pending", reason: t("not evaluated: no plan yet") }))} />}
+          </>}
         </section>
         {(inc.plans ?? []).length > 0 && <Fold title={t("Plan versions")} count={inc.plans.length}>
           <table><thead><tr><th>{t("Plan")}</th><th>{t("Result")}</th><th>{t("By")}</th><th>{t("When")}</th></tr></thead>

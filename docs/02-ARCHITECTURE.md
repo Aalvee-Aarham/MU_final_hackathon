@@ -3,7 +3,7 @@
 Source: statement §§14, 18–20; figures 8–11; stack/README.md. Everything below is a proposed implementation unless marked mandatory.
 
 ## Stack decision (proposed)
-**Locked in `09-BUILD-PLAN.md` §3 (audit 2026-12-04):**
+**Locked in `plan.md` §4 (audit 2026-12-04):**
 - Python 3.14 via uv (installed on the host; bare `python` is the Store stub).
 - PostgreSQL 17 (installed natively).
 - LB: **Traefik native** (Path B, no Docker on this host; HAProxy has no native Windows build) or HAProxy in Docker (Path A).
@@ -13,7 +13,7 @@ The rest of this section stands. Original text: Python 3.12 or installed 3.11, s
 
 ## Target repository (planning paths included)
 ```text
-AGENTS.md  MASTER_PROMPT.md  PROGRESS.md  README.md
+AGENTS.md  PROGRESS.md  README.md  plan.md
 reference/official/          # immutable source snapshots
 config/                      # slo.yaml, agent.yaml, adapters.yaml, policy.yaml
 backend/

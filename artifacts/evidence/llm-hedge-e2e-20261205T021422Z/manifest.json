@@ -1,0 +1,318 @@
+{
+ "drill": "llm-hedge-e2e",
+ "label": "measured (real worker, real Groq calls)",
+ "dataset": "advanced/I",
+ "metric": "POST /runs -> cause proposed (client-side)",
+ "rounds": 4,
+ "gap_s": 45,
+ "summary": {
+  "1": {
+   "n": 4,
+   "p50_s": 9.05,
+   "mean_s": 8.89,
+   "max_s": 10.15
+  },
+  "2": {
+   "n": 4,
+   "p50_s": 8.175,
+   "mean_s": 7.79,
+   "max_s": 9.42
+  },
+  "3": {
+   "n": 4,
+   "p50_s": 8.11,
+   "mean_s": 8.19,
+   "max_s": 8.89
+  }
+ },
+ "rows": [
+  {
+   "round": 0,
+   "hedge": 1,
+   "incident": "INC-02028bbe",
+   "s": 7.32,
+   "models": [
+    "qwen/qwen3.8-27b",
+    "openai/gpt-oss-120b",
+    "qwen/qwen3.8-27b"
+   ],
+   "step_ms": [
+    2078,
+    2918,
+    1401
+   ],
+   "all_llm": true,
+   "fallback_used": false,
+   "top": {
+    "kind": "DestinationRule",
+    "name": "ledger-service",
+    "path": "destinationrules/ledger-service.yaml",
+    "repository": "infra/mesh"
+   }
+  },
+  {
+   "round": 0,
+   "hedge": 2,
+   "incident": "INC-a5166092",
+   "s": 5.41,
+   "models": [
+    "qwen/qwen3.8-27b",
+    "qwen/qwen3.8-27b",
+    "qwen/qwen3.8-27b"
+   ],
+   "step_ms": [
+    847,
+    2256,
+    1476
+   ],
+   "all_llm": true,
+   "fallback_used": false,
+   "top": {
+    "kind": "DestinationRule",
+    "name": "ledger-service",
+    "path": "destinationrules/ledger-service.yaml",
+    "repository": "infra/mesh"
+   }
+  },
+  {
+   "round": 0,
+   "hedge": 3,
+   "incident": "INC-df3ccd01",
+   "s": 7.84,
+   "models": [
+    "qwen/qwen3.8-27b",
+    "qwen/qwen3.8-27b",
+    "openai/gpt-oss-120b"
+   ],
+   "step_ms": [
+    846,
+    2206,
+    3790
+   ],
+   "all_llm": true,
+   "fallback_used": false,
+   "top": {
+    "kind": "DestinationRule",
+    "name": "ledger-service",
+    "path": "destinationrules/ledger-service.yaml",
+    "repository": "infra/mesh"
+   }
+  },
+  {
+   "round": 1,
+   "hedge": 3,
+   "incident": "INC-e5bc5059",
+   "s": 7.65,
+   "models": [
+    "qwen/qwen3.8-27b",
+    "openai/gpt-oss-120b",
+    "openai/gpt-oss-120b"
+   ],
+   "step_ms": [
+    862,
+    4027,
+    2068
+   ],
+   "all_llm": true,
+   "fallback_used": false,
+   "top": {
+    "kind": "DestinationRule",
+    "name": "ledger-service",
+    "path": "destinationrules/ledger-service.yaml",
+    "repository": "infra/mesh"
+   }
+  },
+  {
+   "round": 1,
+   "hedge": 2,
+   "incident": "INC-1f6472e4",
+   "s": 7.62,
+   "models": [
+    "qwen/qwen3.8-27b",
+    "qwen/qwen3.8-27b",
+    "openai/gpt-oss-120b"
+   ],
+   "step_ms": [
+    845,
+    2361,
+    3505
+   ],
+   "all_llm": true,
+   "fallback_used": false,
+   "top": {
+    "kind": "DestinationRule",
+    "name": "ledger-service",
+    "path": "destinationrules/ledger-service.yaml",
+    "repository": "infra/mesh"
+   }
+  },
+  {
+   "round": 1,
+   "hedge": 1,
+   "incident": "INC-aa44931b",
+   "s": 8.93,
+   "models": [
+    "openai/gpt-oss-120b",
+    "openai/gpt-oss-120b",
+    "openai/gpt-oss-120b"
+   ],
+   "step_ms": [
+    4685,
+    2661,
+    658
+   ],
+   "all_llm": true,
+   "fallback_used": false,
+   "top": {
+    "kind": "DestinationRule",
+    "name": "ledger-service",
+    "path": "destinationrules/ledger-service.yaml",
+    "repository": "infra/mesh"
+   }
+  },
+  {
+   "round": 2,
+   "hedge": 1,
+   "incident": "INC-551b6c11",
+   "s": 10.15,
+   "models": [
+    "qwen/qwen3.8-27b",
+    "qwen/qwen3.8-27b",
+    "openai/gpt-oss-120b"
+   ],
+   "step_ms": [
+    1474,
+    2967,
+    4460
+   ],
+   "all_llm": true,
+   "fallback_used": false,
+   "top": {
+    "kind": "DestinationRule",
+    "name": "ledger-service",
+    "path": "destinationrules/ledger-service.yaml",
+    "repository": "infra/mesh"
+   }
+  },
+  {
+   "round": 2,
+   "hedge": 2,
+   "incident": "INC-6526e382",
+   "s": 9.42,
+   "models": [
+    "openai/gpt-oss-120b",
+    "openai/gpt-oss-120b",
+    "openai/gpt-oss-120b"
+   ],
+   "step_ms": [
+    4344,
+    3180,
+    907
+   ],
+   "all_llm": true,
+   "fallback_used": false,
+   "top": {
+    "kind": "DestinationRule",
+    "name": "ledger-service",
+    "path": "destinationrules/ledger-service.yaml",
+    "repository": "infra/mesh"
+   }
+  },
+  {
+   "round": 2,
+   "hedge": 3,
+   "incident": "INC-ff727ea1",
+   "s": 8.89,
+   "models": [
+    "qwen/qwen3.8-27b",
+    "openai/gpt-oss-120b",
+    "openai/gpt-oss-120b"
+   ],
+   "step_ms": [
+    1044,
+    4752,
+    2152
+   ],
+   "all_llm": true,
+   "fallback_used": false,
+   "top": {
+    "kind": "DestinationRule",
+    "name": "ledger-service",
+    "path": "destinationrules/ledger-service.yaml",
+    "repository": "infra/mesh"
+   }
+  },
+  {
+   "round": 3,
+   "hedge": 3,
+   "incident": "INC-80b7a83a",
+   "s": 8.38,
+   "models": [
+    "qwen/qwen3.8-27b",
+    "openai/gpt-oss-120b",
+    "openai/gpt-oss-120b"
+   ],
+   "step_ms": [
+    1083,
+    4394,
+    2093
+   ],
+   "all_llm": true,
+   "fallback_used": false,
+   "top": {
+    "kind": "DestinationRule",
+    "name": "ledger-service",
+    "path": "destinationrules/ledger-service.yaml",
+    "repository": "infra/mesh"
+   }
+  },
+  {
+   "round": 3,
+   "hedge": 2,
+   "incident": "INC-a8f2852e",
+   "s": 8.73,
+   "models": [
+    "qwen/qwen3.8-27b",
+    "openai/gpt-oss-120b",
+    "openai/gpt-oss-120b"
+   ],
+   "step_ms": [
+    1261,
+    4370,
+    2155
+   ],
+   "all_llm": true,
+   "fallback_used": false,
+   "top": {
+    "kind": "DestinationRule",
+    "name": "ledger-service",
+    "path": "destinationrules/ledger-service.yaml",
+    "repository": "infra/mesh"
+   }
+  },
+  {
+   "round": 3,
+   "hedge": 1,
+   "incident": "INC-a4910547",
+   "s": 9.17,
+   "models": [
+    "openai/gpt-oss-120b",
+    "openai/gpt-oss-120b",
+    "openai/gpt-oss-120b"
+   ],
+   "step_ms": [
+    3677,
+    3960,
+    730
+   ],
+   "all_llm": true,
+   "fallback_used": false,
+   "top": {
+    "kind": "DestinationRule",
+    "name": "ledger-service",
+    "path": "destinationrules/ledger-service.yaml",
+    "repository": "infra/mesh"
+   }
+  }
+ ]
+}

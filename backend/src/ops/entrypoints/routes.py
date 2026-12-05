@@ -176,6 +176,12 @@ def get_incident(incident_id: str, actor: DemoActor) -> dict:
     return bootstrap.get().queries.incident(incident_id)
 
 
+@router.get("/incidents/{incident_id}/guard-preview")
+def guard_preview(incident_id: str, actor: DemoActor) -> dict:
+    cap.require(actor, "read")
+    return bootstrap.get().commands.guard_preview(incident_id)
+
+
 @router.get("/incidents/{incident_id}/trajectory")
 def trajectory(incident_id: str, actor: DemoActor) -> dict:
     cap.require(actor, "read")
@@ -205,6 +211,7 @@ def get_control(actor: DemoActor) -> dict:
         "policy": {
             "default_autonomy": svc.policy.default_autonomy,
             "max_operator_autonomy": svc.policy.max_operator_autonomy,
+            "guards": list(svc.policy.guards),
         },
     }
 

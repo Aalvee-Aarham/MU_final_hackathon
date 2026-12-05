@@ -23,6 +23,7 @@ from typing import Any
 
 from ops.adapters.otel import Telemetry, configure_logging
 from ops.adapters.remediation.plant import exporter
+from ops.adapters.settings import load_dotenv
 from ops.domain.errors import DomainError
 from ops.entrypoints import bootstrap
 
@@ -47,6 +48,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--drain", action="store_true", help="handle every ready row once, then exit")
     args = ap.parse_args(argv)
     configure_logging(os.environ.get("LOG_LEVEL", "INFO"))
+    load_dotenv()  # before Telemetry reads OTEL_EXPORTER_OTLP_ENDPOINT; an exported value still wins
     owner = os.environ.get("INSTANCE_ID", "worker-1")
     telemetry = Telemetry("cha-bagan-ops-worker", owner)
     try:

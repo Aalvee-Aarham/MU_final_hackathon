@@ -1,8 +1,8 @@
 {
   "drill": "db_down",
-  "utc": "2026-12-04T18:21:38.454674+00:00",
-  "bst": "2026-12-05T00:21:38.454674+06:00",
-  "code_sha": "d12293487776326254413d142ad3704946241126+uncommitted",
+  "utc": "2026-12-05T00:44:10.575207+00:00",
+  "bst": "2026-12-05T06:44:10.575207+06:00",
+  "code_sha": "aa433a3a59e79284cec7d299757d4b7db0128961+uncommitted",
   "fixture": null,
   "fixture_sha256": null,
   "seed": 7,
@@ -30,7 +30,7 @@
     "status_read_only": true,
     "worker_effects": 0
   },
-  "command": "uv run pytest --tb=short -rxX tests/chaos -q",
+  "command": "uv run pytest -q -p no:cacheprovider",
   "pytest_outcome": "passed",
   "event_ids": [],
   "limitations": [],

@@ -13,15 +13,14 @@
   font-family: "Segoe UI", "Noto Sans Bengali", "Nirmala UI", system-ui, sans-serif; font-size: 16px; color: var(--text); background: var(--bg); line-height: 1.5;
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
+/* theme is set by the header toggle (data-theme on <html>), default dark */
+:root[data-theme="dark"] {
     --bg: #0f1311; --surface: #161b18; --surface-2: #1a201c; --text: #eef2ef; --muted: #b6c0b8; --line: #262e29; --line-2: #333d36;
     --accent: #86c793; --accent-ink: #0b1a0f; --accent-soft: #1b2b1f; --leaf: #6fb27a; --maroon: #d9a3a3;
     --red: #ff9b8f; --amber: #f2bd62; --olive: #d8d36a; --violet: #e3a6b8; --green: #79cf92; --cyan: #74d0de; --grey: #a7b1a9;
     --red-bg: #361915; --amber-bg: #33260f; --olive-bg: #2f2e10; --violet-bg: #321b23; --green-bg: #15291b; --cyan-bg: #0f2a2f; --grey-bg: #1f2621;
     --shadow: none; --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.5);
     color-scheme: dark;
-  }
 }
 
 /* ---- base ---- */
@@ -89,7 +88,11 @@ dl.kv dt { color: var(--muted); font-size: 0.82rem; font-weight: 400; } dl.kv dd
 .kill-btn:hover { background: var(--red-bg) !important; }
 .kill-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem 1rem; padding: 0.55rem 1rem; background: var(--red); color: #fff; font-size: 0.9rem; }
 .kill-banner button { background: #fff; color: var(--red); border-color: #fff; font-weight: 600; }
-@media (prefers-color-scheme: dark) { .kill-banner { background: #7a1b14; } .kill-banner button { color: #7a1b14; } }
+[data-theme="dark"] .kill-banner { background: #7a1b14; } [data-theme="dark"] .kill-banner button { color: #7a1b14; }
+.theme-btn { height: 2.25rem; width: 2.25rem; padding: 0; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--text); cursor: pointer; font-size: 1rem; }
+.th-sort { all: unset; cursor: pointer; font: inherit; color: inherit; white-space: nowrap; }
+.th-sort:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.theme-btn:hover { border-color: var(--line-2); background: var(--surface-2); }
 .user { padding-left: 0.3rem !important; }
 .avatar { display: inline-grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--leaf); color: #fff; font-weight: 700; font-size: 0.8rem; }
 .mission { margin: 0 0 0.4rem; font-size: 0.85rem; }
