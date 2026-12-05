@@ -230,6 +230,10 @@ function txt(parent, x, y, s, o){
   if (o.mono) a["font-family"] = MONO;
   var t = el("text", a, parent);
   t.textContent = s;
+  if (o.halo){  /* white halo: gridlines never strike text drawn over the plot area */
+    t.setAttribute("stroke", "#ffffff"); t.setAttribute("stroke-width", 4);
+    t.setAttribute("paint-order", "stroke"); t.setAttribute("stroke-linejoin", "round");
+  }
   return t;
 }
 function hatch(svg, id, line, bg){
@@ -255,13 +259,13 @@ function svgIn(id, vb){
   var s = svgIn("chart-journey", "0 0 860 320");
   if (!s) return;
   hatch(s, "hT", C.tealH, C.tealBg);
-  var x0 = 80, x1 = 820, y0 = 245, yT = 40, H = y0 - yT;
+  var x0 = 80, x1 = 820, y0 = 245, yT = 62, H = y0 - yT;  /* headroom: value + chip fit above the tallest bar */
   for (var v = 0; v <= 100; v += 25){
     var y = y0 - (v/100)*H;
     el("line", { "x1":x0, "y1":y, "x2":x1, "y2":y, "stroke": v===0 ? C.axis : C.grid, "stroke-width":1 }, s);
     txt(s, x0-8, y+3.5, String(v), { anchor:"end", size:10, fill:C.axis, mono:true });
   }
-  txt(s, x0, 26, "fixture attribution % (Phase 0)  ·  joint RCA accuracy JRA (Phases 1–2)", { size:9.5, fill:C.axis });
+  txt(s, x0, 14, "fixture attribution % (Phase 0)  ·  joint RCA accuracy JRA (Phases 1–2)", { size:9.5, fill:C.axis });
   var data = [
     { v:97.1, label:"Phase 0", sub:"fixture attribution · 33/34", prov:"R", val:"97.1%", fill:C.amber },
     { v:13,   label:"Phase 1", sub:"zero-shot · 75-case sample",  prov:"P", val:"JRA 0.13", fill:"url(#hT)" },
@@ -272,7 +276,7 @@ function svgIn(id, vb){
     var d = data[i], bx = x0 + slot*i + (slot-bw)/2, bh = (d.v/100)*H;
     el("rect", { "x":bx, "y":y0-bh, "width":bw, "height":bh, "fill":d.fill,
                  "stroke": d.prov==="P" ? C.tealH : C.amber, "stroke-width":1.2, "rx":3 }, s);
-    txt(s, bx+bw/2, y0-bh-26, d.val, { anchor:"middle", size:14, weight:700, fill:C.ink, mono:true });
+    var val = txt(s, bx+bw/2, y0-bh-28, d.val, { anchor:"middle", size:14, weight:700, fill:C.ink, mono:true, halo:true });
     chip(s, bx+bw/2, y0-bh-10, d.prov);
     txt(s, bx+bw/2, y0+21, d.label, { anchor:"middle", size:12, weight:700, fill:C.ink });
     txt(s, bx+bw/2, y0+37, d.sub, { anchor:"middle", size:10 });
@@ -303,7 +307,7 @@ function svgIn(id, vb){
   }
   var sy = top + 3*rh + 1;
   el("line", { "x1":56, "y1":sy, "x2":840, "y2":sy, "stroke":C.axis, "stroke-dasharray":"4 4" }, s);
-  txt(s, 840, sy-5, "no fixture analogue (44 of 75 · 59%)", { anchor:"end", size:9.5, fill:C.axis });
+  txt(s, 840, sy-5, "no fixture analogue (44 of 75 · 59%)", { anchor:"end", size:9.5, fill:C.axis, halo:true });
   for (var i = 0; i < data.length; i++){
     var d = data[i], y = top + i*rh + 5, bh = 20;
     var w = (d.v/scale)*bw;
@@ -312,8 +316,8 @@ function svgIn(id, vb){
                  "stroke": d.sim ? C.teal : C.gray, "stroke-width":1.1, "rx":2 }, s);
     txt(s, bx-12, y+14, d.n, { anchor:"end", size:11.5, weight:600, fill:C.ink });
     var end = bx + w + 6;
-    txt(s, end, y+14, d.v.toFixed(2), { size:11.5, weight:700, fill:C.ink, mono:true });
-    txt(s, end+34, y+14, "· " + d.c + " of " + d.t + " sampled", { size:10 });
+    txt(s, end, y+14, d.v.toFixed(2), { size:11.5, weight:700, fill:C.ink, mono:true, halo:true });
+    txt(s, end+34, y+14, "· " + d.c + " of " + d.t + " sampled", { size:10, halo:true });
   }
   txt(s, bx + bw/2, top + 8*rh + 6, "zero-shot joint RCA accuracy (JRA) — all values projected [P]",
       { anchor:"middle", size:9.5, fill:C.axis });
@@ -346,10 +350,10 @@ function svgIn(id, vb){
                  "stroke":C.teal, "stroke-width":1.1, "rx":2 }, s);
     txt(s, bx-12, gy+15, g.n, { anchor:"end", size:11.5, weight:600, fill:C.ink });
     txt(s, bx-12, gy+31, g.sub, { anchor:"end", size:9.5 });
-    txt(s, bx+wZ+6, gy+15, g.zs.toFixed(2), { size:11, weight:700, fill:C.muted, mono:true });
-    txt(s, bx+wF+6, gy+41, g.ft.toFixed(2), { size:11, weight:700, fill:C.ink, mono:true });
+    txt(s, bx+wZ+6, gy+15, g.zs.toFixed(2), { size:11, weight:700, fill:C.muted, mono:true, halo:true });
+    txt(s, bx+wF+6, gy+41, g.ft.toFixed(2), { size:11, weight:700, fill:C.ink, mono:true, halo:true });
     txt(s, bx+wF+40, gy+41, g.d, { size:11, weight:700, mono:true,
-                                   fill: g.ctrl ? C.muted : C.teal });
+                                   fill: g.ctrl ? C.muted : C.teal, halo:true });
   }
   txt(s, bx + bw/2, 44 + 4*82 + 4, "joint RCA accuracy (JRA) on the 31 sample cases — all values projected [P]",
       { anchor:"middle", size:9.5, fill:C.axis });
@@ -420,14 +424,14 @@ function svgIn(id, vb){
     var jwpx = (d.jra/scale)*jw;
     el("rect", { "x":jx, "y":ry+2, "width":jwpx, "height":13, "fill":barFill(d),
                  "stroke":barStroke(d), "stroke-width":1.1, "rx":2 }, s);
-    txt(s, jx+jwpx+5, ry+12, d.jra.toFixed(2), { size:11, weight:700, fill:C.ink, mono:true });
+    txt(s, jx+jwpx+5, ry+12, d.jra.toFixed(2), { size:11, weight:700, fill:C.ink, mono:true, halo:true });
     if (d.ecr === null){
       txt(s, ex+2, ry+34, "not scored", { size:9.5, fill:C.axis });
     } else {
       var ewpx = (d.ecr/scale)*ew;
       el("rect", { "x":ex, "y":ry+20, "width":ewpx, "height":13, "fill":barFill(d),
                    "stroke":barStroke(d), "stroke-width":1.1, "rx":2 }, s);
-      txt(s, ex+ewpx+5, ry+30, d.ecr.toFixed(2), { size:11, weight:700, fill:C.ink, mono:true });
+      txt(s, ex+ewpx+5, ry+30, d.ecr.toFixed(2), { size:11, weight:700, fill:C.ink, mono:true, halo:true });
     }
   }
 })();
