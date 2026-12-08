@@ -20,7 +20,7 @@ from typing import Annotated
 import yaml
 from fastapi import FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, PlainTextResponse
+from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse
 
 from ops.adapters import config_store, config_yaml, paths, rules_export
 from ops.adapters.fixture import advanced, compact, custom
@@ -131,6 +131,12 @@ def healthz() -> dict:
 async def validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
     detail = "; ".join(f"{'.'.join(str(p) for p in e['loc'])}: {e['msg']}" for e in exc.errors())
     return JSONResponse({"error": "VALIDATION_ERROR", "message": "invalid request fields", "detail": detail}, 422)
+
+
+@app.get("/", include_in_schema=False)
+def root() -> RedirectResponse:
+    """The LB port serves only the API; a browser opening it is sent to the UI."""
+    return RedirectResponse(f"http://localhost:{os.environ.get('UI_PORT', '5173')}/")
 
 
 @app.get("/readyz")
